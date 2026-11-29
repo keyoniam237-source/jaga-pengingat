@@ -133,18 +133,23 @@ struct SchoolProfile: Syncable, Identifiable {
     var className = ""
     /// kode milik sendiri bila jadwal ini dibagikan
     var shareCode = ""
+    /// kirim pengingat PR/ujian lewat WhatsApp (Pro)
+    var waReminder = false
+    var waNumber = ""
     var updatedAt: Int64 = 0
 
     init(name: String, role: String = "murid") { self.name = name; self.role = role }
     enum CodingKeys: String, CodingKey {
-        case id, name, emoji, role, enabled, remindMinutes, bringReminder, bringHour, lessons, classCode, className, shareCode, updatedAt
+        case id, name, emoji, role, enabled, remindMinutes, bringReminder, bringHour, lessons, classCode, className, shareCode
+        case waReminder, waNumber, updatedAt
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = c.v(.id, UUID()); name = c.v(.name, "Profil"); emoji = c.v(.emoji, "🎒"); role = c.v(.role, "murid")
         enabled = c.v(.enabled, true); remindMinutes = c.v(.remindMinutes, 5); bringReminder = c.v(.bringReminder, true)
         bringHour = c.v(.bringHour, 19); lessons = c.v(.lessons, []); classCode = c.v(.classCode, "")
-        className = c.v(.className, ""); shareCode = c.v(.shareCode, ""); updatedAt = c.v(.updatedAt, 0)
+        className = c.v(.className, ""); shareCode = c.v(.shareCode, "")
+        waReminder = c.v(.waReminder, false); waNumber = c.v(.waNumber, ""); updatedAt = c.v(.updatedAt, 0)
     }
     var isFollowing: Bool { !classCode.isEmpty }
     var subjects: [String] {

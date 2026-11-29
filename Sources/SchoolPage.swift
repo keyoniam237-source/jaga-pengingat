@@ -130,6 +130,15 @@ struct SchoolPage: View {
                 Stepper("\(p.wrappedValue.bringHour):00", value: p.bringHour, in: 15...23)
             }
             HStack {
+                Toggle("Kirim pengingat PR & ujian ke WhatsApp (sore hari, Pro)", isOn: p.waReminder)
+                TextField("No. WA murid/orang tua (kosong = nomor akun)", text: p.waNumber)
+                    .frame(maxWidth: 260)
+                    .disabled(!p.wrappedValue.waReminder)
+            }
+            if p.wrappedValue.waReminder && !sync.isLoggedIn {
+                Button("Masuk akun dulu agar pengingat WhatsApp bisa dikirim") { router.page = .account }.buttonStyle(.link)
+            }
+            HStack {
                 Spacer()
                 Button("Hapus profil") { confirmDelete = true }
             }

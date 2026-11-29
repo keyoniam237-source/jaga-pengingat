@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><circle cx="256" cy="256" r="248" fill="#e8eef8"/>
+<defs><clipPath id="c"><circle cx="256" cy="256" r="248"/></clipPath></defs>
+<g clip-path="url(#c)">
+<!-- badan & jas -->
+<path d="M96 520q0-150 160-150t160 150z" fill="#1f3a6b" stroke="#1b2230" stroke-width="8"/>
+<path d="M216 372l40 70 40-70" fill="#fff" stroke="#1b2230" stroke-width="7" stroke-linejoin="round"/>
+<path d="M246 400h20l8 90h-36z" fill="#e0b85a" stroke="#1b2230" stroke-width="6" stroke-linejoin="round"/>
+<path d="M216 372l-28 30 32 32 36-60M296 372l28 30-32 32-36-60" fill="#2b4f8a" stroke="#1b2230" stroke-width="7" stroke-linejoin="round"/>
+<!-- leher & kepala -->
+<rect x="230" y="320" width="52" height="54" rx="18" fill="#e2a982" stroke="#1b2230" stroke-width="7"/>
+<ellipse cx="148" cy="262" rx="22" ry="28" fill="#f3c7a0" stroke="#1b2230" stroke-width="7"/>
+<ellipse cx="364" cy="262" rx="22" ry="28" fill="#f3c7a0" stroke="#1b2230" stroke-width="7"/>
+<path d="M156 250q0-104 100-104t100 104q0 96-100 96t-100-96z" fill="#f3c7a0" stroke="#1b2230" stroke-width="8"/>
+<!-- rambut belah samping -->
+<path d="M158 236q-6-78 70-90q66-8 104 26q22 22 24 64q-30-34-74-42q-24 16-62 18q-34 2-62 24z" fill="#2b2420" stroke="#1b2230" stroke-width="7" stroke-linejoin="round"/>
+<path d="M196 206l44 12M316 206l-44 12" stroke="#2b2420" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="218" cy="248" rx="10" ry="12" fill="#1b2230"/><ellipse cx="294" cy="248" rx="10" ry="12" fill="#1b2230"/><circle cx="221" cy="244" r="3.5" fill="#fff"/><circle cx="297" cy="244" r="3.5" fill="#fff"/><circle cx="196" cy="282" r="13" fill="#f19d8b" opacity=".55"/><circle cx="316" cy="282" r="13" fill="#f19d8b" opacity=".55"/><path d="M232 302q24 10 48 0" stroke="#1b2230" stroke-width="8" fill="none" stroke-linecap="round"/>
+<!-- topi wisuda -->
+<path d="M256 96l132 44-132 44-132-44z" fill="#1f3a6b" stroke="#1b2230" stroke-width="8" stroke-linejoin="round"/>
+<path d="M186 162v30q70 30 140 0v-30" fill="#2b4f8a" stroke="#1b2230" stroke-width="8" stroke-linejoin="round"/>
+<circle cx="256" cy="140" r="9" fill="#e0b85a" stroke="#1b2230" stroke-width="5"/>
+<path d="M256 140q70 4 96 28v60" stroke="#e0b85a" stroke-width="8" fill="none" stroke-linecap="round"/>
+<path d="M342 226l10 34 10-34z" fill="#e0b85a" stroke="#1b2230" stroke-width="5" stroke-linejoin="round"/>
+<g transform="translate(300 350) rotate(6) scale(.92)">
+<rect x="0" y="0" width="128" height="150" rx="12" fill="#fff" stroke="#1b2230" stroke-width="7"/>
+<rect x="38" y="-14" width="52" height="26" rx="8" fill="#e0b85a" stroke="#1b2230" stroke-width="6"/>
+<path d="M22 46l10 10 18-20M22 88l10 10 18-20" stroke="#2e7d50" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64 52h44M64 94h44M22 128h86" stroke="#2b4f8a" stroke-width="6" stroke-linecap="round"/></g>
+</g></svg>

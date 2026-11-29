@@ -11,6 +11,13 @@ struct AgendaItem: Identifiable {
     let note: String
     let sound: String
 
+    /// Maskot Pak Jaga untuk pengingat PR / ujian
+    var mascot: String? {
+        if id.hasPrefix("hw-pr") { return "pr" }
+        if id.hasPrefix("hw-uj") { return "ujian" }
+        return nil
+    }
+
     /// Ikon garis (SF Symbol) untuk tampilan outline
     var symbol: String {
         switch kind {
@@ -19,6 +26,8 @@ struct AgendaItem: Identifiable {
         case .puasa: return id.hasPrefix("p-sahur") ? "cup.and.saucer" : "moon"
         case .school:
             if id.hasPrefix("sb-") { return "backpack" }
+            if id.hasPrefix("hw-uj") { return "testtube.2" }
+            if id.hasPrefix("hw-pr") { return "doc.text" }
             return emoji == "guru" ? "graduationcap" : "book"
         }
     }
@@ -164,9 +173,7 @@ final class Scheduler {
             guard prof.bringReminder else { continue }
             let tomorrowLessons = prof.lessons.filter { $0.day == tWeekday && !$0.subject.isEmpty }
                 .sorted { ($0.startMinutes ?? 0) < ($1.startMinutes ?? 0) }
-            let pid = prof.id.uuidString.lowercased()
-            let hw = cfg.homework.filter { $0.profileId.lowercased() == pid && !$0.done && $0.due == tKey }
-            guard !tomorrowLessons.isEmpty || !hw.isEmpty else { continue }
+            guard !tomorrowLessons.isEmpty else { continue }
             var subjects: [String] = []
             for l in tomorrowLessons where !subjects.contains(l.subject) { subjects.append(l.subject) }
             var books: [String] = []
@@ -179,14 +186,60 @@ final class Scheduler {
             var detail: [String] = []
             if !subjects.isEmpty { detail.append("Pelajaran: " + subjects.joined(separator: ", ")) }
             if !books.isEmpty { detail.append("Bawa: " + books.joined(separator: ", ")) }
-            let pr = hw.filter { $0.kind != "ujian" }.map { "\($0.subject) \($0.title)".trimmingCharacters(in: .whitespaces) }
-            let uj = hw.filter { $0.kind == "ujian" }.map { "\($0.subject) \($0.title)".trimmingCharacters(in: .whitespaces) }
-            if !pr.isEmpty { detail.append("PR: " + pr.joined(separator: ", ")) }
-            if !uj.isEmpty { detail.append("Ujian: " + uj.joined(separator: ", ")) }
             let eve = start.addingTimeInterval(Double(min(23, max(0, prof.bringHour))) * 3600)
-            out.append(AgendaItem(id: "sb-\(prof.id)-\(key)", date: eve, kind: .school, emoji: uj.isEmpty ? "🎒" : "📝",
+            out.append(AgendaItem(id: "sb-\(prof.id)-\(key)", date: eve, kind: .school, emoji: "",
                                   title: "\(prof.name): siapkan untuk besok", detail: detail.joined(separator: " · "),
                                   note: "", sound: "Glass"))
+        }
+        out += homeworkItems(for: day, cfg: cfg, key: key)
+        return out
+    }
+
+    /// Pengingat PR & ujian: H-3 & H-1 ujian, pagi hari ujian, PR sehari sebelum & pagi harinya
+    private func homeworkItems(for day: Date, cfg: AppConfig, key: String) -> [AgendaItem] {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: day)
+        func dayKey(_ add: Int) -> String {
+            Store.dayFormatter.string(from: cal.date(byAdding: .day, value: add, to: day) ?? day)
+        }
+        let today = dayKey(0), tomorrow = dayKey(1), in3 = dayKey(3)
+        let profiles = Dictionary(cfg.schools.map { ($0.id.uuidString.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        var out: [AgendaItem] = []
+        func at(_ h: Int, _ m: Int = 0) -> Date { start.addingTimeInterval(Double(h * 3600 + m * 60)) }
+
+        for h in cfg.homework where !h.done {
+            guard let prof = profiles[h.profileId.lowercased()], prof.enabled else { continue }
+            let eve = min(23, max(1, prof.bringHour))
+            let what = h.title.isEmpty ? "" : " · \(h.title)"
+            let subj = h.subject.isEmpty ? (h.kind == "ujian" ? "ujian" : "PR") : h.subject
+            if h.kind == "ujian" {
+                if h.due == in3 {
+                    out.append(AgendaItem(id: "hw-uj3-\(h.id)-\(key)", date: at(eve), kind: .school, emoji: "",
+                                          title: "3 hari lagi ujian \(subj)",
+                                          detail: "\(prof.name)\(what) · mulai cicil belajar 20 menit hari ini", note: "", sound: "Glass"))
+                }
+                if h.due == tomorrow {
+                    out.append(AgendaItem(id: "hw-uj1-\(h.id)-\(key)", date: at(eve), kind: .school, emoji: "",
+                                          title: "Besok ujian \(subj)",
+                                          detail: "\(prof.name)\(what) · belajar 30 menit malam ini, lalu tidur cukup", note: "", sound: "Glass"))
+                }
+                if h.due == today {
+                    out.append(AgendaItem(id: "hw-uj0-\(h.id)-\(key)", date: at(6), kind: .school, emoji: "",
+                                          title: "Hari ini ujian \(subj)",
+                                          detail: "\(prof.name)\(what) · sarapan dulu & bawa alat tulis. Semangat!", note: "", sound: "Glass"))
+                }
+            } else {
+                if h.due == tomorrow {
+                    out.append(AgendaItem(id: "hw-pr1-\(h.id)-\(key)", date: at(max(0, eve - 1)), kind: .school, emoji: "",
+                                          title: "PR \(subj) dikumpulkan besok",
+                                          detail: "\(prof.name)\(what) · yuk kerjakan sekarang", note: "", sound: "Glass"))
+                }
+                if h.due == today {
+                    out.append(AgendaItem(id: "hw-pr0-\(h.id)-\(key)", date: at(6, 15), kind: .school, emoji: "",
+                                          title: "PR \(subj) dikumpulkan hari ini",
+                                          detail: "\(prof.name)\(what) · jangan lupa dimasukkan ke tas", note: "", sound: "Glass"))
+                }
+            }
         }
         return out
     }

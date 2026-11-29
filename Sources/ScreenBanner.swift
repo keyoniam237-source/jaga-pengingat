@@ -7,7 +7,7 @@ final class ScreenBanner {
 
     func show(_ b: Banner, onClose: @escaping () -> Void, onOpen: (() -> Void)?) {
         hide()
-        let size = NSSize(width: 640, height: 66)
+        let size = NSSize(width: 640, height: b.mascot != nil ? 96 : 66)
         let host = NSHostingView(rootView: ScreenBannerView(banner: b, onClose: onClose, onOpen: onOpen))
         host.frame = NSRect(origin: .zero, size: size)
 
@@ -47,7 +47,9 @@ struct ScreenBannerView: View {
     var body: some View {
         let pal = BannerView.palette(for: banner.kind)
         HStack(spacing: 12) {
-            if let icon = banner.icon {
+            if let m = banner.mascotImage {
+                Image(nsImage: m).resizable().frame(width: 76, height: 76)
+            } else if let icon = banner.icon {
                 Image(nsImage: icon).resizable().frame(width: 36, height: 36)
             } else {
                 Image(systemName: banner.symbolName).font(.system(size: 26, weight: .semibold))
@@ -61,7 +63,7 @@ struct ScreenBannerView: View {
                 Text(banner.detail)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(Color.white.opacity(0.92))
-                    .lineLimit(1)
+                    .lineLimit(banner.mascot != nil ? 2 : 1)
             }
             Spacer(minLength: 8)
             if let open = onOpen {
@@ -70,7 +72,7 @@ struct ScreenBannerView: View {
             Button(banner.kind == .notification ? "Tutup" : "Oke", action: onClose)
         }
         .padding(.horizontal, 16)
-        .frame(width: 640, height: 66)
+        .frame(width: 640, height: banner.mascot != nil ? 96 : 66)
         .background(LinearGradient(colors: pal.bg.map { Color($0) }, startPoint: .leading, endPoint: .trailing))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }

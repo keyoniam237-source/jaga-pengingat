@@ -46,6 +46,7 @@ else
 fi
 
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/maskot-*.png "$APP/Contents/Resources/" 2>/dev/null || true
 
 # Ikon aplikasi
 if [[ -f Resources/AppIcon.png ]]; then

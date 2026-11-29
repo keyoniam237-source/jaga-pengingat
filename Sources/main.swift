@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         watcher.setEnabled(store.config.notifications.enabled)
 
         sync.start()
+        checkHomeworkCelebration()
 
         NotificationCenter.default.addObserver(forName: .jagaConfigChanged, object: nil, queue: .main) { [weak self] _ in
             self?.configChanged()
@@ -95,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         touchBar.tasbih = tasbih
         touchBar.focus = focus
         touchBar.onBannerShow = { [weak self] b in
-            guard let self = self, self.store.config.general.screenBanner else { return }
+            guard let self = self, self.store.config.general.screenBanner || b.mascot != nil else { return }
             var openAction: (() -> Void)? = nil
             if b.bundleID != nil {
                 openAction = { [weak self] in self?.touchBar.openAppTapped() }
@@ -135,7 +136,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private var lastOpenHomework: Int?
+
+    /// Rayakan saat semua PR/ujian yang tertunda sudah dicentang
+    private func checkHomeworkCelebration() {
+        let today = Store.todayKey
+        let open = store.config.homework.filter { !$0.done && $0.due >= today }.count
+        defer { lastOpenHomework = open }
+        guard let last = lastOpenHomework, last > 0, open == 0 else { return }
+        touchBar.show(Banner(kind: .school, title: "Hebat! Semua PR & ujian beres",
+                             detail: "Pak Jaga bangga. Sekarang waktunya istirahat.", duration: 8,
+                             sound: "Hero", symbol: "checkmark.seal", mascot: "selesai"))
+    }
+
     private func configChanged() {
+        checkHomeworkCelebration()
         touchBar.bannerWidth = CGFloat(store.config.general.bannerWidth)
         watcher.setEnabled(store.config.notifications.enabled)
         if tasbih.freeMode != store.config.general.tasbihFree { tasbih.freeMode = store.config.general.tasbihFree }
@@ -167,7 +182,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              duration: store.config.general.alarmSeconds,
                              sound: item.sound,
                              loopSound: item.kind == .reminder,
-                             symbol: item.symbol))
+                             symbol: item.symbol,
+                             mascot: item.mascot))
     }
 
     func showAgendaDetail(_ item: AgendaItem) {

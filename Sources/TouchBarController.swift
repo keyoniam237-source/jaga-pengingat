@@ -12,6 +12,10 @@ struct Banner {
     var loopSound: Bool = false
     var bundleID: String? = nil
     var symbol: String? = nil
+    /// maskot Pak Jaga: "pr" | "ujian" | "selesai"
+    var mascot: String? = nil
+
+    var mascotImage: NSImage? { mascot.flatMap { NSImage(named: "maskot-\($0)") } }
 
     var symbolName: String {
         if let s = symbol { return s }
@@ -523,7 +527,14 @@ final class BannerView: NSView {
         wantsLayer = true
 
         let iconView: NSView
-        if let icon = banner.icon {
+        if let m = banner.mascotImage {
+            let iv = NSImageView(image: m)
+            iv.imageScaling = .scaleProportionallyUpOrDown
+            iv.translatesAutoresizingMaskIntoConstraints = false
+            iv.widthAnchor.constraint(equalToConstant: 28).isActive = true
+            iv.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            iconView = iv
+        } else if let icon = banner.icon {
             let iv = NSImageView(image: icon)
             iv.imageScaling = .scaleProportionallyUpOrDown
             iv.translatesAutoresizingMaskIntoConstraints = false

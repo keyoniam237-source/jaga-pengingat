@@ -49,9 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if store.config.general.openWindowOnLaunch { showMainWindow() }
 
-        touchBar.show(Banner(kind: .info, emoji: "✅", title: "\(JagaInfo.appName) aktif",
-                             detail: "Ketuk ⏰ di Touch Bar untuk Agenda, To-do, Tasbih & Fokus",
-                             duration: 4))
+        touchBar.show(Banner(kind: .info, title: "\(JagaInfo.appName) aktif",
+                             detail: "Ketuk ikon jam di Touch Bar untuk Agenda, To-do, Sekolah, Tasbih & Fokus",
+                             duration: 4, symbol: "checkmark.seal"))
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -112,8 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tasbih.freeMode = store.config.general.tasbihFree
         tasbih.onChange = { [weak self] in self?.touchBar.refreshLive() }
         tasbih.onRoundComplete = { [weak self] in
-            self?.touchBar.show(Banner(kind: .prayer, emoji: "📿", title: "Alhamdulillah",
-                                       detail: "Satu putaran dzikir 33-33-34 selesai", duration: 4))
+            self?.touchBar.show(Banner(kind: .prayer, title: "Alhamdulillah",
+                                       detail: "Satu putaran dzikir 33-33-34 selesai", duration: 4, symbol: "circle.grid.cross"))
         }
         focus.onTick = { [weak self] in
             self?.touchBar.refreshLive()
@@ -126,11 +126,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         focus.onFinish = { [weak self] mode in
             guard let self = self else { return }
             let b = mode == .focus
-                ? Banner(kind: .alarm, emoji: "☕", title: "Sesi fokus selesai!",
-                         detail: "Saatnya istirahat \(self.store.config.general.breakMinutes) menit. Kerja bagus 💪",
-                         duration: 20, sound: "Glass")
-                : Banner(kind: .info, emoji: "💪", title: "Istirahat selesai",
-                         detail: "Siap fokus lagi? Ketuk ⏰ → Fokus", duration: 12, sound: "Ping")
+                ? Banner(kind: .alarm, title: "Sesi fokus selesai!",
+                         detail: "Saatnya istirahat \(self.store.config.general.breakMinutes) menit. Kerja bagus",
+                         duration: 20, sound: "Glass", symbol: "cup.and.saucer")
+                : Banner(kind: .info, title: "Istirahat selesai",
+                         detail: "Siap fokus lagi? Ketuk ikon jam → Fokus", duration: 12, sound: "Ping", symbol: "bolt")
             self.touchBar.show(b)
         }
     }
@@ -154,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func fire(_ item: AgendaItem) {
         var detail = item.detail
-        if !item.note.isEmpty { detail += detail.isEmpty ? "📝 \(item.note)" : "  📝 \(item.note)" }
+        if !item.note.isEmpty { detail += detail.isEmpty ? "Catatan: \(item.note)" : " · Catatan: \(item.note)" }
         let kind: Banner.Kind
         switch item.kind {
         case .reminder: kind = .alarm
@@ -162,24 +162,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         default: kind = .prayer
         }
         touchBar.show(Banner(kind: kind,
-                             emoji: item.emoji,
                              title: item.title,
                              detail: detail,
                              duration: store.config.general.alarmSeconds,
                              sound: item.sound,
-                             loopSound: item.kind == .reminder))
+                             loopSound: item.kind == .reminder,
+                             symbol: item.symbol))
     }
 
     func showAgendaDetail(_ item: AgendaItem) {
         var detail = "\(hhmm.string(from: item.date)) · \(item.detail)"
-        if !item.note.isEmpty { detail += "  📝 \(item.note)" }
-        touchBar.show(Banner(kind: .info, emoji: item.emoji, title: item.title, detail: detail, duration: 8))
+        if !item.note.isEmpty { detail += " · Catatan: \(item.note)" }
+        touchBar.show(Banner(kind: .info, title: item.title, detail: detail, duration: 8, symbol: item.symbol))
     }
 
     private func needPro(_ feature: String) {
-        touchBar.show(Banner(kind: .info, emoji: "🔒", title: "\(feature) fitur Pro",
+        touchBar.show(Banner(kind: .info, title: "\(feature) fitur Pro",
                              detail: sync.isLoggedIn ? "Upgrade ke Pro untuk memakainya" : "Masuk di aplikasi untuk coba gratis 14 hari",
-                             duration: 5))
+                             duration: 5, symbol: "lock"))
         router.page = .account
         showMainWindow()
     }
@@ -203,7 +203,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var parts = [n.subtitle, n.body].filter { !$0.isEmpty }
         parts.append(appName)
         touchBar.show(Banner(kind: .notification,
-                             emoji: "💬",
                              icon: appURL.map { NSWorkspace.shared.icon(forFile: $0.path) },
                              title: n.title.isEmpty ? appName : n.title,
                              detail: parts.joined(separator: " · "),
@@ -222,22 +221,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func refreshTray() {
         let title: String
+        let symbol: String
         if focus.running {
-            title = "⏱ \(focus.timeText)"
+            symbol = "timer"; title = focus.timeText
         } else if let np = scheduler.nextPrayer(), np.date.timeIntervalSinceNow < 90 * 60 {
-            title = "🕌 \(np.name) \(Scheduler.countdown(to: np.date))"
+            symbol = "moon.stars"; title = "\(np.name) \(Scheduler.countdown(to: np.date))"
         } else if let next = scheduler.nextItem() {
-            title = "⏰ \(hhmm.string(from: next.date))"
+            symbol = next.symbol; title = hhmm.string(from: next.date)
         } else {
-            title = "⏰"
+            symbol = "alarm"; title = ""
         }
-        touchBar.setTrayTitle(title)
-        if statusItem.button?.title != title { statusItem.button?.title = title }
+        touchBar.setTray(symbol: symbol, title: title)
+        if let b = statusItem.button {
+            if b.title != title { b.title = title.isEmpty ? "" : " " + title }
+            let img = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            img?.isTemplate = true
+            b.image = img
+            b.imagePosition = .imageLeading
+        }
     }
 
     func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.title = "⏰"
+        statusItem.button?.image = NSImage(systemSymbolName: "alarm", accessibilityDescription: "Jaga Pengingat")
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -287,7 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func quit() { NSApp.terminate(nil) }
 
     @objc func testBanner() {
-        let r = Reminder(hour: 0, minute: 0, emoji: "💼", title: "Meeting tim",
+        let r = Reminder(hour: 0, minute: 0, emoji: "", title: "Meeting tim",
                          message: "Jam 16:00 di ruang depan", note: "Bawa laporan mingguan")
         fire(r.agendaItem(on: Date()))
     }

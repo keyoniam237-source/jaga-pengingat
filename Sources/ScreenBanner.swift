@@ -50,7 +50,8 @@ struct ScreenBannerView: View {
             if let icon = banner.icon {
                 Image(nsImage: icon).resizable().frame(width: 36, height: 36)
             } else {
-                Text(banner.emoji.isEmpty ? "🔔" : banner.emoji).font(.system(size: 28))
+                Image(systemName: banner.symbolName).font(.system(size: 26, weight: .semibold))
+                    .foregroundColor(Color(pal.title)).neonGlow(Color(pal.title), radius: 10)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(banner.title)
@@ -66,7 +67,7 @@ struct ScreenBannerView: View {
             if let open = onOpen {
                 Button("Buka", action: open)
             }
-            Button(banner.kind == .notification ? "Tutup" : "Oke ✓", action: onClose)
+            Button(banner.kind == .notification ? "Tutup" : "Oke", action: onClose)
         }
         .padding(.horizontal, 16)
         .frame(width: 640, height: 66)

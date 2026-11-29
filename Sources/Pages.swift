@@ -49,7 +49,7 @@ struct ReminderEditor: View {
                     DatePicker("", selection: timeBinding, displayedComponents: .hourAndMinute)
                         .labelsHidden()
                         .frame(width: 90)
-                    TextField("😀", text: $reminder.emoji).frame(width: 40)
+                    Image(systemName: "alarm").foregroundColor(.neonPink).neonGlow(.neonPink, radius: 6)
                     TextField("Judul (mis. Meeting tim)", text: $reminder.title)
                         .font(.headline)
                     Button("Tes") { onTest() }
@@ -111,7 +111,7 @@ struct TodoPage: View {
         let today = Store.todayKey
         let open = store.config.todos.filter { !$0.isDone(today: today) }
         let done = store.config.todos.filter { $0.isDone(today: today) }
-        return PageScroll("To-do", subtitle: "Centang langsung dari Touch Bar: ketuk ⏰ → To-do.") {
+        return PageScroll("To-do", subtitle: "Centang langsung dari Touch Bar: ketuk ikon jam → To-do.") {
             Card {
                 HStack {
                     TextField("Tulis to-do baru lalu tekan Enter", text: $newTitle)
@@ -121,7 +121,7 @@ struct TodoPage: View {
                 }
             }
             Card("Belum selesai (\(open.count))", icon: "circle") {
-                if open.isEmpty { Text("Semua beres 🎉").foregroundColor(.secondary) }
+                if open.isEmpty { Text("Semua beres").foregroundColor(.secondary) }
                 ForEach(open) { t in row(t, today: today) }
             }
             if !done.isEmpty {
@@ -219,7 +219,7 @@ struct PrayerPage: View {
                     Picker("Suara", selection: p.sound) {
                         ForEach(systemSounds, id: \.self) { Text($0).tag($0) }
                         if store.config.prayer.sound.hasPrefix("/") {
-                            Text("🎵 " + (store.config.prayer.sound as NSString).lastPathComponent)
+                            Text("Adzan: " + (store.config.prayer.sound as NSString).lastPathComponent)
                                 .tag(store.config.prayer.sound)
                         }
                     }
@@ -298,7 +298,7 @@ struct TasbihPage: View {
     let actions: AppActions
 
     var body: some View {
-        PageScroll("Tasbih digital", subtitle: "Klik lingkaran atau tekan Spasi. Di Touch Bar: ketuk ⏰ → Tasbih.") {
+        PageScroll("Tasbih digital", subtitle: "Klik lingkaran atau tekan Spasi. Di Touch Bar: ketuk ikon jam → Tasbih.") {
             HStack(alignment: .top, spacing: 24) {
                 Button(action: { tasbih.tap() }) {
                     ZStack {
@@ -363,15 +363,17 @@ struct FocusPage: View {
                     VStack(alignment: .leading, spacing: 12) {
                         if focus.running {
                             HStack {
-                                Button(focus.paused ? "▶︎ Lanjutkan" : "⏸ Jeda") { focus.togglePause() }
-                                Button("■ Stop") { focus.stop() }
+                                Button { focus.togglePause() } label: {
+                                    Label(focus.paused ? "Lanjutkan" : "Jeda", systemImage: focus.paused ? "play" : "pause")
+                                }
+                                Button { focus.stop() } label: { Label("Stop", systemImage: "stop") }
                             }
                         } else {
-                            Button("▶︎ Mulai fokus \(store.config.general.focusMinutes) menit") {
+                            Button("Mulai fokus \(store.config.general.focusMinutes) menit") {
                                 focus.start(.focus, minutes: store.config.general.focusMinutes)
                             }
                             .keyboardShortcut(.defaultAction)
-                            Button("☕ Istirahat \(store.config.general.breakMinutes) menit") {
+                            Button("Istirahat \(store.config.general.breakMinutes) menit") {
                                 focus.start(.rest, minutes: store.config.general.breakMinutes)
                             }
                         }
@@ -583,7 +585,7 @@ struct AccountPage: View {
     }
 
     private var upgradeCard: some View {
-        Card("⭐ Upgrade ke Pro", icon: "star.fill") {
+        Card("Upgrade ke Pro", icon: "star") {
             Text("Buka semua fitur: pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.")
                 .foregroundColor(.secondary)
             HStack(spacing: 12) {
@@ -616,14 +618,14 @@ struct AccountPage: View {
                         .textSelection(.enabled)
                     HStack {
                         if !info.ownerWA.isEmpty {
-                            Button("📲 Kirim bukti lewat WhatsApp") {
+                            Button("Kirim bukti lewat WhatsApp") {
                                 let msg = "Halo JAGA, saya sudah bayar Jaga Pengingat \(b.planLabel). Kode: \(b.code), WA akun: \(sync.account?.waDisplay ?? "")"
                                 let wa = info.ownerWA.filter(\.isNumber)
                                 let num = wa.hasPrefix("0") ? "62" + wa.dropFirst() : wa
                                 openURL("https://wa.me/\(num)?text=" + (msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""))
                             }
                         }
-                        Button(copied ? "Tersalin ✓" : "Salin kode") {
+                        Button(copied ? "Tersalin" : "Salin kode") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(b.code, forType: .string)
                             copied = true
@@ -646,7 +648,7 @@ struct AccountPage: View {
         case .syncing: return "Menyinkron…"
         case .offline: return "Offline"
         case .error(let m): return m
-        case .idle: return "Tersinkron ✓"
+        case .idle: return "Tersinkron"
         }
     }
 
@@ -696,7 +698,7 @@ struct SettingsPage: View {
                     Text("Lebar banner: \(Int(store.config.general.bannerWidth)) pt")
                     Slider(value: g.bannerWidth, in: 500...1000, step: 10).frame(maxWidth: 300)
                 }
-                Text("Kecilkan kalau tombol “Oke ✓” atau “✕” terpotong di Touch Bar.").font(.caption).foregroundColor(.secondary)
+                Text("Kecilkan kalau tombol “Oke” atau tombol tutup terpotong di Touch Bar.").font(.caption).foregroundColor(.secondary)
                 HStack {
                     Text("Alarm tampil maksimal: \(Int(store.config.general.alarmSeconds)) detik")
                     Slider(value: g.alarmSeconds, in: 10...300, step: 10).frame(maxWidth: 300)

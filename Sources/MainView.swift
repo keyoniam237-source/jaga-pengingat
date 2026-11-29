@@ -88,14 +88,14 @@ struct HomePage: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 14)], spacing: 14) {
                     let todos = store.config.todos
                     let done = todos.filter { $0.isDone(today: Store.todayKey) }.count
-                    StatTile(icon: "✅", title: "To-do hari ini", value: "\(done)/\(todos.count)",
+                    StatTile(icon: "checklist", title: "To-do hari ini", value: "\(done)/\(todos.count)",
                              sub: todos.isEmpty ? "Belum ada to-do" : "\(todos.count - done) belum selesai", color: .neonGreen)
-                    StatTile(icon: "🎒", title: "Sekolah", value: schoolValue, sub: schoolSub, color: .neonCyan)
-                    StatTile(icon: "📿", title: "Dzikir hari ini", value: "\(tasbih.today)",
+                    StatTile(icon: "backpack", title: "Sekolah", value: schoolValue, sub: schoolSub, color: .neonCyan)
+                    StatTile(icon: "circle.grid.cross", title: "Dzikir hari ini", value: "\(tasbih.today)",
                              sub: "\(tasbih.roundsToday) putaran 33-33-34", color: .neonPurple)
-                    StatTile(icon: "⏱️", title: "Sesi fokus", value: focus.running ? focus.timeText : "\(focus.sessionsToday)",
+                    StatTile(icon: "timer", title: "Sesi fokus", value: focus.running ? focus.timeText : "\(focus.sessionsToday)",
                              sub: focus.running ? "\(focus.modeLabel) berjalan" : "sesi selesai hari ini", color: .neonPink)
-                    StatTile(icon: "☁️", title: "Sinkron", value: syncTitle, sub: syncSub, color: .jagaGold)
+                    StatTile(icon: "icloud", title: "Sinkron", value: syncTitle, sub: syncSub, color: .jagaGold)
                 }
                 agendaCard
             }
@@ -130,7 +130,7 @@ struct HomePage: View {
     private func hero(_ now: Date) -> some View {
         HStack(alignment: .center, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(greeting(now) + " 👋").font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(.white)
+                Text(greeting(now)).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(.white)
                 Text(Self.dateFmt.string(from: now) + " · " + Hijri.text(for: now, offset: store.config.prayer.hijriOffset))
                     .foregroundColor(.white.opacity(0.8))
                 Text(Self.hms.string(from: now))
@@ -144,7 +144,8 @@ struct HomePage: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("Sholat berikutnya").font(.caption).foregroundColor(.white.opacity(0.75))
                     HStack(spacing: 6) {
-                        Text("🕌").font(.system(size: 26)).neonGlow(.jagaGold, radius: 12)
+                        Image(systemName: "moon.stars").font(.system(size: 24, weight: .semibold))
+                            .foregroundColor(.jagaGold).neonGlow(.jagaGold, radius: 12)
                         Text(np.name).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(.jagaGold)
                             .neonGlow(.jagaGold, radius: 10)
                     }
@@ -176,7 +177,7 @@ struct HomePage: View {
         case .syncing: return "Menyinkron…"
         case .offline: return "Offline"
         case .error: return "Tertunda"
-        case .idle: return "Aman ✓"
+        case .idle: return "Aman"
         }
     }
 
@@ -201,7 +202,11 @@ struct HomePage: View {
                         .font(.system(.body, design: .rounded).weight(.semibold))
                         .monospacedDigit()
                         .frame(width: 52, alignment: .leading)
-                    Text(it.emoji)
+                    Image(systemName: it.symbol)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(it.kind == .prayer || it.kind == .puasa ? .jagaGold : it.kind == .school ? .neonCyan : .neonPink)
+                        .neonGlow(it.kind == .prayer || it.kind == .puasa ? .jagaGold : it.kind == .school ? .neonCyan : .neonPink, radius: 6)
+                        .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(it.title).fontWeight(.medium)
                         if !it.detail.isEmpty {
@@ -217,7 +222,7 @@ struct HomePage: View {
             HStack {
                 Button("Tampilkan di Touch Bar") { actions.showTouchBar(.agenda) }
                 Button("Menu Touch Bar") { actions.showTouchBar(.hub) }
-                Button("🎒 Sekolah di Touch Bar") { actions.showTouchBar(.school) }
+                Button { actions.showTouchBar(.school) } label: { Label("Sekolah di Touch Bar", systemImage: "backpack") }
                 Spacer()
                 Button("+ Tambah jadwal") { router.page = .schedule }
             }

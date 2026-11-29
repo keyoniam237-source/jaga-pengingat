@@ -58,16 +58,16 @@ enum Page: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .home: return "house.fill"
-        case .school: return "backpack.fill"
-        case .schedule: return "alarm.fill"
+        case .home: return "house"
+        case .school: return "backpack"
+        case .schedule: return "alarm"
         case .todo: return "checklist"
-        case .prayer: return "moon.stars.fill"
-        case .tasbih: return "circle.grid.cross.fill"
+        case .prayer: return "moon.stars"
+        case .tasbih: return "circle.grid.cross"
         case .focus: return "timer"
-        case .notif: return "bubble.left.and.bubble.right.fill"
-        case .account: return "person.crop.circle.fill"
-        case .settings: return "gearshape.fill"
+        case .notif: return "bubble.left.and.bubble.right"
+        case .account: return "person.crop.circle"
+        case .settings: return "gearshape"
         }
     }
 }
@@ -110,7 +110,10 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             if let t = title {
                 HStack(spacing: 8) {
-                    if let i = icon { Image(systemName: i).foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6) }
+                    if let i = icon {
+                        Image(systemName: i.replacingOccurrences(of: ".fill", with: ""))
+                            .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6)
+                    }
                     Text(t).font(.headline)
                 }
             }
@@ -169,7 +172,7 @@ struct Badge: View {
 }
 
 struct StatTile: View {
-    let icon: String      // emoji
+    let icon: String      // SF Symbol (garis)
     let title: String
     let value: String
     var sub: String = ""
@@ -177,7 +180,7 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text(icon).font(.system(size: 20)).neonGlow(color, radius: 10)
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundColor(color).neonGlow(color, radius: 8)
                 Text(title).font(.subheadline).foregroundColor(.secondary)
             }
             Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(color)
@@ -212,7 +215,7 @@ struct ProGate<Content: View>: View {
         } else {
             Card {
                 HStack(alignment: .top, spacing: 14) {
-                    Text("🔒").font(.title).neonGlow(.jagaGold, radius: 10)
+                    Image(systemName: "lock").font(.title2).foregroundColor(.jagaGold).neonGlow(.jagaGold, radius: 10)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(feature) termasuk fitur Pro").font(.headline)
                         Text(sync.isLoggedIn

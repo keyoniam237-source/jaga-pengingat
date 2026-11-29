@@ -32,7 +32,7 @@ struct SchoolPage: View {
     }
 
     var body: some View {
-        PageScroll("🎒 Sekolah", subtitle: "Jadwal pelajaran, PR & ujian, dan pengingat bawa buku. Untuk murid, orang tua, guru, dan sekolah/bimbel.") {
+        PageScroll("Sekolah", subtitle: "Jadwal pelajaran, PR & ujian, dan pengingat bawa buku. Untuk murid, orang tua, guru, dan sekolah/bimbel.") {
             profileBar
             if let id = currentID, store.config.schools.contains(where: { $0.id == id }) {
                 profileCard(binding(id))
@@ -54,7 +54,7 @@ struct SchoolPage: View {
                 Button {
                     selected = p.id
                 } label: {
-                    Text("\(p.emoji) \(p.name)")
+                    Label(p.name, systemImage: p.role == "guru" ? "graduationcap" : "backpack")
                         .padding(.horizontal, 12).padding(.vertical, 7)
                         .background(Capsule().fill(on ? Color.neonPurple.opacity(0.35) : Color.neonCard))
                         .overlay(Capsule().stroke(on ? Color.neonPurple : Color.white.opacity(0.12)))
@@ -75,13 +75,13 @@ struct SchoolPage: View {
             Card("Mulai", icon: "sparkles") {
                 Text("Buat profil untuk diri sendiri, untuk tiap anak, atau jadwal mengajar sebagai guru.").foregroundColor(.secondary)
                 HStack {
-                    Button("🎒 Buat jadwal murid") {
+                    Button {
                         let p = SchoolProfile(name: "Saya"); store.config.schools.append(p); selected = p.id
-                    }
-                    Button("🧑‍🏫 Buat jadwal guru") {
-                        var p = SchoolProfile(name: "Jadwal mengajar", role: "guru"); p.emoji = "🧑‍🏫"
+                    } label: { Label("Buat jadwal murid", systemImage: "backpack") }
+                    Button {
+                        let p = SchoolProfile(name: "Jadwal mengajar", role: "guru")
                         store.config.schools.append(p); selected = p.id
-                    }
+                    } label: { Label("Buat jadwal guru", systemImage: "graduationcap") }
                 }
             }
             joinCard
@@ -113,7 +113,8 @@ struct SchoolPage: View {
     private func profileCard(_ p: Binding<SchoolProfile>) -> some View {
         Card("Profil", icon: "person.fill") {
             HStack {
-                TextField("😀", text: p.emoji).frame(width: 44)
+                Image(systemName: p.wrappedValue.role == "guru" ? "graduationcap" : "backpack")
+                    .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6)
                 TextField("Nama (mis. Budi kelas 5A)", text: p.name).font(.headline)
                 Picker("", selection: p.role) {
                     Text("Murid").tag("murid")
@@ -161,7 +162,7 @@ struct SchoolPage: View {
 
             if prof.isFollowing {
                 HStack {
-                    Text("🔗").neonGlow(.neonCyan)
+                    Image(systemName: "link").foregroundColor(.neonCyan).neonGlow(.neonCyan)
                     Text("Mengikuti kelas \(prof.className.isEmpty ? prof.classCode : prof.className) (kode \(prof.classCode)). Jadwal diatur oleh sekolah/guru.")
                         .foregroundColor(.neonCyan)
                     Spacer()
@@ -240,8 +241,8 @@ struct SchoolPage: View {
         return Card("PR & ujian", icon: "doc.text.fill") {
             HStack {
                 Picker("", selection: $hwKind) {
-                    Text("📝 PR").tag("pr")
-                    Text("🧪 Ujian").tag("ujian")
+                    Text("PR").tag("pr")
+                    Text("Ujian").tag("ujian")
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 150)
@@ -275,7 +276,9 @@ struct SchoolPage: View {
                             .font(.title3).foregroundColor(h.done ? .neonGreen : .secondary)
                     }
                     .buttonStyle(.plain)
-                    Text(h.kind == "ujian" ? "🧪" : "📝")
+                    Image(systemName: h.kind == "ujian" ? "testtube.2" : "doc.text")
+                        .foregroundColor(h.kind == "ujian" ? .neonPink : .neonCyan)
+                        .neonGlow(h.kind == "ujian" ? .neonPink : .neonCyan, radius: 5)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(h.subject) \(h.title)".trimmingCharacters(in: .whitespaces)).strikethrough(h.done)
                         Text(dueText(h.due)).font(.caption).foregroundColor(dueColor(h))
@@ -323,7 +326,7 @@ struct SchoolPage: View {
                         Button("Salin kode") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(prof.shareCode, forType: .string)
-                            shareMsg = "Kode disalin ✓"
+                            shareMsg = "Kode disalin"
                         }
                     }
                 }
@@ -333,7 +336,7 @@ struct SchoolPage: View {
                         busy = true; shareMsg = nil
                         sync.shareClass(profileID: prof.id, school: schoolName) { code, err in
                             busy = false
-                            shareMsg = err ?? "Jadwal dibagikan dengan kode \(code ?? "") ✓"
+                            shareMsg = err ?? "Jadwal dibagikan dengan kode \(code ?? "")"
                         }
                     }
                     .disabled(busy || prof.lessons.isEmpty)

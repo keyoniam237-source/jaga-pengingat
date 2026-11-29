@@ -10,6 +10,18 @@ struct AgendaItem: Identifiable {
     let detail: String
     let note: String
     let sound: String
+
+    /// Ikon garis (SF Symbol) untuk tampilan outline
+    var symbol: String {
+        switch kind {
+        case .reminder: return "alarm"
+        case .prayer: return id.hasPrefix("p-buka") ? "sunset" : "moon.stars"
+        case .puasa: return id.hasPrefix("p-sahur") ? "cup.and.saucer" : "moon"
+        case .school:
+            if id.hasPrefix("sb-") { return "backpack" }
+            return emoji == "guru" ? "graduationcap" : "book"
+        }
+    }
 }
 
 extension Reminder {
@@ -80,7 +92,7 @@ final class Scheduler {
             if ramadhan && name == .maghrib {
                 items.append(AgendaItem(id: "p-buka-\(key)", date: t, kind: .prayer, emoji: "🌅",
                                         title: "Waktunya berbuka puasa",
-                                        detail: "Maghrib \(fmt.string(from: t)) \(p.zoneLabel) · \(p.city) · Selamat berbuka 🤲",
+                                        detail: "Maghrib \(fmt.string(from: t)) \(p.zoneLabel) · \(p.city) · Selamat berbuka",
                                         note: "", sound: p.sound))
                 continue
             }
@@ -145,7 +157,7 @@ final class Scheduler {
                 let title = guru ? "Mengajar \(l.subject) · \(l.start)" : "\(l.subject) mulai \(l.start)"
                 out.append(AgendaItem(id: "s-\(prof.id)-\(l.id)-\(key)",
                                       date: begin.addingTimeInterval(-Double(max(0, prof.remindMinutes)) * 60),
-                                      kind: .school, emoji: guru ? "🧑‍🏫" : "📚", title: title,
+                                      kind: .school, emoji: guru ? "guru" : "murid", title: title,
                                       detail: parts.joined(separator: " · "), note: "", sound: "Ping"))
             }
             // malam sebelumnya: bawaan + PR/ujian besok
@@ -188,7 +200,7 @@ final class Scheduler {
             ? "\(p.minutesBefore) menit lagi Sholat \(label)"
             : "Waktunya Sholat \(label)"
         let who = p.userName.trimmingCharacters(in: .whitespaces)
-        let ajakan = who.isEmpty ? "Yuk sholat \(label) dulu 🤲" : "Yuk sholat \(label) dulu, \(who) 🤲"
+        let ajakan = who.isEmpty ? "Yuk sholat \(label) dulu" : "Yuk sholat \(label) dulu, \(who)"
         let detail = "\(fmt.string(from: t)) \(p.zoneLabel) · \(p.city) · \(ajakan)"
         return AgendaItem(id: "p-\(name.rawValue)-\(key)", date: fire, kind: .prayer, emoji: "🕌",
                           title: title, detail: detail, note: "", sound: p.sound)

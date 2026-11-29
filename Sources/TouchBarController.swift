@@ -11,6 +11,25 @@ struct Banner {
     var sound: String? = nil
     var loopSound: Bool = false
     var bundleID: String? = nil
+    var symbol: String? = nil
+
+    var symbolName: String {
+        if let s = symbol { return s }
+        switch kind {
+        case .alarm: return "alarm"
+        case .prayer: return "moon.stars"
+        case .notification: return "bubble.left"
+        case .info: return "sparkles"
+        case .school: return "book"
+        }
+    }
+}
+
+enum Sym {
+    static func image(_ name: String, size: CGFloat = 14, weight: NSFont.Weight = .medium) -> NSImage? {
+        guard let img = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return nil }
+        return img.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: size, weight: weight))
+    }
 }
 
 // MARK: - DFRFoundation (privat, dimuat saat runtime)
@@ -79,7 +98,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     }()
 
     func setup() {
-        let button = NSButton(title: "⏰", target: self, action: #selector(trayTapped))
+        let button = NSButton(title: "", target: self, action: #selector(trayTapped))
+        button.image = Sym.image("alarm")
+        button.imagePosition = .imageLeading
+        button.contentTintColor = Neon.cyan
         let item = NSCustomTouchBarItem(identifier: Self.trayID)
         item.view = button
         trayButton = button
@@ -88,8 +110,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         DFR.showCloseBox(false)
     }
 
-    func setTrayTitle(_ s: String) {
-        if trayButton?.title != s { trayButton?.title = s }
+    func setTray(symbol: String, title: String) {
+        if trayButton?.title != title { trayButton?.title = title }
+        trayButton?.image = Sym.image(symbol)
+        trayButton?.imagePosition = title.isEmpty ? .imageOnly : .imageLeading
     }
 
     // MARK: Banner
@@ -235,8 +259,9 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             scheduleAutoClose(180)
         }
         if mode == .focus, let f = focus, f.running {
-            focusLabel?.stringValue = "⏱ \(f.modeLabel) · \(f.timeText)  \(Self.bar(f.progress))"
-            focusPauseButton?.title = f.paused ? "▶︎ Lanjut" : "⏸ Jeda"
+            focusLabel?.stringValue = "\(f.modeLabel) · \(f.timeText)  \(Self.bar(f.progress))"
+            focusPauseButton?.title = f.paused ? "Lanjut" : "Jeda"
+            focusPauseButton?.image = Sym.image(f.paused ? "play" : "pause")
         }
     }
 
@@ -270,15 +295,16 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         onTodoToggle?(id)
         todoCache = todoProvider?() ?? []
         if let t = todoCache.first(where: { $0.id == id }) {
-            sender.title = todoTitle(t)
-            sender.bezelColor = t.isDone(today: Store.todayKey) ? NSColor(white: 0.2, alpha: 1) : nil
+            sender.title = t.title
+            let d = t.isDone(today: Store.todayKey)
+            sender.image = Sym.image(d ? "checkmark.square" : "square")
+            sender.contentTintColor = d ? Neon.green : .white
+            sender.bezelColor = d ? NSColor(white: 0.2, alpha: 1) : nil
         }
         scheduleAutoClose(25)
     }
 
-    private func todoTitle(_ t: TodoItem) -> String {
-        (t.isDone(today: Store.todayKey) ? "✅ " : "⬜️ ") + t.title
-    }
+
 
     // MARK: NSTouchBarDelegate
 
@@ -311,10 +337,24 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         return l
     }
 
-    private func button(_ title: String, _ action: Selector, color: NSColor? = nil) -> NSButton {
+    private func button(_ title: String, _ action: Selector, color: NSColor? = nil,
+                        symbol: String? = nil, tint: NSColor? = nil) -> NSButton {
         let b = NSButton(title: title, target: self, action: action)
         if let c = color { b.bezelColor = c }
+        if let s = symbol {
+            b.image = Sym.image(s)
+            b.imagePosition = title.isEmpty ? .imageOnly : .imageLeading
+            b.contentTintColor = tint ?? .white
+        }
         return b
+    }
+
+    private func icon(_ name: String, _ color: NSColor, size: CGFloat = 15) -> NSImageView {
+        let v = NSImageView()
+        v.image = Sym.image(name, size: size)
+        v.contentTintColor = color
+        v.shadow = Neon.glow(color, 5)
+        return v
     }
 
     /// Baris tetap selebar bannerWidth: konten di kiri, tombol tutup di kanan
@@ -324,7 +364,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         left.orientation = .horizontal
         left.spacing = 8
         left.alignment = .centerY
-        let right = NSStackView(views: trailing ?? [button("✕", #selector(closeTapped))])
+        let right = NSStackView(views: trailing ?? [button("", #selector(closeTapped), symbol: "xmark")])
         right.spacing = 6
         for v in [left, right] { v.translatesAutoresizingMaskIntoConstraints = false; container.addSubview(v) }
         NSLayoutConstraint.activate([
@@ -343,14 +383,15 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         let todos = todoProvider?() ?? []
         let open = todos.filter { !$0.isDone(today: Store.todayKey) }.count
         var views: [NSView] = [
-            button("📋 Agenda", #selector(hubAgenda)),
-            button(open > 0 ? "✅ To-do (\(open))" : "✅ To-do", #selector(hubTodo)),
-            button("🎒 Sekolah", #selector(hubSchool)),
-            button("📿 Tasbih", #selector(hubTasbih)),
-            button(focus?.running == true ? "⏱ \(focus!.timeText)" : "⏱ Fokus", #selector(hubFocus)),
+            button("Agenda", #selector(hubAgenda), symbol: "list.bullet", tint: Neon.cyan),
+            button(open > 0 ? "To-do (\(open))" : "To-do", #selector(hubTodo), symbol: "checklist", tint: Neon.green),
+            button("Sekolah", #selector(hubSchool), symbol: "backpack", tint: Neon.cyan),
+            button("Tasbih", #selector(hubTasbih), symbol: "circle.grid.cross", tint: Neon.purpleLight),
+            button(focus?.running == true ? focus!.timeText : "Fokus", #selector(hubFocus), symbol: "timer", tint: Neon.pink),
         ]
         if let np = nextPrayerProvider?() {
-            views.append(label("🕌 \(np.name) \(timeFmt.string(from: np.date)) · \(Scheduler.countdown(to: np.date)) lagi",
+            views.append(icon("moon.stars", Neon.gold))
+            views.append(label("\(np.name) \(timeFmt.string(from: np.date)) · \(Scheduler.countdown(to: np.date)) lagi",
                                color: Neon.gold))
         }
         return row(views)
@@ -367,7 +408,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         stack.spacing = 6
         stack.alignment = .centerY
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
-        stack.addArrangedSubview(label(school ? "🎒 Sekolah" : "📋 Hari ini", bold: true, color: Neon.cyan))
+        stack.addArrangedSubview(icon(school ? "backpack" : "list.bullet", Neon.cyan))
+        stack.addArrangedSubview(label(school ? "Sekolah" : "Hari ini", bold: true, color: Neon.cyan))
         if items.isEmpty {
             stack.addArrangedSubview(label(school ? "Tidak ada pelajaran hari ini" : "Belum ada jadwal", color: .secondaryLabelColor))
         }
@@ -375,7 +417,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         let nextIndex = items.firstIndex { $0.date > now }
         var nextButton: NSButton?
         for (i, it) in items.enumerated() {
-            let b = button("\(timeFmt.string(from: it.date)) \(it.emoji) \(it.title)", #selector(agendaTapped(_:)))
+            let b = button("\(timeFmt.string(from: it.date))  \(it.title)", #selector(agendaTapped(_:)),
+                           symbol: it.symbol, tint: it.kind == .prayer ? Neon.gold : it.kind == .school ? Neon.cyan : Neon.pink)
             b.tag = i
             if it.date <= now {
                 b.bezelColor = NSColor(white: 0.18, alpha: 1)
@@ -396,12 +439,15 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         stack.spacing = 6
         stack.alignment = .centerY
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
-        stack.addArrangedSubview(label("✅ To-do", bold: true))
+        stack.addArrangedSubview(icon("checklist", Neon.green))
+        stack.addArrangedSubview(label("To-do", bold: true, color: Neon.green))
         if todos.isEmpty { stack.addArrangedSubview(label("Belum ada to-do — tambahkan di aplikasi", color: .secondaryLabelColor)) }
         for (i, t) in todos.enumerated() {
-            let b = button(todoTitle(t), #selector(todoTapped(_:)))
+            let d = t.isDone(today: Store.todayKey)
+            let b = button(t.title, #selector(todoTapped(_:)), symbol: d ? "checkmark.square" : "square",
+                           tint: d ? Neon.green : .white)
             b.tag = i
-            if t.isDone(today: Store.todayKey) { b.bezelColor = NSColor(white: 0.2, alpha: 1) }
+            if d { b.bezelColor = NSColor(white: 0.2, alpha: 1) }
             stack.addArrangedSubview(b)
         }
         return scrollRow(stack, focus: nil)
@@ -435,24 +481,28 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         tasbihButton = big
         let today = label("Hari ini: \(t.today)", color: NSColor.white.withAlphaComponent(0.8))
         tasbihTodayLabel = today
-        return row([label("📿", bold: true), big, today],
-                   trailing: [button("↺ Ulang", #selector(tasbihReset)), button("Selesai", #selector(closeTapped))])
+        return row([icon("circle.grid.cross", Neon.purpleLight, size: 16), big, today],
+                   trailing: [button("Ulang", #selector(tasbihReset), symbol: "arrow.counterclockwise"),
+                              button("Selesai", #selector(closeTapped), symbol: "checkmark")])
     }
 
     private func makeFocus() -> NSView {
         guard let f = focus else { return row([label("Fokus tidak tersedia")]) }
         if f.running {
-            let l = label("⏱ \(f.modeLabel) · \(f.timeText)  \(Self.bar(f.progress))", bold: true)
+            let l = label("\(f.modeLabel) · \(f.timeText)  \(Self.bar(f.progress))", bold: true)
             l.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
             focusLabel = l
-            let pause = button(f.paused ? "▶︎ Lanjut" : "⏸ Jeda", #selector(focusPause))
+            let pause = button(f.paused ? "Lanjut" : "Jeda", #selector(focusPause), symbol: f.paused ? "play" : "pause")
             focusPauseButton = pause
-            return row([l], trailing: [pause, button("■ Stop", #selector(focusStop)), button("✕", #selector(closeTapped))])
+            return row([icon("timer", Neon.pink), l],
+                       trailing: [pause, button("Stop", #selector(focusStop), symbol: "stop"),
+                                  button("", #selector(closeTapped), symbol: "xmark")])
         }
         return row([
-            label("⏱ Timer fokus", bold: true),
-            button("▶︎ Fokus \(focusMinutes()) menit", #selector(focusStart), color: Neon.pink.withAlphaComponent(0.8)),
-            button("☕ Istirahat \(breakMinutes()) menit", #selector(breakStart)),
+            icon("timer", Neon.pink),
+            label("Timer fokus", bold: true, color: Neon.pink),
+            button("Fokus \(focusMinutes()) menit", #selector(focusStart), color: Neon.pink.withAlphaComponent(0.8), symbol: "play"),
+            button("Istirahat \(breakMinutes()) menit", #selector(breakStart), symbol: "cup.and.saucer", tint: Neon.cyan),
             label("Sesi hari ini: \(f.sessionsToday)", color: NSColor.white.withAlphaComponent(0.8)),
         ])
     }
@@ -481,10 +531,11 @@ final class BannerView: NSView {
             iv.heightAnchor.constraint(equalToConstant: 22).isActive = true
             iconView = iv
         } else {
-            let l = NSTextField(labelWithString: banner.emoji.isEmpty ? "🔔" : banner.emoji)
-            l.font = .systemFont(ofSize: 17)
-            l.shadow = Neon.glow(palette.title, 8)
-            iconView = l
+            let iv = NSImageView()
+            iv.image = Sym.image(banner.symbolName, size: 17, weight: .semibold)
+            iv.contentTintColor = palette.title
+            iv.shadow = Neon.glow(palette.title, 8)
+            iconView = iv
         }
 
         let title = NSTextField(labelWithString: banner.title)
@@ -510,7 +561,7 @@ final class BannerView: NSView {
         if banner.bundleID != nil {
             buttons.append(NSButton(title: "Buka", target: target, action: #selector(TouchBarController.openAppTapped)))
         }
-        let ok = NSButton(title: banner.kind == .notification ? "Tutup" : "Oke ✓",
+        let ok = NSButton(title: banner.kind == .notification ? "Tutup" : "Oke",
                           target: target, action: #selector(TouchBarController.dismissTapped))
         ok.bezelColor = palette.title.withAlphaComponent(0.35)
         buttons.append(ok)

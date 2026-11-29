@@ -28,7 +28,7 @@ header b{font-size:18px;background:linear-gradient(90deg,var(--pink),var(--purpl
 .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-left:auto}.dot.off{background:var(--gold);box-shadow:0 0 10px var(--gold)}.dot.err{background:var(--bad);box-shadow:0 0 10px var(--bad)}
 .syncl{font-size:13px;color:var(--mute)}
 .glow{filter:drop-shadow(0 0 6px currentColor)}
-.em{font-size:22px;width:34px;text-align:center;filter:drop-shadow(0 0 8px rgba(148,69,255,.8))}
+.row>.ic{width:24px;height:24px}
 .demo{background:rgba(255,209,77,.12);border:1px solid rgba(255,209,77,.4);color:var(--gold);border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}
 .hero{position:relative;overflow:hidden;background:linear-gradient(140deg,#1a0b45,#0b1440 55%,#05303f);border-radius:24px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;border:1px solid transparent;background-clip:padding-box;box-shadow:0 0 0 1.5px rgba(148,69,255,.7),0 0 30px rgba(148,69,255,.35)}
 .hero::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:var(--pink);opacity:.28;filter:blur(60px);left:-80px;top:-90px}
@@ -38,12 +38,12 @@ header b{font-size:18px;background:linear-gradient(90deg,var(--pink),var(--purpl
 .big{font-size:clamp(34px,10vw,46px);font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--cyan);line-height:1.05;text-shadow:0 0 14px rgba(0,229,255,.85),0 0 30px rgba(0,229,255,.4)}
 .ring{width:120px;height:120px;filter:drop-shadow(0 0 8px rgba(255,209,77,.7))}
 .card{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,rgba(148,69,255,.7),rgba(0,229,255,.35)) border-box;border:1px solid transparent;border-radius:20px;padding:16px;margin-top:14px}
-.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{display:grid;grid-template-columns:58px 30px minmax(0,1fr);gap:8px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
 .tl li:first-child{border-top:0}.tl time{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tl .past{opacity:.4}.tl .next time{color:var(--cyan);text-shadow:0 0 10px var(--cyan)}.tl .next .t{font-weight:800}
-.tl .e{font-size:20px;filter:drop-shadow(0 0 7px rgba(255,69,179,.8))}
+.tl .e .ic{width:22px;height:22px}
 .sub{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wrap{white-space:normal}
 .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -55,7 +55,7 @@ header b{font-size:18px;background:linear-gradient(90deg,var(--pink),var(--purpl
 .sw.on{background:var(--purple);box-shadow:0 0 12px var(--purple)}.sw.on::after{left:23px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0b0d22;color:var(--ink)}
 input:focus,button:focus-visible,select:focus{outline:2px solid var(--cyan);outline-offset:1px}
-.btn{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 16px;min-height:44px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff;box-shadow:0 0 18px rgba(255,69,179,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 16px;min-height:44px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff;box-shadow:0 0 18px rgba(255,69,179,.35)}
 .btn.cyan{background:linear-gradient(90deg,var(--purple),var(--cyan));box-shadow:0 0 18px rgba(0,229,255,.35)}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn.red{background:none;color:var(--bad);border:1px solid var(--bad);box-shadow:none}
 .btn:disabled{opacity:.5}
@@ -64,13 +64,13 @@ input:focus,button:focus-visible,select:focus{outline:2px solid var(--cyan);outl
 .badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(92,255,158,.12);color:var(--green);border:1px solid rgba(92,255,158,.4)}
 .badge.warn{background:rgba(255,209,77,.1);color:var(--gold);border-color:rgba(255,209,77,.4)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
+.chip .ic{width:17px;height:17px;filter:none;margin-right:4px}.chip.on .ic{color:var(--cyan);filter:drop-shadow(0 0 4px var(--cyan))}.chip{flex:none;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
 .chip.on{border-color:var(--purple);background:rgba(148,69,255,.25);box-shadow:0 0 14px rgba(148,69,255,.5)}
 .code{font:800 30px/1 ui-monospace,Menlo,monospace;color:var(--green);text-shadow:0 0 14px var(--green);letter-spacing:3px}
 nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,11,30,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav div{display:grid;grid-template-columns:repeat(5,1fr);max-width:540px;width:100%}
 nav button{background:none;border:0;font:inherit;font-size:11px;color:var(--mute);padding:8px 0 10px;min-height:58px;cursor:pointer}
-nav button span{display:block;font-size:21px;margin-bottom:1px}nav button.on{color:var(--ink);font-weight:800}nav button.on span{filter:drop-shadow(0 0 8px var(--pink))}
+nav button span{display:block;margin-bottom:2px}nav button .ic{width:24px;height:24px;filter:none}nav button.on .ic{color:var(--pink);filter:drop-shadow(0 0 6px var(--pink))}nav button.on{color:var(--ink);font-weight:800}nav button.on span{filter:drop-shadow(0 0 8px var(--pink))}
 .fab{position:fixed;right:max(20px,calc(50% - 250px));bottom:88px;width:58px;height:58px;border-radius:50%;font-size:30px;padding:0;z-index:4}
 .sheet{position:fixed;inset:0;background:rgba(3,4,14,.7);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .sheet.open{display:flex}.sheet>div{background:var(--card2);width:100%;max-width:540px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;box-shadow:0 -10px 40px rgba(148,69,255,.3)}
@@ -79,21 +79,24 @@ nav button span{display:block;font-size:21px;margin-bottom:1px}nav button.on{col
 .two{display:grid;grid-template-columns:110px 70px minmax(0,1fr);gap:8px}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .login{padding-top:8vh}.login h1{font-size:32px;line-height:1.1;margin:14px 0 6px;background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,#2a0f5f,#062e45);display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--purple),0 0 24px rgba(148,69,255,.6)}
+.logo .ic{width:60%;height:60%}.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,#2a0f5f,#062e45);display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--purple),0 0 24px rgba(148,69,255,.6)}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
 .plan{border:1px solid var(--line);border-radius:16px;padding:14px}.plan b{font-size:22px;color:var(--gold);text-shadow:0 0 10px rgba(255,209,77,.7)}
 .bill{background:rgba(148,69,255,.14);border:1px solid rgba(148,69,255,.5);border-radius:16px;padding:14px}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle;filter:drop-shadow(0 0 4px currentColor)}
+.i-pink{color:var(--pink)}.i-cyan{color:var(--cyan)}.i-gold{color:var(--gold)}.i-green{color:var(--green)}.i-purple{color:#c7a6ff}
+.btn .ic{width:19px;height:19px;margin-right:6px;filter:none}
 @media (prefers-reduced-motion:reduce){.sw::after{transition:none}}
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
 <nav id="nav"><div>
-  <button data-tab="today"><span>🕌</span>Hari ini</button>
-  <button data-tab="sched"><span>⏰</span>Jadwal</button>
-  <button data-tab="school"><span>🎒</span>Sekolah</button>
-  <button data-tab="todo"><span>✅</span>To-do</button>
-  <button data-tab="acc"><span>👤</span>Akun</button>
+  <button data-tab="today"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></svg></span>Hari ini</button>
+  <button data-tab="sched"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M22 6l-3-3"/></svg></span>Jadwal</button>
+  <button data-tab="school"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 6V4.5A2.5 2.5 0 0 1 11.5 2h1A2.5 2.5 0 0 1 15 4.5V6M8 15h8v4"/></svg></span>Sekolah</button>
+  <button data-tab="todo"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></svg></span>To-do</button>
+  <button data-tab="acc"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Akun</button>
 </div></nav>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 
@@ -102,6 +105,8 @@ nav button span{display:block;font-size:21px;margin-bottom:1px}nav button.on{col
 const SB = 'https://flwajaadllviewenerya.supabase.co';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZsd2FqYWFkbGx2aWV3ZW5lcnlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1ODAwNTQsImV4cCI6MjExMDE1NjA1NH0.4cbRXNNtyLJB22mT3U77Er2_ar1b6Bj33NgjzdyOJdU';
 const LIVE = /(^|\.)jagapatner\.my\.id$|(^|\.)jagakasir\.my\.id$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const ICONS = {alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M22 6l-3-3"/>',moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',book:'<path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',backpack:'<path d="M5 11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 6V4.5A2.5 2.5 0 0 1 11.5 2h1A2.5 2.5 0 0 1 15 4.5V6M8 15h8v4"/>',teacher:'<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M12 15v4M8 21l4-2 4 2M7 8h6M7 11h4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',flask:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7 15h10"/>',link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',cloud:'<path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19Z"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',laptop:'<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 20h20"/>',star:'<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>',hourglass:'<path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/>',flag:'<path d="M5 22V3M5 4h12l-2 4 2 4H5"/>',message:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5A8.5 8.5 0 1 1 21 11.5Z"/>',sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 3v4M17 5h4"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',wifioff:'<path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 5-2.7M2 8.5A15 15 0 0 1 7 5.7M16.8 10.2A10 10 0 0 1 19 12M13 4.1A15 15 0 0 1 22 8.5"/><circle cx="12" cy="19" r="1"/>',coins:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M10 3 8 9l4 12 4-12-2-6"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',school:'<path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5M12 10h.01"/>',activity:'<path d="M22 12h-4l-3 8L9 4l-3 8H2"/>',refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'};
+const ic = (n, c) => `<svg class="ic${c ? ' i-' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const DAYS = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -228,17 +233,17 @@ function agenda(day) {
   const wd = day.getDay() + 1, out = [];
   for (const r of list('reminder')) if (r.enabled !== false && (r.days || []).includes(wd)) {
     const d = new Date(day); d.setHours(r.hour, r.minute, 0, 0);
-    out.push({ date: d, emoji: r.emoji || '⏰', title: r.title || 'Pengingat', detail: [r.message, r.note && '📝 ' + r.note].filter(Boolean).join(' · ') });
+    out.push({ date: d, ic: 'alarm', col: 'pink', title: r.title || 'Pengingat', detail: [r.message, r.note && '📝 ' + r.note].filter(Boolean).join(' · ') });
   }
   for (const p of list('school')) if (p.enabled !== false) for (const l of (p.lessons || []).filter(l => l.day === wd && l.subject)) {
     const m = mins(l.start); if (m == null) continue;
     const d = new Date(day); d.setHours(0, m, 0, 0);
-    out.push({ date: d, emoji: p.role === 'guru' ? '🧑‍🏫' : '📚', title: l.subject, detail: [p.name, l.teacher, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '), school: true });
+    out.push({ date: d, ic: p.role === 'guru' ? 'teacher' : 'book', col: 'cyan', title: l.subject, detail: [p.name, l.teacher, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '), school: true });
   }
   const p = prayerCfg();
   if (p.enabled) for (const t of prayerTimes(day, p)) {
     const nm = (t.name === 'Dzuhur' && day.getDay() === 5) ? 'Jumat' : t.name;
-    out.push({ date: t.date, emoji: '🕌', title: 'Sholat ' + nm, detail: p.city });
+    out.push({ date: t.date, ic: 'moon', col: 'gold', title: 'Sholat ' + nm, detail: p.city });
   }
   return out.sort((a, b) => a.date - b.date);
 }
@@ -258,14 +263,14 @@ function renderHead() {
   const el = $('#head'); if (!el) return;
   const t = S.demo ? 'Pratinjau' : syncState === 'run' ? 'Menyinkron…' : syncState === 'off' ? 'Offline · tersimpan di HP' : syncState === 'err' ? 'Sinkron tertunda' : 'Tersinkron';
   const cls = syncState === 'off' ? 'off' : syncState === 'err' ? 'err' : '';
-  el.innerHTML = `<div class="logo" style="width:36px;height:36px;border-radius:11px">⏰</div><b>Jaga Pengingat</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
+  el.innerHTML = `<div class="logo" style="width:36px;height:36px;border-radius:11px">${ic('alarm','gold')}</div><b>Jaga Pengingat</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
 }
 function render() {
   const app = $('#app');
   $('#nav').style.display = S.key ? '' : 'none';
   if (!S.key) { app.innerHTML = loginView(); bindLogin(); return; }
   let html = '<header id="head"></header>';
-  if (S.demo) html += '<div class="demo">✨ Pratinjau dengan data contoh. Versi asli tersambung ke akun & Mac kamu.</div>';
+  if (S.demo) html += '<div class="demo">Pratinjau dengan data contoh. Versi asli tersambung ke akun & Mac kamu.</div>';
   html += tab === 'today' ? todayView() : tab === 'sched' ? schedView() : tab === 'school' ? schoolView() : tab === 'todo' ? todoView() : accView();
   app.innerHTML = html;
   renderHead();
@@ -280,15 +285,15 @@ function todayView() {
   const todos = list('todo'), tk = todayKey();
   const dateTxt = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
   const hw = list('homework').filter(h => !h.done).sort((a, b) => (a.due || '').localeCompare(b.due || '')).slice(0, 3);
-  return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''} 👋 · ${esc(dateTxt)}</small>
+  return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''} · ${esc(dateTxt)}</small>
     <h1 id="npName">Sholat berikutnya</h1><div class="big" id="npCount">--</div><small id="npTime"></small></div>
     <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#ff45b3"/><stop offset=".5" stop-color="#9445ff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs>
     <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/>
     <circle id="npRing" cx="60" cy="60" r="50" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
-    <text x="60" y="70" text-anchor="middle" font-size="30">🕌</text></svg></section>
-  <div class="card"><h2><span class="em">📅</span>Hari ini</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${esc(it.emoji)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
-  ${hw.length ? `<div class="card"><h2><span class="em">📝</span>PR & ujian terdekat</h2>${hw.map(h => `<div class="row"><span class="em">${h.kind === 'ujian' ? '🧪' : '📝'}</span><div class="grow">${esc(h.subject)} ${esc(h.title)}<div class="sub">${esc(dueTxt(h.due))}</div></div></div>`).join('')}</div>` : ''}
-  <div class="card"><h2><span class="em">✅</span>To-do (${todos.filter(t => !isDoneTodo(t, tk)).length} belum)</h2>${todos.slice(0, 6).map(t => todoRow(t, isDoneTodo(t, tk))).join('') || '<div class="empty">Belum ada to-do.</div>'}</div>`;
+    <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#ffd14d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg></section>
+  <div class="card"><h2>${ic('calendar','cyan')}Hari ini</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${ic(it.ic, it.col)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
+  ${hw.length ? `<div class="card"><h2>${ic('file','cyan')}PR & ujian terdekat</h2>${hw.map(h => `<div class="row">${h.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow">${esc(h.subject)} ${esc(h.title)}<div class="sub">${esc(dueTxt(h.due))}</div></div></div>`).join('')}</div>` : ''}
+  <div class="card"><h2>${ic('check','green')}To-do (${todos.filter(t => !isDoneTodo(t, tk)).length} belum)</h2>${todos.slice(0, 6).map(t => todoRow(t, isDoneTodo(t, tk))).join('') || '<div class="empty">Belum ada to-do.</div>'}</div>`;
 }
 function tick() {
   const np = nextPrayer(); if (!np || !$('#npCount')) return;
@@ -308,7 +313,7 @@ function dueTxt(s) {
 }
 function schedView() {
   const rs = list('reminder').sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
-  return `<div class="card"><h2><span class="em">⏰</span>Jadwal & alarm</h2>${rs.map(r => `<div class="row"><span class="em">${esc(r.emoji || '⏰')}</span>
+  return `<div class="card"><h2>${ic('alarm','pink')}Jadwal & alarm</h2>${rs.map(r => `<div class="row">${ic('alarm','pink')}
     <div class="grow" data-edit="${esc(r.id)}" style="cursor:pointer"><b style="font-variant-numeric:tabular-nums">${pad(r.hour)}:${pad(r.minute)}</b> ${esc(r.title)}<div class="sub">${esc(daysTxt(r.days))}${r.message ? ' · ' + esc(r.message) : ''}</div></div>
     <button class="sw ${r.enabled !== false ? 'on' : ''}" data-toggle="${esc(r.id)}" aria-label="Aktif"></button></div>`).join('') || '<div class="empty">Belum ada jadwal. Ketuk + untuk menambah.</div>'}
     <p class="sub wrap">Jadwal muncul di Touch Bar Mac kamu setelah tersinkron.</p></div>
@@ -320,25 +325,25 @@ function schoolView() {
   const profs = list('school');
   if (!curProf || !profs.find(p => p.id === curProf)) curProf = profs[0] && profs[0].id;
   const p = profs.find(x => x.id === curProf);
-  let h = `<div class="chips">${profs.map(x => `<button class="chip ${x.id === curProf ? 'on' : ''}" data-prof="${esc(x.id)}">${esc(x.emoji || '🎒')} ${esc(x.name)}</button>`).join('')}<button class="chip" data-act="newProf">＋ Profil</button></div>`;
+  let h = `<div class="chips">${profs.map(x => `<button class="chip ${x.id === curProf ? 'on' : ''}" data-prof="${esc(x.id)}">${ic(x.role === 'guru' ? 'teacher' : 'backpack')} ${esc(x.name)}</button>`).join('')}<button class="chip" data-act="newProf">${ic('plus')} Profil</button></div>`;
   if (!p) {
-    return h + `<div class="card stack"><h2><span class="em">🎒</span>Jadwal sekolah</h2><p class="sub wrap">Buat profil untuk diri sendiri, tiap anak, atau jadwal mengajar sebagai guru.</p>
-      <button class="btn" data-act="newProf">🎒 Buat jadwal murid</button><button class="btn cyan" data-act="newGuru">🧑‍🏫 Buat jadwal guru</button></div>` + joinCard();
+    return h + `<div class="card stack"><h2>${ic('backpack','cyan')}Jadwal sekolah</h2><p class="sub wrap">Buat profil untuk diri sendiri, tiap anak, atau jadwal mengajar sebagai guru.</p>
+      <button class="btn" data-act="newProf">${ic('backpack')}Buat jadwal murid</button><button class="btn cyan" data-act="newGuru">${ic('teacher')}Buat jadwal guru</button></div>` + joinCard();
   }
   const les = (p.lessons || []).filter(l => l.day === curDay).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0));
   const hw = list('homework').filter(x => (x.profileId || '').toLowerCase() === p.id.toLowerCase()).sort((a, b) => (a.done - b.done) || (a.due || '').localeCompare(b.due || ''));
-  h += `<div class="card"><h2><span class="em">${esc(p.emoji || '🎒')}</span>${esc(p.name)} <span class="badge" style="margin-left:auto">${p.role === 'guru' ? 'Guru' : 'Murid'}</span></h2>
-    ${p.classCode ? `<p class="sub wrap" style="color:var(--cyan)">🔗 Mengikuti kelas ${esc(p.className || p.classCode)} (kode ${esc(p.classCode)}). Jadwal diatur sekolah/guru.</p>` : ''}
+  h += `<div class="card"><h2>${ic(p.role === 'guru' ? 'teacher' : 'backpack', 'cyan')}${esc(p.name)} <span class="badge" style="margin-left:auto">${p.role === 'guru' ? 'Guru' : 'Murid'}</span></h2>
+    ${p.classCode ? `<p class="sub wrap" style="color:var(--cyan)">${ic('link','cyan')} Mengikuti kelas ${esc(p.className || p.classCode)} (kode ${esc(p.classCode)}). Jadwal diatur sekolah/guru.</p>` : ''}
     <div class="days" id="dayPick">${[2,3,4,5,6,7,1].map(d => `<button data-day="${d}" class="${d === curDay ? 'on' : ''}">${DAYS[d - 1]}</button>`).join('')}</div>
-    <ul class="tl" style="margin-top:8px">${les.map(l => `<li ${p.classCode ? '' : `data-les="${esc(l.id)}" style="cursor:pointer"`}><time>${esc(l.start)}</time><span class="e">📚</span><div><div class="t">${esc(l.subject || '(tanpa nama)')}</div><div class="sub">${esc([l.start + '–' + l.end, l.teacher, l.room && 'Ruang ' + l.room, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '))}</div></div></li>`).join('') || `<li class="empty">Belum ada pelajaran hari ${DAYS[curDay - 1]}.</li>`}</ul>
-    ${p.classCode ? '' : '<button class="btn cyan" data-act="addLes" style="width:100%;margin-top:8px">＋ Jam pelajaran</button>'}
-    <button class="btn ghost" data-act="profSet" style="width:100%;margin-top:8px">⚙️ Pengaturan profil</button></div>
-  <div class="card stack"><h2><span class="em">📝</span>PR & ujian</h2>
-    <form id="hwForm" class="stack"><div class="g2"><select id="hwKind"><option value="pr">📝 PR</option><option value="ujian">🧪 Ujian</option></select><input id="hwDue" type="date" value="${dkey(new Date(Date.now() + 864e5))}"></div>
+    <ul class="tl" style="margin-top:8px">${les.map(l => `<li ${p.classCode ? '' : `data-les="${esc(l.id)}" style="cursor:pointer"`}><time>${esc(l.start)}</time><span class="e">${ic('book','cyan')}</span><div><div class="t">${esc(l.subject || '(tanpa nama)')}</div><div class="sub">${esc([l.start + '–' + l.end, l.teacher, l.room && 'Ruang ' + l.room, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '))}</div></div></li>`).join('') || `<li class="empty">Belum ada pelajaran hari ${DAYS[curDay - 1]}.</li>`}</ul>
+    ${p.classCode ? '' : '<button class="btn cyan" data-act="addLes" style="width:100%;margin-top:8px">' + ic('plus') + 'Jam pelajaran</button>'}
+    <button class="btn ghost" data-act="profSet" style="width:100%;margin-top:8px">${ic('sliders')}Pengaturan profil</button></div>
+  <div class="card stack"><h2>${ic('file','cyan')}PR & ujian</h2>
+    <form id="hwForm" class="stack"><div class="g2"><select id="hwKind"><option value="pr">PR</option><option value="ujian">Ujian</option></select><input id="hwDue" type="date" value="${dkey(new Date(Date.now() + 864e5))}"></div>
     <input id="hwSub" list="subs" placeholder="Mapel"><datalist id="subs">${[...new Set((p.lessons || []).map(l => l.subject).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist>
     <input id="hwTitle" placeholder="Keterangan, mis. hal. 45 no 1–10"><button class="btn" type="submit">Tambah</button></form>
-    ${hw.map(x => `<div class="row"><button class="chk ${x.done ? 'on' : ''}" data-hw="${esc(x.id)}">${x.done ? '✓' : ''}</button><span class="em">${x.kind === 'ujian' ? '🧪' : '📝'}</span><div class="grow ${x.done ? 'done' : ''}">${esc(x.subject)} ${esc(x.title)}<div class="sub">${esc(dueTxt(x.due))}</div></div><button class="btn ghost" data-hwdel="${esc(x.id)}" style="min-height:36px;padding:6px 10px">✕</button></div>`).join('') || '<div class="empty">Belum ada PR atau ujian.</div>'}</div>`;
-  if (!p.classCode) h += `<div class="card stack"><h2><span class="em">👥</span>Bagikan ke murid / orang tua</h2>
+    ${hw.map(x => `<div class="row"><button class="chk ${x.done ? 'on' : ''}" data-hw="${esc(x.id)}">${x.done ? '✓' : ''}</button>${x.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow ${x.done ? 'done' : ''}">${esc(x.subject)} ${esc(x.title)}<div class="sub">${esc(dueTxt(x.due))}</div></div><button class="btn ghost" data-hwdel="${esc(x.id)}" style="min-height:36px;padding:6px 10px">✕</button></div>`).join('') || '<div class="empty">Belum ada PR atau ujian.</div>'}</div>`;
+  if (!p.classCode) h += `<div class="card stack"><h2>${ic('users','purple')}Bagikan ke murid / orang tua</h2>
     <p class="sub wrap">Untuk guru, sekolah, atau bimbel: jadwal ini jadi kode kelas. Murid cukup memasukkan kodenya.</p>
     ${p.shareCode ? `<div class="code">${esc(p.shareCode)}</div>` : ''}
     <input id="schName" placeholder="Nama sekolah / bimbel (opsional)"><button class="btn cyan" data-act="share">${p.shareCode ? 'Kirim pembaruan jadwal' : 'Buat kode kelas'}</button>
@@ -346,14 +351,14 @@ function schoolView() {
   return h + joinCard();
 }
 function joinCard() {
-  return `<div class="card stack"><h2><span class="em">🔗</span>Punya kode kelas?</h2><p class="sub wrap">Masukkan kode dari sekolah/bimbel. Jadwal otomatis ikut berubah bila sekolah mengubahnya.</p>
+  return `<div class="card stack"><h2>${ic('link','cyan')}Punya kode kelas?</h2><p class="sub wrap">Masukkan kode dari sekolah/bimbel. Jadwal otomatis ikut berubah bila sekolah mengubahnya.</p>
     <form id="joinForm" class="g2"><input id="joinCode" placeholder="Mis. K7XQ2M" autocapitalize="characters"><button class="btn cyan" type="submit">Gabung</button></form>
     ${joinErr ? `<div class="err">${esc(joinErr)}</div>` : ''}</div>`;
 }
 function profEditor() {
   const p = list('school').find(x => x.id === curProf); if (!p) return;
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Pengaturan profil</h2>
-    <div class="two" style="grid-template-columns:70px minmax(0,1fr)"><input id="pEmoji" value="${esc(p.emoji || '🎒')}" maxlength="4"><input id="pName" value="${esc(p.name)}" placeholder="Nama, mis. Budi kelas 5A"></div>
+    <input id="pName" value="${esc(p.name)}" placeholder="Nama, mis. Budi kelas 5A">
     <div class="g2"><select id="pRole"><option value="murid" ${p.role !== 'guru' ? 'selected' : ''}>Murid</option><option value="guru" ${p.role === 'guru' ? 'selected' : ''}>Guru</option></select>
     <select id="pRem">${[0,5,10,15,30].map(m => `<option value="${m}" ${p.remindMinutes === m ? 'selected' : ''}>Ingatkan ${m} mnt sebelum</option>`).join('')}</select></div>
     <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pBring" style="width:20px;height:20px" ${p.bringReminder !== false ? 'checked' : ''}> Malam sebelumnya ingatkan bawaan & PR, jam</label>
@@ -363,7 +368,7 @@ function profEditor() {
     <button class="btn red" id="pDel" style="width:100%">Hapus profil</button></div>`;
   $('#sheet').classList.add('open');
   $('#pCancel').onclick = closeSheet;
-  $('#pSave').onclick = () => { change(p.id, 'school', Object.assign({}, p, { emoji: $('#pEmoji').value || '🎒', name: $('#pName').value.trim() || 'Profil', role: $('#pRole').value, remindMinutes: +$('#pRem').value, bringReminder: $('#pBring').checked, bringHour: +$('#pHour').value }), false); closeSheet(); };
+  $('#pSave').onclick = () => { change(p.id, 'school', Object.assign({}, p, { name: $('#pName').value.trim() || 'Profil', role: $('#pRole').value, remindMinutes: +$('#pRem').value, bringReminder: $('#pBring').checked, bringHour: +$('#pHour').value }), false); closeSheet(); };
   const u = $('#pUnlink'); if (u) u.onclick = () => { change(p.id, 'school', Object.assign({}, p, { classCode: '' }), false); closeSheet(); };
   const del = $('#pDel');
   del.onclick = () => { if (del.dataset.sure) { for (const h of list('homework').filter(h => (h.profileId || '').toLowerCase() === p.id.toLowerCase())) change(h.id, 'homework', {}, true); change(p.id, 'school', {}, true); curProf = null; closeSheet(); } else { del.dataset.sure = 1; del.textContent = 'Ketuk sekali lagi untuk menghapus'; } };
@@ -394,40 +399,40 @@ function lessonEditor(lid) {
 function todoView() {
   const tk = todayKey(), todos = list('todo').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   const open = todos.filter(t => !isDoneTodo(t, tk)), done = todos.filter(t => isDoneTodo(t, tk));
-  return `<div class="card stack"><h2><span class="em">➕</span>Tambah to-do</h2><form id="tform" class="stack"><input id="tnew" placeholder="Mis. Kirim invoice villa" autocomplete="off">
+  return `<div class="card stack"><h2>${ic('plus','pink')}Tambah to-do</h2><form id="tform" class="stack"><input id="tnew" placeholder="Mis. Kirim invoice villa" autocomplete="off">
     <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tdaily" style="width:20px;height:20px"> Ulang setiap hari</label>
     <button class="btn" type="submit">Tambah</button></form></div>
-  <div class="card"><h2><span class="em">⏳</span>Belum selesai (${open.length})</h2>${open.map(t => todoRow(t, false)).join('') || '<div class="empty">Semua beres 🎉</div>'}</div>
-  ${done.length ? `<div class="card"><h2><span class="em">🏁</span>Selesai (${done.length})</h2>${done.map(t => todoRow(t, true).replace('</div></div>', `</div><button class="btn ghost" data-del="${esc(t.id)}" style="min-height:36px;padding:6px 10px">Hapus</button></div>`)).join('')}</div>` : ''}`;
+  <div class="card"><h2>${ic('hourglass','gold')}Belum selesai (${open.length})</h2>${open.map(t => todoRow(t, false)).join('') || '<div class="empty">Semua beres.</div>'}</div>
+  ${done.length ? `<div class="card"><h2>${ic('flag','green')}Selesai (${done.length})</h2>${done.map(t => todoRow(t, true).replace('</div></div>', `</div><button class="btn ghost" data-del="${esc(t.id)}" style="min-height:36px;padding:6px 10px">Hapus</button></div>`)).join('')}</div>` : ''}`;
 }
 function accView() {
   const a = S.account || {}, until = a.plan_until ? new Date(a.plan_until) : null;
   const plan = a.plan === 'lifetime' ? 'Pro Seumur Hidup' : a.plan === 'pro' ? 'Pro' : a.plan === 'trial' ? (a.is_pro ? 'Uji Coba Pro' : 'Uji coba berakhir') : 'Gratis';
   const wa = (a.wa || '').replace(/^62/, '0');
   const pi = payInfo || { plans: [] };
-  return `<div class="card stack"><h2><span class="em">👤</span>Profil</h2><input id="nm" value="${esc(a.name || '')}" placeholder="Nama panggilan"><button class="btn ghost" data-act="saveName">Simpan nama</button>
+  return `<div class="card stack"><h2>${ic('user','cyan')}Profil</h2><input id="nm" value="${esc(a.name || '')}" placeholder="Nama panggilan"><button class="btn ghost" data-act="saveName">Simpan nama</button>
     <div class="sub">WhatsApp: ${esc(wa)}</div><div><span class="badge ${a.is_pro ? '' : 'warn'}">${esc(plan)}</span>${(a.plan === 'trial' || a.plan === 'pro') && until ? ' <span class="sub">sampai ' + esc(until.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })) + '</span>' : ''}</div></div>
-  ${a.plan !== 'lifetime' ? `<div class="card stack"><h2><span class="em">⭐</span>Upgrade ke Pro</h2><p class="sub wrap">Pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.</p>
+  ${a.plan !== 'lifetime' ? `<div class="card stack"><h2>${ic('star','gold')}Upgrade ke Pro</h2><p class="sub wrap">Pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.</p>
     <div class="g2">${pi.plans.map(x => `<div class="plan stack"><div>${esc(x.label)}</div><b>${esc(rupiah(x.price))}</b><button class="btn" data-plan="${esc(x.plan)}">Pilih</button></div>`).join('') || '<div class="empty">Memuat harga…</div>'}</div>
     ${bill ? `<div class="bill stack"><div class="sub">Kode tagihan</div><div class="code" style="color:var(--cyan);text-shadow:0 0 14px var(--cyan)">${esc(bill.code)}</div>
       <div><b>${esc(bill.plan_label)} · ${esc(rupiah(bill.amount))}</b></div><div class="wrap">${esc(pi.pay_info || 'Info pembayaran belum diatur JAGA. Hubungi JAGA lewat WhatsApp.')}</div>
-      ${pi.owner_wa ? `<a class="btn cyan" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(waNum(pi.owner_wa))}?text=${encodeURIComponent('Halo JAGA, saya sudah bayar Jaga Pengingat ' + bill.plan_label + '. Kode: ' + bill.code + ', WA akun: ' + wa)}">📲 Kirim bukti lewat WhatsApp</a>` : ''}
+      ${pi.owner_wa ? `<a class="btn cyan" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(waNum(pi.owner_wa))}?text=${encodeURIComponent('Halo JAGA, saya sudah bayar Jaga Pengingat ' + bill.plan_label + '. Kode: ' + bill.code + ', WA akun: ' + wa)}">${ic('message')}Kirim bukti lewat WhatsApp</a>` : ''}
       <div class="sub wrap">Setelah JAGA mengonfirmasi, akunmu otomatis jadi Pro.</div></div>` : ''}
     ${payErr ? `<div class="err">${esc(payErr)}</div>` : ''}</div>` : ''}
-  <div class="card stack"><h2><span class="em">☁️</span>Sinkron</h2><div>${navigator.onLine ? '🟢 Online' : '🟠 Offline — perubahan disimpan di HP'}</div>
+  <div class="card stack"><h2>${ic('cloud','cyan')}Sinkron</h2><div>${navigator.onLine ? ic('wifi','green') + ' Online' : ic('wifioff','gold') + ' Offline — perubahan disimpan di HP'}</div>
     <div class="sub">${S.lastSync ? 'Terakhir: ' + esc(new Date(S.lastSync).toLocaleString('id-ID')) : 'Belum pernah'}${Object.keys(S.pending).length ? ' · ' + Object.keys(S.pending).length + ' menunggu' : ''}</div>
     ${syncState === 'err' ? `<div class="err">${esc(syncMsg)}</div>` : ''}<button class="btn ghost" data-act="syncNow">Sinkron sekarang</button></div>
-  <div class="card"><h2><span class="em">📱</span>Perangkat</h2>${(S.devices || []).map(d => `<div class="row"><span class="em">${d.platform === 'mac' ? '💻' : '📱'}</span><div class="grow">${esc(d.label || 'Perangkat')}</div>${d.this ? '<span class="badge">ini</span>' : ''}</div>`).join('') || '<div class="empty">Memuat…</div>'}</div>
-  <div class="card stack"><h2><span class="em">📲</span>Pasang di layar utama</h2><p class="sub wrap">iPhone: Safari → tombol Bagikan → “Tambah ke Layar Utama”. Android: Chrome → menu ⋮ → “Tambahkan ke layar utama”.</p></div>
+  <div class="card"><h2>${ic('phone','cyan')}Perangkat</h2>${(S.devices || []).map(d => `<div class="row">${d.platform === 'mac' ? ic('laptop','purple') : ic('phone','purple')}<div class="grow">${esc(d.label || 'Perangkat')}</div>${d.this ? '<span class="badge">ini</span>' : ''}</div>`).join('') || '<div class="empty">Memuat…</div>'}</div>
+  <div class="card stack"><h2>${ic('sparkles','pink')}Pasang di layar utama</h2><p class="sub wrap">iPhone: Safari → tombol Bagikan → “Tambah ke Layar Utama”. Android: Chrome → menu ⋮ → “Tambahkan ke layar utama”.</p></div>
   <div class="card"><button class="btn red" data-act="logout" style="width:100%">Keluar</button><div id="logoutAsk"></div></div>`;
 }
 const waNum = w => { w = String(w || '').replace(/\D/g, ''); return w.startsWith('0') ? '62' + w.slice(1) : w; };
 function loginView() {
-  return `<div class="login stack"><div class="logo"><span style="font-size:32px;filter:drop-shadow(0 0 8px #ffd14d)">⏰</span></div>
-    <h1>Jaga Pengingat</h1><p class="sub wrap" style="font-size:15px">Jadwal, alarm, waktu sholat, sekolah dan to-do dari HP — semuanya muncul di Touch Bar Mac kamu. ✨</p>
+  return `<div class="login stack"><div class="logo">${ic('alarm','gold')}</div>
+    <h1>Jaga Pengingat</h1><p class="sub wrap" style="font-size:15px">Jadwal, alarm, waktu sholat, sekolah dan to-do dari HP — semuanya muncul di Touch Bar Mac kamu.</p>
     <form id="lform" class="stack"><input id="wa" inputmode="tel" placeholder="Nomor WhatsApp, mis. 0812xxxxxxx" ${otpSent ? 'disabled' : ''} value="${esc(window._wa || '')}">
     ${otpSent ? '<input id="otp" inputmode="numeric" maxlength="6" placeholder="Kode 6 angka dari WhatsApp" autocomplete="one-time-code">' : ''}
-    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : otpSent ? 'Masuk' : '📲 Kirim kode lewat WhatsApp'}</button>
+    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : otpSent ? 'Masuk' : ic('message') + 'Kirim kode lewat WhatsApp'}</button>
     ${otpSent ? '<button class="btn ghost" type="button" id="chg">Ganti nomor</button>' : ''}</form>
     ${loginErr ? `<div class="err">${esc(loginErr)}</div>` : ''}<p class="sub wrap">Tanpa kata sandi. Akun baru langsung dapat uji coba Pro 14 hari.</p></div>`;
 }
@@ -469,7 +474,7 @@ function openEditor(id) {
   const r = cur || { id: uuid(), enabled: true, hour: 8, minute: 0, emoji: '⏰', title: '', message: '', note: '', days: [1,2,3,4,5,6,7], sound: 'Glass' };
   let days = [...(r.days || [])];
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${cur ? 'Ubah jadwal' : 'Jadwal baru'}</h2>
-    <div class="two"><input type="time" id="eTime" value="${pad(r.hour)}:${pad(r.minute)}"><input id="eEmoji" value="${esc(r.emoji)}" maxlength="4" aria-label="Emoji"><input id="eTitle" value="${esc(r.title)}" placeholder="Judul, mis. Meeting tim"></div>
+    <div class="two" style="grid-template-columns:120px minmax(0,1fr)"><input type="time" id="eTime" value="${pad(r.hour)}:${pad(r.minute)}"><input id="eTitle" value="${esc(r.title)}" placeholder="Judul, mis. Meeting tim"></div>
     <input id="eMsg" value="${esc(r.message)}" placeholder="Pesan di Touch Bar"><input id="eNote" value="${esc(r.note)}" placeholder="Catatan (opsional)">
     <div class="days" id="eDays">${DAYS.map((d, i) => `<button type="button" data-d="${i + 1}" class="${days.includes(i + 1) ? 'on' : ''}">${d}</button>`).join('')}</div>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="eCancel" style="flex:1">Batal</button><button class="btn" id="eSave" style="flex:2">Simpan</button></div>
@@ -479,7 +484,7 @@ function openEditor(id) {
   $('#eCancel').onclick = closeSheet;
   $('#eSave').onclick = () => {
     const [h, m] = ($('#eTime').value || '08:00').split(':').map(Number);
-    change(r.id, 'reminder', Object.assign({}, r, { hour: h, minute: m, emoji: $('#eEmoji').value || '⏰', title: $('#eTitle').value.trim() || 'Pengingat', message: $('#eMsg').value.trim(), note: $('#eNote').value.trim(), days }), false);
+    change(r.id, 'reminder', Object.assign({}, r, { hour: h, minute: m, title: $('#eTitle').value.trim() || 'Pengingat', message: $('#eMsg').value.trim(), note: $('#eNote').value.trim(), days }), false);
     closeSheet();
   };
   const del = $('#eDel');

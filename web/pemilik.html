@@ -28,12 +28,12 @@ header{display:flex;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;color:var(--mute)}
+.stat span{font-size:13px;color:var(--mute);display:inline-flex;gap:6px;align-items:center}.stat span .ic{width:17px;height:17px}.tab .ic{width:18px;height:18px;filter:none}.tab{display:inline-flex;align-items:center;gap:6px}
 .c-pink b{color:var(--pink);text-shadow:0 0 10px rgba(255,69,179,.7)}.c-cyan b{color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.7)}.c-green b{color:var(--green);text-shadow:0 0 10px rgba(92,255,158,.7)}.c-purple b{color:#c7a6ff;text-shadow:0 0 10px rgba(148,69,255,.8)}.c-gold b{color:var(--gold);text-shadow:0 0 10px rgba(255,209,77,.7)}
 .tabs{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 .tab{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;border-radius:99px;padding:9px 16px;min-height:42px;cursor:pointer}
 .tab.on{border-color:var(--purple);background:rgba(148,69,255,.25);box-shadow:0 0 14px rgba(148,69,255,.5)}
-.btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 14px;min-height:42px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff;box-shadow:0 0 16px rgba(255,69,179,.3);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 14px;min-height:42px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff;box-shadow:0 0 16px rgba(255,69,179,.3);white-space:nowrap}
 .btn.cyan{background:linear-gradient(90deg,var(--purple),var(--cyan))}.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);box-shadow:none}.btn.red{background:none;border:1px solid var(--bad);color:var(--bad);box-shadow:none}
 .btn:disabled{opacity:.5}
 input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#0b0d22;color:var(--ink)}
@@ -62,6 +62,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sheet.open{display:flex}.sheet>div{background:var(--card2);width:100%;max-width:460px;border-radius:20px;padding:20px;box-shadow:0 0 40px rgba(148,69,255,.35)}
 .stack>*+*{margin-top:10px}
 .scroll{overflow-x:auto}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle;filter:drop-shadow(0 0 4px currentColor)}
+.i-pink{color:var(--pink)}.i-cyan{color:var(--cyan)}.i-gold{color:var(--gold)}.i-green{color:var(--green)}.i-purple{color:#c7a6ff}
+.btn .ic{width:19px;height:19px;margin-right:6px;filter:none}
 @media(max-width:700px){.hero{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}
   table{font-size:13px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack-t td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack-t td.num{text-align:start}}
 </style>
@@ -81,6 +84,8 @@ const dt = s => s ? new Date(s).toLocaleString('id-ID', { day: 'numeric', month:
 const d0 = s => s ? new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const waShow = w => String(w || '').replace(/^62/, '0');
 const waNum = w => { w = String(w || '').replace(/\D/g, ''); return w.startsWith('0') ? '62' + w.slice(1) : w; };
+const ICONS = {alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M22 6l-3-3"/>',moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',book:'<path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',backpack:'<path d="M5 11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 6V4.5A2.5 2.5 0 0 1 11.5 2h1A2.5 2.5 0 0 1 15 4.5V6M8 15h8v4"/>',teacher:'<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M12 15v4M8 21l4-2 4 2M7 8h6M7 11h4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',flask:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7 15h10"/>',link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',cloud:'<path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19Z"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',laptop:'<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 20h20"/>',star:'<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>',hourglass:'<path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/>',flag:'<path d="M5 22V3M5 4h12l-2 4 2 4H5"/>',message:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5A8.5 8.5 0 1 1 21 11.5Z"/>',sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 3v4M17 5h4"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',wifioff:'<path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 5-2.7M2 8.5A15 15 0 0 1 7 5.7M16.8 10.2A10 10 0 0 1 19 12M13 4.1A15 15 0 0 1 22 8.5"/><circle cx="12" cy="19" r="1"/>',coins:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M10 3 8 9l4 12 4-12-2-6"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',school:'<path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5M12 10h.01"/>',activity:'<path d="M22 12h-4l-3 8L9 4l-3 8H2"/>',refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'};
+const ic = (n, c) => `<svg class="ic${c ? ' i-' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const LSK = 'jagaPengingatOwnerKey';
 let key = ''; try { key = localStorage.getItem(LSK) || ''; } catch (e) {}
 const DEMO = !LIVE;
@@ -130,24 +135,24 @@ function render() {
   const app = $('#app');
   if (!key) { app.innerHTML = loginView(); bindLogin(); return; }
   const o = ov || {};
-  app.innerHTML = `<header><span style="font-size:26px;filter:drop-shadow(0 0 8px #ffd14d)">⏰</span><span class="brand">Jaga Pengingat · Portal Pemilik</span>
-      <span style="margin-left:auto" class="row"><button class="btn ghost" data-act="reload">↻ Muat ulang</button><button class="btn ghost" data-act="logout">Keluar</button></span></header>
-    ${DEMO ? '<div class="demo">✨ Pratinjau dengan data contoh. Versi asli memakai login pemilik yang sama dengan Jaga Kasir.</div>' : ''}
+  app.innerHTML = `<header>${ic('alarm','gold')}<span class="brand">Jaga Pengingat · Portal Pemilik</span>
+      <span style="margin-left:auto" class="row"><button class="btn ghost" data-act="reload">${ic('refresh')}Muat ulang</button><button class="btn ghost" data-act="logout">${ic('logout')}Keluar</button></span></header>
+    ${DEMO ? '<div class="demo">Pratinjau dengan data contoh. Versi asli memakai login pemilik yang sama dengan Jaga Kasir.</div>' : ''}
     ${err ? `<div class="card err">${esc(err)}</div>` : ''}
-    <section class="card hero"><div><div class="sub">Pendapatan bulan ini</div><div class="money">${rp(o.revenue_month)}</div>
+    <section class="card hero"><div><div class="sub" style="display:flex;gap:8px;align-items:center">${ic('coins','gold')}Pendapatan bulan ini</div><div class="money">${rp(o.revenue_month)}</div>
       <div class="sub">Total sepanjang waktu ${rp(o.revenue_total)} · ${o.paid_count || 0} transaksi lunas</div></div>
-      <div class="stack"><div class="stat c-gold" style="border-color:rgba(255,209,77,.5)"><b>⏳ ${o.pending || 0}</b><span>menunggu dikonfirmasi</span></div>
-      ${o.pending ? '<button class="btn" data-tab="pay">Cek pembayaran masuk</button>' : '<div class="sub">Tidak ada pembayaran yang menunggu 🎉</div>'}</div></section>
+      <div class="stack"><div class="stat c-gold" style="border-color:rgba(255,209,77,.5)"><b>${ic('hourglass','gold')} ${o.pending || 0}</b><span>menunggu dikonfirmasi</span></div>
+      ${o.pending ? '<button class="btn" data-tab="pay">Cek pembayaran masuk</button>' : '<div class="sub">Tidak ada pembayaran yang menunggu.</div>'}</div></section>
     <div class="stats">
-      <div class="stat c-cyan"><b>${o.users || 0}</b><span>👥 pelanggan · +${o.new_7d || 0} minggu ini</span></div>
-      <div class="stat c-green"><b>${o.active_7d || 0}</b><span>🟢 aktif 7 hari</span></div>
-      <div class="stat c-purple"><b>${o.lifetime || 0}</b><span>💎 Pro seumur hidup</span></div>
-      <div class="stat c-cyan"><b>${o.pro || 0}</b><span>⭐ Pro tahunan aktif</span></div>
-      <div class="stat c-pink"><b>${o.trial || 0}</b><span>🧪 sedang uji coba</span></div>
-      <div class="stat"><b>${o.free || 0}</b><span>🆓 gratis / habis</span></div>
-      <div class="stat c-green"><b>${o.classes || 0}</b><span>🏫 kode kelas sekolah</span></div>
+      <div class="stat c-cyan"><b>${o.users || 0}</b><span>${ic('users','cyan')} pelanggan · +${o.new_7d || 0} minggu ini</span></div>
+      <div class="stat c-green"><b>${o.active_7d || 0}</b><span>${ic('activity','green')} aktif 7 hari</span></div>
+      <div class="stat c-purple"><b>${o.lifetime || 0}</b><span>${ic('gem','purple')} Pro seumur hidup</span></div>
+      <div class="stat c-cyan"><b>${o.pro || 0}</b><span>${ic('star','cyan')} Pro tahunan aktif</span></div>
+      <div class="stat c-pink"><b>${o.trial || 0}</b><span>${ic('flask','pink')} sedang uji coba</span></div>
+      <div class="stat"><b>${o.free || 0}</b><span>${ic('tag')} gratis / habis</span></div>
+      <div class="stat c-green"><b>${o.classes || 0}</b><span>${ic('school','green')} kode kelas sekolah</span></div>
     </div>
-    <div class="tabs"><button class="tab ${tab === 'pay' ? 'on' : ''}" data-tab="pay">💳 Transaksi</button><button class="tab ${tab === 'acc' ? 'on' : ''}" data-tab="acc">👥 Pelanggan</button><button class="tab ${tab === 'set' ? 'on' : ''}" data-tab="set">⚙️ Harga & pembayaran</button></div>
+    <div class="tabs"><button class="tab ${tab === 'pay' ? 'on' : ''}" data-tab="pay">${ic('card')} Transaksi</button><button class="tab ${tab === 'acc' ? 'on' : ''}" data-tab="acc">${ic('users')} Pelanggan</button><button class="tab ${tab === 'set' ? 'on' : ''}" data-tab="set">${ic('sliders')} Harga & pembayaran</button></div>
     ${msg ? `<div class="card ok">${esc(msg)}</div>` : ''}
     ${tab === 'pay' ? payView() : tab === 'acc' ? accView() : setView()}`;
 }
@@ -186,7 +191,7 @@ function setView() {
     <button class="btn" data-act="saveCfg">Simpan</button></div>`;
 }
 function loginView() {
-  return `<div class="login card stack"><div style="font-size:34px;filter:drop-shadow(0 0 10px #ffd14d)">⏰</div><h2 class="brand" style="font-size:24px;margin:0">Portal Pemilik</h2>
+  return `<div class="login card stack"><div>${ic('alarm','gold')}</div><h2 class="brand" style="font-size:24px;margin:0">Portal Pemilik</h2>
     <p class="sub">Jaga Pengingat · masuk dengan akun pemilik yang sama seperti Jaga Kasir.</p>
     <form id="lf" class="stack"><input id="u" placeholder="Nama pengguna pemilik" autocomplete="username"><input id="p" type="password" placeholder="Kata sandi" autocomplete="current-password">
     <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : 'Masuk'}</button></form>${err ? `<div class="err">${esc(err)}</div>` : ''}</div>`;

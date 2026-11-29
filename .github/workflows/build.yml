@@ -1,0 +1,37 @@
+name: Build Jaga Pengingat (DMG)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versi Swift
+        run: xcrun swiftc --version
+
+      - name: Build app universal + DMG
+        run: bash build.sh dmg
+
+      - name: Simpan DMG (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: JagaPengingat-dmg
+          path: build/JagaPengingat.dmg
+
+      - name: Terbitkan sebagai rilis "latest"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest build/JagaPengingat.dmg \
+            --target "$GITHUB_SHA" \
+            --title "Jaga Pengingat (terbaru)" \
+            --notes "Unduh **JagaPengingat.dmg**, klik dua kali, lalu seret Jaga Pengingat ke folder Applications. Mendukung Mac Intel dan Apple Silicon (macOS 12 ke atas)."

@@ -1,0 +1,76 @@
+import AppKit
+import SwiftUI
+
+/// Banner di layar (atas tengah) — untuk Mac tanpa Touch Bar, atau sebagai tambahan.
+final class ScreenBanner {
+    private var panel: NSPanel?
+
+    func show(_ b: Banner, onClose: @escaping () -> Void, onOpen: (() -> Void)?) {
+        hide()
+        let size = NSSize(width: 640, height: 66)
+        let host = NSHostingView(rootView: ScreenBannerView(banner: b, onClose: onClose, onOpen: onOpen))
+        host.frame = NSRect(origin: .zero, size: size)
+
+        let p = NSPanel(contentRect: host.frame, styleMask: [.borderless, .nonactivatingPanel],
+                        backing: .buffered, defer: false)
+        p.isFloatingPanel = true
+        p.level = .statusBar
+        p.backgroundColor = .clear
+        p.isOpaque = false
+        p.hasShadow = true
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.contentView = host
+        if let screen = NSScreen.main {
+            let f = screen.visibleFrame
+            p.setFrameOrigin(NSPoint(x: f.midX - size.width / 2, y: f.maxY - size.height - 10))
+        }
+        p.alphaValue = 0
+        p.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.25
+            p.animator().alphaValue = 1
+        }
+        panel = p
+    }
+
+    func hide() {
+        panel?.orderOut(nil)
+        panel = nil
+    }
+}
+
+struct ScreenBannerView: View {
+    let banner: Banner
+    let onClose: () -> Void
+    let onOpen: (() -> Void)?
+
+    var body: some View {
+        let pal = BannerView.palette(for: banner.kind)
+        HStack(spacing: 12) {
+            if let icon = banner.icon {
+                Image(nsImage: icon).resizable().frame(width: 36, height: 36)
+            } else {
+                Text(banner.emoji.isEmpty ? "🔔" : banner.emoji).font(.system(size: 28))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(banner.title)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(Color(pal.title))
+                    .lineLimit(1)
+                Text(banner.detail)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Color.white.opacity(0.92))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if let open = onOpen {
+                Button("Buka", action: open)
+            }
+            Button(banner.kind == .notification ? "Tutup" : "Oke ✓", action: onClose)
+        }
+        .padding(.horizontal, 16)
+        .frame(width: 640, height: 66)
+        .background(LinearGradient(colors: pal.bg.map { Color($0) }, startPoint: .leading, endPoint: .trailing))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}

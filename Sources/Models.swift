@@ -1,0 +1,242 @@
+import Foundation
+
+// Decoding yang toleran: field yang tidak ada memakai nilai bawaan,
+// supaya data dari versi lama / web app tidak membuat aplikasi gagal membaca.
+extension KeyedDecodingContainer {
+    func v<T: Decodable>(_ key: Key, _ def: T) -> T {
+        (try? decodeIfPresent(T.self, forKey: key)) ?? def
+    }
+}
+
+// MARK: - Pengingat / jadwal
+
+struct Reminder: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var enabled = true
+    var hour = 8
+    var minute = 0
+    var emoji = "⏰"
+    var title = "Pengingat baru"
+    var message = ""
+    var note = ""
+    /// Calendar weekday: 1 = Minggu ... 7 = Sabtu
+    var days: [Int] = [1, 2, 3, 4, 5, 6, 7]
+    var sound = "Glass"
+    var updatedAt: Int64 = 0
+
+    init() {}
+    init(id: UUID = UUID(), hour: Int, minute: Int, emoji: String, title: String,
+         message: String = "", note: String = "", days: [Int] = [1, 2, 3, 4, 5, 6, 7]) {
+        self.id = id; self.hour = hour; self.minute = minute; self.emoji = emoji
+        self.title = title; self.message = message; self.note = note; self.days = days
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, enabled, hour, minute, emoji, title, message, note, days, sound, updatedAt
+    }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = c.v(.id, UUID()); enabled = c.v(.enabled, true)
+        hour = min(23, max(0, c.v(.hour, 8))); minute = min(59, max(0, c.v(.minute, 0)))
+        emoji = c.v(.emoji, "⏰"); title = c.v(.title, "Pengingat"); message = c.v(.message, "")
+        note = c.v(.note, ""); days = c.v(.days, [1, 2, 3, 4, 5, 6, 7]); sound = c.v(.sound, "Glass")
+        updatedAt = c.v(.updatedAt, 0)
+    }
+
+    var timeText: String { String(format: "%02d:%02d", hour, minute) }
+    func sameContent(_ o: Reminder) -> Bool { var a = self; a.updatedAt = o.updatedAt; return a == o }
+}
+
+// MARK: - To-do
+
+struct TodoItem: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var title = ""
+    var done = false
+    /// true = muncul lagi setiap hari (centang di-reset tiap hari)
+    var daily = false
+    var doneDay = ""
+    var createdAt: Int64 = 0
+    var updatedAt: Int64 = 0
+
+    init(title: String, daily: Bool = false) {
+        self.title = title; self.daily = daily; self.createdAt = Store.nowMs()
+    }
+    enum CodingKeys: String, CodingKey { case id, title, done, daily, doneDay, createdAt, updatedAt }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = c.v(.id, UUID()); title = c.v(.title, ""); done = c.v(.done, false)
+        daily = c.v(.daily, false); doneDay = c.v(.doneDay, ""); createdAt = c.v(.createdAt, 0)
+        updatedAt = c.v(.updatedAt, 0)
+    }
+
+    func isDone(today: String) -> Bool { daily ? doneDay == today : done }
+    mutating func toggle(today: String) {
+        if daily { doneDay = (doneDay == today) ? "" : today } else { done.toggle() }
+    }
+    func sameContent(_ o: TodoItem) -> Bool { var a = self; a.updatedAt = o.updatedAt; return a == o }
+}
+
+// MARK: - Sholat & puasa
+
+struct CityPreset: Identifiable, Hashable {
+    let name: String
+    let lat: Double
+    let lon: Double
+    let tz: Double
+    let label: String
+    var id: String { name }
+
+    static let all: [CityPreset] = [
+        .init(name: "Jakarta", lat: -6.2088, lon: 106.8456, tz: 7, label: "WIB"),
+        .init(name: "Bandung", lat: -6.9175, lon: 107.6191, tz: 7, label: "WIB"),
+        .init(name: "Semarang", lat: -6.9667, lon: 110.4167, tz: 7, label: "WIB"),
+        .init(name: "Yogyakarta", lat: -7.7956, lon: 110.3695, tz: 7, label: "WIB"),
+        .init(name: "Surabaya", lat: -7.2575, lon: 112.7521, tz: 7, label: "WIB"),
+        .init(name: "Malang", lat: -7.9797, lon: 112.6304, tz: 7, label: "WIB"),
+        .init(name: "Pekanbaru", lat: 0.5071, lon: 101.4478, tz: 7, label: "WIB"),
+        .init(name: "Medan", lat: 3.5952, lon: 98.6722, tz: 7, label: "WIB"),
+        .init(name: "Padang", lat: -0.9471, lon: 100.4172, tz: 7, label: "WIB"),
+        .init(name: "Palembang", lat: -2.9761, lon: 104.7754, tz: 7, label: "WIB"),
+        .init(name: "Pontianak", lat: -0.0263, lon: 109.3425, tz: 7, label: "WIB"),
+        .init(name: "Denpasar (Bali)", lat: -8.6705, lon: 115.2126, tz: 8, label: "WITA"),
+        .init(name: "Mataram (Lombok)", lat: -8.5833, lon: 116.1167, tz: 8, label: "WITA"),
+        .init(name: "Makassar", lat: -5.1477, lon: 119.4327, tz: 8, label: "WITA"),
+        .init(name: "Balikpapan", lat: -1.2379, lon: 116.8529, tz: 8, label: "WITA"),
+        .init(name: "Banjarmasin", lat: -3.3186, lon: 114.5944, tz: 8, label: "WITA"),
+        .init(name: "Manado", lat: 1.4748, lon: 124.8421, tz: 8, label: "WITA"),
+        .init(name: "Ambon", lat: -3.6954, lon: 128.1814, tz: 9, label: "WIT"),
+        .init(name: "Jayapura", lat: -2.5337, lon: 140.7181, tz: 9, label: "WIT"),
+    ]
+}
+
+struct PrayerSettings: Codable, Equatable {
+    var enabled = true
+    var city = "Jakarta"
+    var latitude = -6.2088
+    var longitude = 106.8456
+    var timezone: Double = 7
+    var zoneLabel = "WIB"
+    var userName = ""
+    var minutesBefore = 0
+    var sound = "Glass"
+    /// Kemenag RI: Subuh 20°, Isya 18°, ihtiyat +2 menit
+    var fajrAngle: Double = 20
+    var ishaAngle: Double = 18
+    var ihtiyat = 2
+    // Puasa
+    var puasaSunnah = true
+    var ramadhanMode = true
+    var sahurMinutes = 60
+    var eveningHour = 20
+    /// Koreksi tanggal Hijriah (-2…+2) agar sama dengan kalender Kemenag
+    var hijriOffset = 0
+
+    init() {}
+    enum CodingKeys: String, CodingKey {
+        case enabled, city, latitude, longitude, timezone, zoneLabel, userName, minutesBefore, sound
+        case fajrAngle, ishaAngle, ihtiyat, puasaSunnah, ramadhanMode, sahurMinutes, eveningHour, hijriOffset
+    }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let x = PrayerSettings()
+        enabled = c.v(.enabled, x.enabled); city = c.v(.city, x.city)
+        latitude = c.v(.latitude, x.latitude); longitude = c.v(.longitude, x.longitude)
+        timezone = c.v(.timezone, x.timezone); zoneLabel = c.v(.zoneLabel, x.zoneLabel)
+        userName = c.v(.userName, x.userName); minutesBefore = c.v(.minutesBefore, x.minutesBefore)
+        sound = c.v(.sound, x.sound); fajrAngle = c.v(.fajrAngle, x.fajrAngle)
+        ishaAngle = c.v(.ishaAngle, x.ishaAngle); ihtiyat = c.v(.ihtiyat, x.ihtiyat)
+        puasaSunnah = c.v(.puasaSunnah, x.puasaSunnah); ramadhanMode = c.v(.ramadhanMode, x.ramadhanMode)
+        sahurMinutes = c.v(.sahurMinutes, x.sahurMinutes); eveningHour = c.v(.eveningHour, x.eveningHour)
+        hijriOffset = c.v(.hijriOffset, x.hijriOffset)
+    }
+}
+
+// MARK: - Notifikasi & umum (khusus perangkat ini, tidak disinkron)
+
+struct NotificationSettings: Codable, Equatable {
+    var enabled = true
+    var displaySeconds: Double = 8
+    var playSound = false
+    var excluded = ""
+
+    init() {}
+    enum CodingKeys: String, CodingKey { case enabled, displaySeconds, playSound, excluded }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        enabled = c.v(.enabled, true); displaySeconds = c.v(.displaySeconds, 8)
+        playSound = c.v(.playSound, false); excluded = c.v(.excluded, "")
+    }
+}
+
+struct GeneralSettings: Codable, Equatable {
+    var showInDock = true
+    var openWindowOnLaunch = true
+    var screenBanner = false
+    var bannerWidth: Double = 860
+    var alarmSeconds: Double = 60
+    var focusMinutes = 25
+    var breakMinutes = 5
+    var tasbihFree = false
+
+    init() {}
+    enum CodingKeys: String, CodingKey {
+        case showInDock, openWindowOnLaunch, screenBanner, bannerWidth, alarmSeconds, focusMinutes, breakMinutes, tasbihFree
+    }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let x = GeneralSettings()
+        showInDock = c.v(.showInDock, x.showInDock); openWindowOnLaunch = c.v(.openWindowOnLaunch, x.openWindowOnLaunch)
+        screenBanner = c.v(.screenBanner, x.screenBanner); bannerWidth = c.v(.bannerWidth, x.bannerWidth)
+        alarmSeconds = c.v(.alarmSeconds, x.alarmSeconds); focusMinutes = c.v(.focusMinutes, x.focusMinutes)
+        breakMinutes = c.v(.breakMinutes, x.breakMinutes); tasbihFree = c.v(.tasbihFree, x.tasbihFree)
+    }
+}
+
+// MARK: - Konfigurasi utuh
+
+struct AppConfig: Codable {
+    var reminders: [Reminder] = AppConfig.sampleReminders
+    var todos: [TodoItem] = []
+    var prayer = PrayerSettings()
+    var prayerUpdatedAt: Int64 = 0
+    var notifications = NotificationSettings()
+    var general = GeneralSettings()
+
+    init() {}
+    enum CodingKeys: String, CodingKey {
+        case reminders, todos, prayer, prayerUpdatedAt, notifications, general
+        case bannerWidth, alarmSeconds   // dari versi 1
+    }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        reminders = c.v(.reminders, [])
+        todos = c.v(.todos, [])
+        prayer = c.v(.prayer, PrayerSettings())
+        prayerUpdatedAt = c.v(.prayerUpdatedAt, 0)
+        notifications = c.v(.notifications, NotificationSettings())
+        var g = c.v(.general, GeneralSettings())
+        if (try? c.decodeIfPresent(GeneralSettings.self, forKey: .general)) == nil {
+            g.bannerWidth = c.v(.bannerWidth, g.bannerWidth)
+            g.alarmSeconds = c.v(.alarmSeconds, g.alarmSeconds)
+        }
+        general = g
+    }
+    func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(reminders, forKey: .reminders)
+        try c.encode(todos, forKey: .todos)
+        try c.encode(prayer, forKey: .prayer)
+        try c.encode(prayerUpdatedAt, forKey: .prayerUpdatedAt)
+        try c.encode(notifications, forKey: .notifications)
+        try c.encode(general, forKey: .general)
+    }
+
+    // ID tetap, supaya contoh bawaan tidak dobel saat sinkron antar perangkat
+    static let sampleReminders: [Reminder] = [
+        Reminder(id: UUID(uuidString: "0A6A0000-0000-4000-8000-000000000001")!, hour: 8, minute: 30,
+                 emoji: "💼", title: "Mulai kerja", message: "Cek pesanan & jadwal tim hari ini", days: [2, 3, 4, 5, 6]),
+        Reminder(id: UUID(uuidString: "0A6A0000-0000-4000-8000-000000000002")!, hour: 21, minute: 0,
+                 emoji: "📝", title: "Rekap harian", message: "Catat yang sudah selesai hari ini", note: "Siapkan to-do besok"),
+    ]
+}

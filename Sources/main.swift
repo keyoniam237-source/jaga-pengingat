@@ -1,0 +1,357 @@
+import AppKit
+import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    let store = Store.shared
+    lazy var sync = SyncService(store: store)
+    lazy var scheduler = Scheduler(store: store)
+    let touchBar = TouchBarController()
+    let watcher = NotificationWatcher()
+    let tasbih = TasbihModel()
+    let focus = FocusTimer()
+    let screen = ScreenBanner()
+    let router = Router()
+    let actions = AppActions()
+
+    var statusItem: NSStatusItem!
+    var mainWindow: NSWindow?
+    var refreshTimer: Timer?
+    private var lastDockSetting: Bool?
+
+    private let hhmm: DateFormatter = {
+        let f = DateFormatter(); f.dateFormat = "HH:mm"; return f
+    }()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        applyDockPolicy()
+        setupMainMenu()
+        setupStatusItem()
+        wireActions()
+        wireTouchBar()
+        wireTools()
+
+        scheduler.onFire = { [weak self] item in self?.fire(item) }
+        scheduler.start()
+
+        watcher.onNotification = { [weak self] n in self?.handle(n) }
+        watcher.setEnabled(store.config.notifications.enabled)
+
+        sync.start()
+
+        NotificationCenter.default.addObserver(forName: .jagaConfigChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.configChanged()
+        }
+
+        let t = Timer(timeInterval: 15, repeats: true) { [weak self] _ in self?.refreshTray() }
+        RunLoop.main.add(t, forMode: .common)
+        refreshTimer = t
+        refreshTray()
+
+        if store.config.general.openWindowOnLaunch { showMainWindow() }
+
+        touchBar.show(Banner(kind: .info, emoji: "✅", title: "\(JagaInfo.appName) aktif",
+                             detail: "Ketuk ⏰ di Touch Bar untuk Agenda, To-do, Tasbih & Fokus",
+                             duration: 4))
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMainWindow()
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    // MARK: Penghubung
+
+    private func wireActions() {
+        actions.testItem = { [weak self] in self?.fire($0) }
+        actions.testNotif = { [weak self] in self?.testNotification() }
+        actions.showTouchBar = { [weak self] m in self?.touchBar.showMode(m) }
+        actions.agendaToday = { [weak self] in self?.scheduler.agenda(for: Date()) ?? [] }
+        actions.nextPrayer = { [weak self] in self?.scheduler.nextPrayer() }
+    }
+
+    private func wireTouchBar() {
+        touchBar.bannerWidth = CGFloat(store.config.general.bannerWidth)
+        touchBar.agendaProvider = { [weak self] in self?.scheduler.agenda(for: Date()) ?? [] }
+        touchBar.todoProvider = { [weak self] in
+            guard let self = self else { return [] }
+            let today = Store.todayKey
+            return self.store.config.todos.sorted { a, b in
+                let da = a.isDone(today: today), db = b.isDone(today: today)
+                return da != db ? !da : a.createdAt < b.createdAt
+            }
+        }
+        touchBar.onTodoToggle = { [weak self] id in
+            guard let self = self, let i = self.store.config.todos.firstIndex(where: { $0.id == id }) else { return }
+            self.store.config.todos[i].toggle(today: Store.todayKey)
+        }
+        touchBar.nextPrayerProvider = { [weak self] in self?.scheduler.nextPrayer() }
+        touchBar.onAgendaTap = { [weak self] item in self?.showAgendaDetail(item) }
+        touchBar.isPro = { [weak self] in self?.sync.isPro ?? false }
+        touchBar.onNeedPro = { [weak self] feature in self?.needPro(feature) }
+        touchBar.focusMinutes = { [weak self] in self?.store.config.general.focusMinutes ?? 25 }
+        touchBar.breakMinutes = { [weak self] in self?.store.config.general.breakMinutes ?? 5 }
+        touchBar.tasbih = tasbih
+        touchBar.focus = focus
+        touchBar.onBannerShow = { [weak self] b in
+            guard let self = self, self.store.config.general.screenBanner else { return }
+            var openAction: (() -> Void)? = nil
+            if b.bundleID != nil {
+                openAction = { [weak self] in self?.touchBar.openAppTapped() }
+            }
+            self.screen.show(b,
+                             onClose: { [weak self] in self?.touchBar.dismissTapped() },
+                             onOpen: openAction)
+        }
+        touchBar.onBannerHide = { [weak self] in self?.screen.hide() }
+        touchBar.setup()
+    }
+
+    private func wireTools() {
+        tasbih.freeMode = store.config.general.tasbihFree
+        tasbih.onChange = { [weak self] in self?.touchBar.refreshLive() }
+        tasbih.onRoundComplete = { [weak self] in
+            self?.touchBar.show(Banner(kind: .prayer, emoji: "📿", title: "Alhamdulillah",
+                                       detail: "Satu putaran dzikir 33-33-34 selesai", duration: 4))
+        }
+        focus.onTick = { [weak self] in
+            self?.touchBar.refreshLive()
+            self?.refreshTray()
+        }
+        focus.onStateChange = { [weak self] in
+            self?.touchBar.focusStateChanged()
+            self?.refreshTray()
+        }
+        focus.onFinish = { [weak self] mode in
+            guard let self = self else { return }
+            let b = mode == .focus
+                ? Banner(kind: .alarm, emoji: "☕", title: "Sesi fokus selesai!",
+                         detail: "Saatnya istirahat \(self.store.config.general.breakMinutes) menit. Kerja bagus 💪",
+                         duration: 20, sound: "Glass")
+                : Banner(kind: .info, emoji: "💪", title: "Istirahat selesai",
+                         detail: "Siap fokus lagi? Ketuk ⏰ → Fokus", duration: 12, sound: "Ping")
+            self.touchBar.show(b)
+        }
+    }
+
+    private func configChanged() {
+        touchBar.bannerWidth = CGFloat(store.config.general.bannerWidth)
+        watcher.setEnabled(store.config.notifications.enabled)
+        if tasbih.freeMode != store.config.general.tasbihFree { tasbih.freeMode = store.config.general.tasbihFree }
+        applyDockPolicy()
+        refreshTray()
+    }
+
+    private func applyDockPolicy() {
+        let show = store.config.general.showInDock
+        guard show != lastDockSetting else { return }
+        lastDockSetting = show
+        NSApp.setActivationPolicy(show ? .regular : .accessory)
+    }
+
+    // MARK: Alarm, sholat & puasa
+
+    func fire(_ item: AgendaItem) {
+        var detail = item.detail
+        if !item.note.isEmpty { detail += detail.isEmpty ? "📝 \(item.note)" : "  📝 \(item.note)" }
+        let kind: Banner.Kind = item.kind == .reminder ? .alarm : .prayer
+        touchBar.show(Banner(kind: kind,
+                             emoji: item.emoji,
+                             title: item.title,
+                             detail: detail,
+                             duration: store.config.general.alarmSeconds,
+                             sound: item.sound,
+                             loopSound: item.kind == .reminder))
+    }
+
+    func showAgendaDetail(_ item: AgendaItem) {
+        var detail = "\(hhmm.string(from: item.date)) · \(item.detail)"
+        if !item.note.isEmpty { detail += "  📝 \(item.note)" }
+        touchBar.show(Banner(kind: .info, emoji: item.emoji, title: item.title, detail: detail, duration: 8))
+    }
+
+    private func needPro(_ feature: String) {
+        touchBar.show(Banner(kind: .info, emoji: "🔒", title: "\(feature) fitur Pro",
+                             detail: sync.isLoggedIn ? "Upgrade ke Pro untuk memakainya" : "Masuk di aplikasi untuk coba gratis 14 hari",
+                             duration: 5))
+        router.page = .account
+        showMainWindow()
+    }
+
+    // MARK: Pesan / notifikasi
+
+    func handle(_ n: MirroredNotification) {
+        let cfg = store.config.notifications
+        guard cfg.enabled, sync.isPro else { return }
+
+        let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: n.bundleID)
+        let appName = appURL.map { FileManager.default.displayName(atPath: $0.path) }?
+            .replacingOccurrences(of: ".app", with: "") ?? n.bundleID
+
+        let excluded = cfg.excluded.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { !$0.isEmpty }
+        let bid = n.bundleID.lowercased(), an = appName.lowercased()
+        if excluded.contains(where: { bid.contains($0) || an.contains($0) }) { return }
+
+        var parts = [n.subtitle, n.body].filter { !$0.isEmpty }
+        parts.append(appName)
+        touchBar.show(Banner(kind: .notification,
+                             emoji: "💬",
+                             icon: appURL.map { NSWorkspace.shared.icon(forFile: $0.path) },
+                             title: n.title.isEmpty ? appName : n.title,
+                             detail: parts.joined(separator: " · "),
+                             duration: cfg.displaySeconds,
+                             sound: cfg.playSound ? "Pop" : nil,
+                             bundleID: appURL != nil ? n.bundleID : nil))
+    }
+
+    func testNotification() {
+        guard sync.isPro else { needPro("Pesan di Touch Bar"); return }
+        handle(MirroredNotification(bundleID: "com.apple.MobileSMS", title: "Budi",
+                                    subtitle: "", body: "Bro, jadi meeting jam 4 sore?"))
+    }
+
+    // MARK: Menu bar & Control Strip
+
+    func refreshTray() {
+        let title: String
+        if focus.running {
+            title = "⏱ \(focus.timeText)"
+        } else if let np = scheduler.nextPrayer(), np.date.timeIntervalSinceNow < 90 * 60 {
+            title = "🕌 \(np.name) \(Scheduler.countdown(to: np.date))"
+        } else if let next = scheduler.nextItem() {
+            title = "⏰ \(hhmm.string(from: next.date))"
+        } else {
+            title = "⏰"
+        }
+        touchBar.setTrayTitle(title)
+        if statusItem.button?.title != title { statusItem.button?.title = title }
+    }
+
+    func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.button?.title = "⏰"
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        if let next = scheduler.nextItem() {
+            let it = NSMenuItem(title: "Berikutnya: \(hhmm.string(from: next.date))  \(next.emoji) \(next.title)",
+                                action: nil, keyEquivalent: "")
+            it.isEnabled = false
+            menu.addItem(it)
+            menu.addItem(.separator())
+        }
+        add(menu, "Buka \(JagaInfo.appName)", #selector(openMain), key: "o")
+        add(menu, "Menu Touch Bar", #selector(showHub))
+        add(menu, "Agenda di Touch Bar", #selector(showAgendaMenu))
+        add(menu, "Tes banner pengingat", #selector(testBanner))
+        menu.addItem(.separator())
+        let syncTitle: String
+        if !sync.isLoggedIn { syncTitle = "Akun: belum masuk…" }
+        else if !sync.isOnline { syncTitle = "Sinkron: offline (\(sync.pendingCount) menunggu)" }
+        else { syncTitle = "Sinkron: aktif ✓" }
+        add(menu, syncTitle, #selector(openAccount))
+        switch watcher.status {
+        case .ok: add(menu, "Pesan: tersambung ✓", nil)
+        case .off: add(menu, "Pesan: nonaktif", nil)
+        case .noAccess: add(menu, "Pesan: butuh Akses Disk Penuh…", #selector(openFDA))
+        }
+        menu.addItem(.separator())
+        add(menu, "Keluar", #selector(quit), key: "q")
+    }
+
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector?, key: String = "") {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = self
+        item.isEnabled = action != nil
+        menu.addItem(item)
+    }
+
+    @objc func openMain() { showMainWindow() }
+    @objc func openAccount() { router.page = .account; showMainWindow() }
+    @objc func openSettings() { router.page = .settings; showMainWindow() }
+    @objc func showHub() { touchBar.showMode(.hub) }
+    @objc func showAgendaMenu() { touchBar.showMode(.agenda) }
+    @objc func openFDA() { openURL("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") }
+    @objc func quit() { NSApp.terminate(nil) }
+
+    @objc func testBanner() {
+        let r = Reminder(hour: 0, minute: 0, emoji: "💼", title: "Meeting tim",
+                         message: "Jam 16:00 di ruang depan", note: "Bawa laporan mingguan")
+        fire(r.agendaItem(on: Date()))
+    }
+
+    // MARK: Jendela utama
+
+    func showMainWindow() {
+        if mainWindow == nil {
+            let root = MainView(router: router, store: store, sync: sync, watcher: watcher,
+                                tasbih: tasbih, focus: focus, actions: actions)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1060, height: 700),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                             backing: .buffered, defer: false)
+            w.contentViewController = NSHostingController(rootView: root)
+            w.title = JagaInfo.appName
+            w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 1060, height: 700))
+            w.center()
+            w.setFrameAutosaveName("JagaPengingatMain")
+            mainWindow = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        mainWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Menu aplikasi (ikut dipakai juga untuk ⌘C / ⌘V di kolom teks)
+    func setupMainMenu() {
+        let main = NSMenu()
+
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Tentang \(JagaInfo.appName)",
+                        action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        let pref = NSMenuItem(title: "Pengaturan…", action: #selector(openSettings), keyEquivalent: ",")
+        pref.target = self
+        appMenu.addItem(pref)
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Sembunyikan \(JagaInfo.appName)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Keluar dari \(JagaInfo.appName)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let editItem = NSMenuItem()
+        main.addItem(editItem)
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+
+        let winItem = NSMenuItem()
+        main.addItem(winItem)
+        let win = NSMenu(title: "Window")
+        win.addItem(withTitle: "Minimalkan", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        win.addItem(withTitle: "Tutup", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        winItem.submenu = win
+
+        NSApp.mainMenu = main
+        NSApp.windowsMenu = win
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()

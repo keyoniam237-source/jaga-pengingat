@@ -1,0 +1,211 @@
+import SwiftUI
+import AppKit
+
+enum JagaInfo {
+    static let appName = "Jaga Pengingat"
+    static let version = "2.0"
+    /// Nomor WhatsApp JAGA untuk upgrade Pro (format 62…). Kosong = tombol membuka website.
+    static let supportWA = ""
+    static let website = "https://jagapatner.my.id"
+
+    static func openUpgrade() {
+        let s = supportWA.isEmpty
+            ? website
+            : "https://wa.me/\(supportWA)?text=" + ("Halo JAGA, saya mau upgrade Jaga Pengingat ke Pro."
+                .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")
+        if let u = URL(string: s) { NSWorkspace.shared.open(u) }
+    }
+}
+
+extension Color {
+    static let jagaNavy = Color(red: 20 / 255, green: 36 / 255, blue: 72 / 255)
+    static let jagaNavy2 = Color(red: 34 / 255, green: 62 / 255, blue: 118 / 255)
+    static let jagaGold = Color(red: 227 / 255, green: 179 / 255, blue: 65 / 255)
+}
+
+enum Page: String, CaseIterable, Identifiable {
+    case home, schedule, todo, prayer, tasbih, focus, notif, account, settings
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: return "Beranda"
+        case .schedule: return "Jadwal & Alarm"
+        case .todo: return "To-do"
+        case .prayer: return "Sholat & Puasa"
+        case .tasbih: return "Tasbih"
+        case .focus: return "Timer Fokus"
+        case .notif: return "Pesan di Touch Bar"
+        case .account: return "Akun & Sinkron"
+        case .settings: return "Pengaturan"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .home: return "house.fill"
+        case .schedule: return "alarm.fill"
+        case .todo: return "checklist"
+        case .prayer: return "moon.stars.fill"
+        case .tasbih: return "circle.grid.cross.fill"
+        case .focus: return "timer"
+        case .notif: return "bubble.left.and.bubble.right.fill"
+        case .account: return "person.crop.circle.fill"
+        case .settings: return "gearshape.fill"
+        }
+    }
+}
+
+final class Router: ObservableObject {
+    @Published var page: Page? = .home
+}
+
+/// Kumpulan aksi yang disediakan AppDelegate untuk tampilan.
+final class AppActions {
+    var testItem: (AgendaItem) -> Void = { _ in }
+    var testNotif: () -> Void = {}
+    var showTouchBar: (TouchBarController.Mode) -> Void = { _ in }
+    var agendaToday: () -> [AgendaItem] = { [] }
+    var nextPrayer: () -> (name: String, date: Date)? = { nil }
+}
+
+let systemSounds = ["Glass", "Ping", "Hero", "Submarine", "Funk", "Purr", "Blow",
+                    "Bottle", "Frog", "Morse", "Pop", "Sosumi", "Tink", "Basso"]
+let dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]
+
+func openURL(_ s: String) {
+    if let url = URL(string: s) { NSWorkspace.shared.open(url) }
+}
+
+// MARK: - Komponen tampilan
+
+struct Card<Content: View>: View {
+    let title: String?
+    let icon: String?
+    let content: Content
+
+    init(_ title: String? = nil, icon: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.icon = icon
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let t = title {
+                HStack(spacing: 8) {
+                    if let i = icon { Image(systemName: i).foregroundColor(.jagaGold) }
+                    Text(t).font(.headline)
+                }
+            }
+            content
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.primary.opacity(0.08)))
+    }
+}
+
+struct PageScroll<Content: View>: View {
+    let title: String
+    let subtitle: String
+    let content: Content
+
+    init(_ title: String, subtitle: String = "", @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.subtitle = subtitle
+        self.content = content()
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.system(size: 26, weight: .bold))
+                    if !subtitle.isEmpty {
+                        Text(subtitle).foregroundColor(.secondary)
+                    }
+                }
+                .padding(.bottom, 4)
+                content
+            }
+            .padding(24)
+            .frame(maxWidth: 900, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct Badge: View {
+    let text: String
+    var color: Color = .jagaGold
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Capsule().fill(color.opacity(0.18)))
+            .foregroundColor(color)
+    }
+}
+
+struct StatTile: View {
+    let icon: String
+    let title: String
+    let value: String
+    var sub: String = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: icon).foregroundColor(.jagaGold)
+                Text(title).font(.subheadline).foregroundColor(.secondary)
+            }
+            Text(value).font(.system(size: 22, weight: .bold, design: .rounded)).lineLimit(1)
+            if !sub.isEmpty { Text(sub).font(.caption).foregroundColor(.secondary).lineLimit(1) }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.primary.opacity(0.08)))
+    }
+}
+
+/// Menampilkan isi hanya untuk pengguna Pro (atau masa uji coba).
+struct ProGate<Content: View>: View {
+    @ObservedObject var sync: SyncService
+    let feature: String
+    let router: Router
+    let content: Content
+
+    init(sync: SyncService, feature: String, router: Router, @ViewBuilder content: () -> Content) {
+        self.sync = sync
+        self.feature = feature
+        self.router = router
+        self.content = content()
+    }
+
+    var body: some View {
+        if sync.isPro {
+            content
+        } else {
+            Card {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: "lock.fill").font(.title2).foregroundColor(.jagaGold)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(feature) termasuk fitur Pro").font(.headline)
+                        Text(sync.isLoggedIn
+                             ? "Masa uji coba sudah berakhir. Upgrade ke Pro untuk membuka semua fitur."
+                             : "Masuk dengan nomor WhatsApp untuk mencoba semua fitur Pro gratis 14 hari.")
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    if sync.isLoggedIn {
+                        Button("Upgrade ke Pro") { JagaInfo.openUpgrade() }
+                    } else {
+                        Button("Coba gratis 14 hari") { router.page = .account }
+                    }
+                }
+            }
+        }
+    }
+}

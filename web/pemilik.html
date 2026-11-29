@@ -4,67 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#07081a">
+<meta name="theme-color" content="#1f3a6b">
 <title>Portal Pemilik · Jaga Pengingat</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: ruang kendali pemilik — tegas, angka dulu, tindakan jelas.
-   IDEA: papan neon kasir malam: pendapatan bulan ini menyala paling besar, antrean "menunggu bayar" di bawahnya.
-   PICTURE: angka pendapatan raksasa berpendar + baris kartu statistik neon.
-   COLOUR/TYPE: sama dengan aplikasi (ungu-hitam, pink/ungu/cyan, emas uang); Plus Jakarta Sans.
+   IDEA: laporan kas harian: pendapatan bulan ini paling besar, antrean menunggu bayar di sebelahnya.
+   PICTURE: angka pendapatan besar di kartu navy + baris kartu statistik.
+   COLOUR/TYPE: putih/abu muda (gelap: navy arang), navy JAGA, emas lembut untuk uang; Plus Jakarta Sans.
    LAYOUT: maks 1100px; 1 kolom di HP; tab Transaksi · Pelanggan · Pengaturan. */
-:root{color-scheme:dark;--bg:#07081a;--card:#10122a;--card2:#161a3a;--ink:#f1f3ff;--mute:#9aa0c8;--line:#262b55;--pink:#ff45b3;--purple:#9445ff;--cyan:#00e5ff;--gold:#ffd14d;--green:#5cff9e;--bad:#ff5b6b}
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0f141d);--card:light-dark(#ffffff,#171d29);--card2:light-dark(#ffffff,#1b2230);--ink:light-dark(#18202e,#e8ecf3);--mute:light-dark(#5e6878,#98a3b5);--line:light-dark(#e2e6ec,#283244);--navy:#1f3a6b;--blue:light-dark(#2c5ea3,#7fa8e0);--gold:light-dark(#a87a12,#e0b85a);--green:light-dark(#2e7d50,#6cc193);--brick:light-dark(#b5513c,#e39480);--bad:light-dark(#b23a2e,#e57d70);--field:light-dark(#f7f8fa,#121824)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(1200px 600px at 0% -10%,#2a0f4f 0,transparent 60%),radial-gradient(900px 500px at 110% 0%,#06324a 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 .app{max-width:1100px;margin:0 auto;padding:0 max(16px,3vw) 60px}
 header{display:flex;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
-.brand{font-weight:800;font-size:19px;background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand{font-weight:800;font-size:19px;color:var(--ink)}
 .sub{color:var(--mute);font-size:13px}
-.card{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,rgba(148,69,255,.7),rgba(0,229,255,.35)) border-box;border:1px solid transparent;border-radius:20px;padding:18px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .card h2{font-size:18px;margin:0 0 12px}
-.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:center}
-.money{font-size:clamp(36px,7vw,58px);font-weight:800;color:var(--gold);text-shadow:0 0 16px rgba(255,209,77,.8),0 0 36px rgba(255,209,77,.35);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:center;background:linear-gradient(140deg,#1f3a6b,#2b4f8a);color:#fff;border:0}
+.hero .sub{color:rgba(255,255,255,.78)}
+.money{font-size:clamp(34px,7vw,54px);font-weight:800;color:#fff;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.hero .stat{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}.hero .stat span{color:rgba(255,255,255,.8)}
 .stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;color:var(--mute);display:inline-flex;gap:6px;align-items:center}.stat span .ic{width:17px;height:17px}.tab .ic{width:18px;height:18px;filter:none}.tab{display:inline-flex;align-items:center;gap:6px}
-.c-pink b{color:var(--pink);text-shadow:0 0 10px rgba(255,69,179,.7)}.c-cyan b{color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.7)}.c-green b{color:var(--green);text-shadow:0 0 10px rgba(92,255,158,.7)}.c-purple b{color:#c7a6ff;text-shadow:0 0 10px rgba(148,69,255,.8)}.c-gold b{color:var(--gold);text-shadow:0 0 10px rgba(255,209,77,.7)}
+.stat span{font-size:13px;color:var(--mute);display:inline-flex;gap:6px;align-items:center}.stat span .ic{width:16px;height:16px}
 .tabs{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
-.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;border-radius:99px;padding:9px 16px;min-height:42px;cursor:pointer}
-.tab.on{border-color:var(--purple);background:rgba(148,69,255,.25);box-shadow:0 0 14px rgba(148,69,255,.5)}
-.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 14px;min-height:42px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff;box-shadow:0 0 16px rgba(255,69,179,.3);white-space:nowrap}
-.btn.cyan{background:linear-gradient(90deg,var(--purple),var(--cyan))}.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);box-shadow:none}.btn.red{background:none;border:1px solid var(--bad);color:var(--bad);box-shadow:none}
+.tab{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;border-radius:99px;padding:9px 16px;min-height:42px;cursor:pointer}
+.tab .ic{width:18px;height:18px}
+.tab.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:42px;cursor:pointer;background:var(--navy);color:#fff;white-space:nowrap}
+.btn .ic{width:18px;height:18px;margin-right:6px}
+.btn.cyan{background:var(--green);color:#fff}.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}.btn.red{background:none;border:1px solid var(--bad);color:var(--bad)}
+.hero .btn{background:#fff;color:#1f3a6b}
 .btn:disabled{opacity:.5}
-input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#0b0d22;color:var(--ink)}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
 textarea{min-height:110px;resize:vertical}
-input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:8px 8px;border-bottom:1px solid var(--line)}
 td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.code{font:800 15px ui-monospace,Menlo,monospace;color:var(--cyan);text-shadow:0 0 8px rgba(0,229,255,.6)}
-.badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;border:1px solid;white-space:nowrap}
-.b-paid{color:var(--green);border-color:rgba(92,255,158,.5);background:rgba(92,255,158,.1)}
-.b-pending{color:var(--gold);border-color:rgba(255,209,77,.5);background:rgba(255,209,77,.1)}
-.b-cancelled,.b-free,.b-disabled{color:var(--mute);border-color:var(--line)}
-.b-lifetime{color:#c7a6ff;border-color:rgba(148,69,255,.6);background:rgba(148,69,255,.15)}
-.b-pro{color:var(--cyan);border-color:rgba(0,229,255,.5);background:rgba(0,229,255,.1)}
-.b-trial{color:var(--pink);border-color:rgba(255,69,179,.5);background:rgba(255,69,179,.1)}
+.code{font:700 15px ui-monospace,Menlo,monospace;color:var(--blue)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.b-paid{color:var(--green);background:light-dark(#e8f4ec,#1d3326)}
+.b-pending{color:var(--gold);background:light-dark(#fbf2dc,#33291a)}
+.b-cancelled,.b-free,.b-disabled{color:var(--mute);background:light-dark(#eef0f3,#222a38)}
+.b-lifetime{color:light-dark(#1f3a6b,#9cbcea);background:light-dark(#e6ecf6,#1c2840)}
+.b-pro{color:var(--blue);background:light-dark(#e7f0fa,#1b2a3d)}
+.b-trial{color:var(--brick);background:light-dark(#f9ebe7,#35221d)}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .err{color:var(--bad)}.ok{color:var(--green)}
 .empty{color:var(--mute);padding:10px 0}
-.demo{background:rgba(255,209,77,.12);border:1px solid rgba(255,209,77,.4);color:var(--gold);border-radius:12px;padding:9px 12px;font-size:13px}
+.demo{background:light-dark(#fff8e6,#2a2414);border:1px solid light-dark(#f0deb0,#4a3f22);color:light-dark(#7a5a10,#e0c27a);border-radius:12px;padding:9px 12px;font-size:13px}
 .login{max-width:420px;margin:12vh auto 0}
-.sheet{position:fixed;inset:0;background:rgba(3,4,14,.7);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
-.sheet.open{display:flex}.sheet>div{background:var(--card2);width:100%;max-width:460px;border-radius:20px;padding:20px;box-shadow:0 0 40px rgba(148,69,255,.35)}
+.sheet{position:fixed;inset:0;background:rgba(10,14,22,.45);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.sheet.open{display:flex}.sheet>div{background:var(--card2);width:100%;max-width:460px;border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .stack>*+*{margin-top:10px}
 .scroll{overflow-x:auto}
-.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle;filter:drop-shadow(0 0 4px currentColor)}
-.i-pink{color:var(--pink)}.i-cyan{color:var(--cyan)}.i-gold{color:var(--gold)}.i-green{color:var(--green)}.i-purple{color:#c7a6ff}
-.btn .ic{width:19px;height:19px;margin-right:6px;filter:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.i-pink{color:var(--brick)}.i-cyan{color:var(--blue)}.i-gold{color:var(--gold)}.i-green{color:var(--green)}.i-purple{color:var(--mute)}
+.hero .ic{color:#f2cf7a}
+.c-pink b,.c-cyan b,.c-green b,.c-purple b,.c-gold b{color:inherit}
 @media(max-width:700px){.hero{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}
   table{font-size:13px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack-t td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack-t td.num{text-align:start}}
 </style>
@@ -141,7 +147,7 @@ function render() {
     ${err ? `<div class="card err">${esc(err)}</div>` : ''}
     <section class="card hero"><div><div class="sub" style="display:flex;gap:8px;align-items:center">${ic('coins','gold')}Pendapatan bulan ini</div><div class="money">${rp(o.revenue_month)}</div>
       <div class="sub">Total sepanjang waktu ${rp(o.revenue_total)} · ${o.paid_count || 0} transaksi lunas</div></div>
-      <div class="stack"><div class="stat c-gold" style="border-color:rgba(255,209,77,.5)"><b>${ic('hourglass','gold')} ${o.pending || 0}</b><span>menunggu dikonfirmasi</span></div>
+      <div class="stack"><div class="stat"><b>${ic('hourglass','gold')} ${o.pending || 0}</b><span>menunggu dikonfirmasi</span></div>
       ${o.pending ? '<button class="btn" data-tab="pay">Cek pembayaran masuk</button>' : '<div class="sub">Tidak ada pembayaran yang menunggu.</div>'}</div></section>
     <div class="stats">
       <div class="stat c-cyan"><b>${o.users || 0}</b><span>${ic('users','cyan')} pelanggan · +${o.new_7d || 0} minggu ini</span></div>

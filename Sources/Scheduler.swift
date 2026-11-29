@@ -152,7 +152,8 @@ final class Scheduler {
             guard prof.bringReminder else { continue }
             let tomorrowLessons = prof.lessons.filter { $0.day == tWeekday && !$0.subject.isEmpty }
                 .sorted { ($0.startMinutes ?? 0) < ($1.startMinutes ?? 0) }
-            let hw = cfg.homework.filter { $0.profileId == prof.id.uuidString && !$0.done && $0.due == tKey }
+            let pid = prof.id.uuidString.lowercased()
+            let hw = cfg.homework.filter { $0.profileId.lowercased() == pid && !$0.done && $0.due == tKey }
             guard !tomorrowLessons.isEmpty || !hw.isEmpty else { continue }
             var subjects: [String] = []
             for l in tomorrowLessons where !subjects.contains(l.subject) { subjects.append(l.subject) }

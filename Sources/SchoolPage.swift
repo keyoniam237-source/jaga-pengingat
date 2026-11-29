@@ -138,7 +138,7 @@ struct SchoolPage: View {
                       primaryButton: .destructive(Text("Hapus")) {
                           let id = p.wrappedValue.id
                           DispatchQueue.main.async {
-                              store.config.homework.removeAll { $0.profileId == id.uuidString }
+                              store.config.homework.removeAll { $0.profileId.lowercased() == id.uuidString.lowercased() }
                               store.config.schools.removeAll { $0.id == id }
                               selected = nil
                           }
@@ -234,8 +234,8 @@ struct SchoolPage: View {
     // MARK: PR & ujian
 
     private func homeworkCard(_ prof: SchoolProfile) -> some View {
-        let pid = prof.id.uuidString
-        let list = store.config.homework.filter { $0.profileId == pid }
+        let pid = prof.id.uuidString.lowercased()
+        let list = store.config.homework.filter { $0.profileId.lowercased() == pid }
             .sorted { ($0.done ? 1 : 0, $0.due) < ($1.done ? 1 : 0, $1.due) }
         return Card("PR & ujian", icon: "doc.text.fill") {
             HStack {

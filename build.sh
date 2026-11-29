@@ -24,7 +24,7 @@ compile() {  # $1 = arsitektur, $2 = file output
   if ! xcrun swiftc -O -swift-version 5 \
     -target "$1-apple-macos12.0" \
     -import-objc-header Sources/TouchBarPrivate.h \
-    -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security \
+    -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation \
     -lsqlite3 \
     Sources/*.swift \
     -o "$2" > "build/build-$1.log" 2>&1; then

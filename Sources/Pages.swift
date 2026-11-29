@@ -200,11 +200,23 @@ struct PrayerPage: View {
 
             Card("Pengaturan sholat", icon: "moon.stars.fill") {
                 Toggle("Aktifkan pengingat waktu sholat", isOn: p.enabled)
+                Toggle("Ikuti lokasi terkini (otomatis)", isOn: autoBinding)
+                if store.config.prayer.autoLocation {
+                    HStack {
+                        Image(systemName: "location").foregroundColor(.neonCyan)
+                        Text(locStatus)
+                        Spacer()
+                        Button("Perbarui lokasi") { actions.location?.refresh() }
+                    }
+                    Text("Waktu sholat & zona waktu menyesuaikan saat kamu pindah kota (dicek saat aplikasi dibuka & tiap 1 jam). Lokasi hanya dipakai untuk waktu sholat.")
+                        .font(.caption).foregroundColor(.secondary)
+                }
                 Picker("Kota", selection: cityBinding) {
                     ForEach(CityPreset.all) { c in Text("\(c.name) (\(c.label))").tag(c.name) }
                     Text("Kustom").tag("Kustom")
                 }
                 .frame(maxWidth: 380)
+                .disabled(store.config.prayer.autoLocation)
                 HStack {
                     TextField("Nama kota", text: p.city)
                     TextField("Lintang", value: p.latitude, format: .number).frame(width: 110)
@@ -244,6 +256,20 @@ struct PrayerPage: View {
     }
 
     private struct PT: Identifiable { let name: String; let time: String; var id: String { name } }
+
+    private var autoBinding: Binding<Bool> {
+        Binding(get: { store.config.prayer.autoLocation },
+                set: { on in
+                    store.config.prayer.autoLocation = on
+                    if on { actions.location?.refresh() }
+                })
+    }
+
+    private var locStatus: String {
+        let s = actions.location?.status ?? ""
+        if !s.isEmpty { return s }
+        return "Lokasi: \(store.config.prayer.city)"
+    }
 
     private var todayTimes: [PT] {
         let calc = PrayerCalculator(settings: store.config.prayer)

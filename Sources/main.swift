@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let screen = ScreenBanner()
     let router = Router()
     let actions = AppActions()
+    lazy var location = LocationService(store: store)
 
     var statusItem: NSStatusItem!
     var mainWindow: NSWindow?
@@ -37,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         watcher.setEnabled(store.config.notifications.enabled)
 
         sync.start()
+        location.start()
         checkHomeworkCelebration()
 
         NotificationCenter.default.addObserver(forName: .jagaConfigChanged, object: nil, queue: .main) { [weak self] _ in
@@ -70,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         actions.showTouchBar = { [weak self] m in self?.touchBar.showMode(m) }
         actions.agendaToday = { [weak self] in self?.scheduler.agenda(for: Date()) ?? [] }
         actions.nextPrayer = { [weak self] in self?.scheduler.nextPrayer() }
+        actions.location = location
     }
 
     private func wireTouchBar() {

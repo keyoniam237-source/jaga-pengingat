@@ -81,6 +81,7 @@ final class AppActions {
     var showTouchBar: (TouchBarController.Mode) -> Void = { _ in }
     var agendaToday: () -> [AgendaItem] = { [] }
     var nextPrayer: () -> (name: String, date: Date)? = { nil }
+    var location: LocationService?
 }
 
 let systemSounds = ["Glass", "Ping", "Hero", "Submarine", "Funk", "Purr", "Blow",

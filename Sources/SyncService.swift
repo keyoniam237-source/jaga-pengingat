@@ -8,6 +8,7 @@ struct Account: Codable, Equatable {
     var name: String
     var plan: String
     var planUntil: Date?
+    var hasPass: Bool = true
 
     var isPro: Bool {
         plan == "pro" || plan == "lifetime" || (plan == "trial" && (planUntil ?? .distantPast) > Date())
@@ -31,6 +32,7 @@ struct Account: Codable, Equatable {
         self.name = (json["name"] as? String) ?? ""
         self.plan = (json["plan"] as? String) ?? "free"
         self.planUntil = (json["plan_until"] as? String).flatMap(SyncService.parseDate)
+        self.hasPass = (json["has_pass"] as? Bool) ?? true
     }
 }
 
@@ -205,6 +207,64 @@ final class SyncService: ObservableObject {
                 self.refreshDevices()
             case .failure(let e):
                 done(Self.describe(e))
+            }
+        }
+    }
+
+    // MARK: Daftar / masuk dengan kata sandi
+
+    private func finishLogin(_ o: [String: Any], done: @escaping (String?) -> Void) {
+        guard (o["ok"] as? Bool) == true, let a = o["account"] as? [String: Any], let acc = Account(json: a) else {
+            done((o["error"] as? String) ?? "Gagal masuk.")
+            return
+        }
+        account = acc
+        file.account = acc
+        file.cursor = 0
+        file.pending = [:]
+        for c in store.allAsChanges() { file.pending[c.id] = c }
+        saveFile()
+        phase = .idle
+        done(nil)
+        syncNow()
+        refreshDevices()
+    }
+
+    func register(wa: String, name: String, password: String, done: @escaping (String?) -> Void) {
+        let key = sessionKey ?? Self.newKey()
+        setSessionKey(key)
+        rpc("pr_register", ["p_wa": wa, "p_name": name, "p_pass": password, "p_key": key,
+                            "p_dev": Host.current().localizedName ?? "Mac", "p_platform": "mac"]) { [weak self] res in
+            switch res {
+            case .success(let o): self?.finishLogin(o, done: done)
+            case .failure(let e): done(Self.describe(e))
+            }
+        }
+    }
+
+    func loginPassword(wa: String, password: String, done: @escaping (String?) -> Void) {
+        let key = sessionKey ?? Self.newKey()
+        setSessionKey(key)
+        rpc("pr_login_pass", ["p_wa": wa, "p_pass": password, "p_key": key,
+                              "p_dev": Host.current().localizedName ?? "Mac", "p_platform": "mac"]) { [weak self] res in
+            switch res {
+            case .success(let o): self?.finishLogin(o, done: done)
+            case .failure(let e): done(Self.describe(e))
+            }
+        }
+    }
+
+    func setPassword(old: String, new: String, done: @escaping (String?) -> Void) {
+        guard let key = sessionKey else { done("Masuk akun dulu."); return }
+        rpc("pr_set_pass", ["p_key": key, "p_old": old, "p_new": new]) { [weak self] res in
+            switch res {
+            case .success(let o):
+                guard (o["ok"] as? Bool) == true else { done((o["error"] as? String) ?? "Gagal menyimpan."); return }
+                if let a = o["account"] as? [String: Any], let acc = Account(json: a) {
+                    self?.account = acc; self?.file.account = acc; self?.saveFile()
+                }
+                done(nil)
+            case .failure(let e): done(Self.describe(e))
             }
         }
     }

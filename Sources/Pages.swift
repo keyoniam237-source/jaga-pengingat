@@ -453,6 +453,12 @@ struct AccountPage: View {
     @State private var wa = ""
     @State private var code = ""
     @State private var codeSent = false
+    @State private var registerMode = false
+    @State private var regName = ""
+    @State private var password = ""
+    @State private var oldPass = ""
+    @State private var newPass = ""
+    @State private var passMsg: String?
     @State private var busy = false
     @State private var error: String?
     @State private var name = ""
@@ -480,34 +486,73 @@ struct AccountPage: View {
     }
 
     private var loginForm: some View {
-        Card("Masuk dengan WhatsApp", icon: "person.badge.key.fill") {
-            Text("Tanpa kata sandi. Kode masuk dikirim lewat WhatsApp.").foregroundColor(.secondary)
+        Card(registerMode ? "Daftar akun baru" : "Masuk akun", icon: "person.badge.key") {
+            Picker("", selection: $registerMode) {
+                Text("Masuk").tag(false)
+                Text("Daftar").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 220)
             VStack(alignment: .leading, spacing: 4) {
                 Label("Sinkron jadwal & to-do ke semua perangkat", systemImage: "arrow.triangle.2.circlepath")
                 Label("Data aman walaupun Mac rusak atau ganti perangkat", systemImage: "externaldrive.badge.checkmark")
-                Label("Coba semua fitur Pro gratis 14 hari", systemImage: "star.fill")
+                Label("Coba semua fitur Pro gratis 14 hari", systemImage: "star")
             }
             .font(.callout)
+            .foregroundColor(.secondary)
+            TextField("Nomor WhatsApp (mis. 0812xxxxxxx)", text: $wa).frame(maxWidth: 300)
+            if registerMode {
+                TextField("Nama panggilan", text: $regName).frame(maxWidth: 300)
+            }
+            SecureField(registerMode ? "Buat kata sandi (min. 6 karakter)" : "Kata sandi", text: $password)
+                .frame(maxWidth: 300)
+                .onSubmit(submitPassword)
             HStack {
-                TextField("Nomor WhatsApp (mis. 0812xxxxxxx)", text: $wa)
-                    .frame(maxWidth: 280)
-                    .disabled(codeSent)
-                Button(codeSent ? "Kirim ulang" : "Kirim kode") { sendCode() }
-                    .disabled(busy || wa.filter(\.isNumber).count < 9)
+                Button(registerMode ? "Daftar" : "Masuk") { submitPassword() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(busy || wa.filter(\.isNumber).count < 9 || password.count < 6)
+                if busy { ProgressView().scaleEffect(0.6) }
             }
-            if codeSent {
-                HStack {
-                    TextField("Kode 6 angka dari WhatsApp", text: $code)
-                        .frame(maxWidth: 200)
-                        .onSubmit(login)
-                    Button("Masuk") { login() }
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(busy || code.filter(\.isNumber).count != 6)
-                    Button("Ganti nomor") { codeSent = false; code = ""; error = nil }.buttonStyle(.link)
-                }
-            }
-            if busy { ProgressView().scaleEffect(0.6) }
             if let e = error { Text(e).foregroundColor(.red) }
+        }
+    }
+
+    private func submitPassword() {
+        guard !busy else { return }
+        busy = true
+        error = nil
+        let finish: (String?) -> Void = { err in
+            busy = false
+            if let e = err { error = e } else { password = "" }
+        }
+        if registerMode {
+            sync.register(wa: wa, name: regName, password: password, done: finish)
+        } else {
+            sync.loginPassword(wa: wa, password: password, done: finish)
+        }
+    }
+
+    private func passwordCard(_ acc: Account) -> some View {
+        Card(acc.hasPass ? "Ganti kata sandi" : "Buat kata sandi", icon: "key") {
+            if !acc.hasPass {
+                Text("Akunmu belum punya kata sandi. Buat sekarang supaya bisa masuk di HP atau Mac lain.")
+                    .foregroundColor(.secondary)
+            }
+            HStack {
+                if acc.hasPass {
+                    SecureField("Kata sandi lama", text: $oldPass).frame(maxWidth: 200)
+                }
+                SecureField("Kata sandi baru (min. 6)", text: $newPass).frame(maxWidth: 220)
+                Button("Simpan") {
+                    passMsg = nil
+                    sync.setPassword(old: oldPass, new: newPass) { err in
+                        passMsg = err ?? "Kata sandi tersimpan"
+                        if err == nil { oldPass = ""; newPass = "" }
+                    }
+                }
+                .disabled(newPass.count < 6)
+            }
+            if let m = passMsg { Text(m).foregroundColor(m == "Kata sandi tersimpan" ? .neonGreen : .red) }
         }
     }
 
@@ -530,6 +575,7 @@ struct AccountPage: View {
 
                 }
             }
+            passwordCard(acc)
             if acc.plan != "lifetime" { upgradeCard }
             Card("Sinkron", icon: "icloud.fill") {
                 HStack {

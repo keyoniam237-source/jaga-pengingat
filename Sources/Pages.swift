@@ -459,6 +459,10 @@ struct AccountPage: View {
     @State private var oldPass = ""
     @State private var newPass = ""
     @State private var passMsg: String?
+    @State private var linkCode = ""
+    @State private var linkMsg: String?
+    @State private var inviteCode: String?
+    @State private var inviteRole = "ortu"
     @State private var busy = false
     @State private var error: String?
     @State private var name = ""
@@ -532,6 +536,73 @@ struct AccountPage: View {
         }
     }
 
+    private var familyCard: some View {
+        Card("Keluarga & murid", icon: "person.3") {
+            Text("Orang tua bisa memantau dan membuatkan jadwal anak. Guru bisa memberi PR/ujian ke semua murid dan melihat siapa yang sudah selesai.")
+                .foregroundColor(.secondary)
+            ForEach(sync.members) { m in
+                HStack {
+                    Image(systemName: m.role == "guru" ? "graduationcap" : "person").foregroundColor(.neonCyan)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(m.name).fontWeight(.semibold)
+                        Text((m.role == "guru" ? "Murid · " : "Anak · ") + m.detail).font(.caption).foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    Button("Pantau & atur") { openURL("https://jagapatner.my.id/pengingat/") }
+                    Button("Lepas") { sync.removeLink(m.id) }
+                }
+            }
+            HStack {
+                Button { makeInvite("ortu") } label: { Label("Undang anak", systemImage: "person.badge.plus") }
+                Button { makeInvite("guru") } label: { Label("Undang murid", systemImage: "graduationcap") }
+            }
+            if let c = inviteCode {
+                HStack(spacing: 12) {
+                    Text(c).font(.system(size: 26, weight: .bold, design: .monospaced))
+                    VStack(alignment: .leading) {
+                        Text(inviteRole == "guru" ? "Untuk murid · berlaku 30 hari, bisa banyak murid" : "Untuk anak · sekali pakai, berlaku 7 hari")
+                        Text("Di HP/Mac mereka: Jaga Pengingat → Akun → masukkan kode ini.").font(.caption).foregroundColor(.secondary)
+                    }
+                    Button("Salin") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(c, forType: .string)
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+            }
+            Divider()
+            Text("Masukkan kode dari orang tua/guru").fontWeight(.semibold)
+            HStack {
+                TextField("Kode, mis. K7XQ2M", text: $linkCode).frame(maxWidth: 180)
+                Button("Sambungkan") {
+                    linkMsg = nil
+                    sync.joinLink(code: linkCode) { msg in linkMsg = msg; linkCode = "" }
+                }
+                .disabled(linkCode.trimmingCharacters(in: .whitespaces).count < 4)
+            }
+            ForEach(sync.managers) { g in
+                HStack {
+                    Text("Dipantau oleh \(g.name) (\(g.role == "guru" ? "guru" : "orang tua"))")
+                    Spacer()
+                    Button("Lepas") { sync.removeLink(g.id) }
+                }
+            }
+            if let m = linkMsg { Text(m).foregroundColor(.neonCyan) }
+            Text("Untuk melihat agenda dan membuatkan jadwal anak/murid secara lengkap, pakai tombol “Pantau & atur” (membuka versi web).")
+                .font(.caption).foregroundColor(.secondary)
+        }
+        .onAppear { sync.refreshLinks() }
+    }
+
+    private func makeInvite(_ role: String) {
+        inviteRole = role
+        linkMsg = nil
+        sync.createInvite(role: role) { code, err in
+            if let c = code { inviteCode = c } else { linkMsg = err }
+        }
+    }
+
     private func passwordCard(_ acc: Account) -> some View {
         Card(acc.hasPass ? "Ganti kata sandi" : "Buat kata sandi", icon: "key") {
             if !acc.hasPass {
@@ -575,6 +646,7 @@ struct AccountPage: View {
 
                 }
             }
+            familyCard
             passwordCard(acc)
             if acc.plan != "lifetime" { upgradeCard }
             Card("Sinkron", icon: "icloud.fill") {

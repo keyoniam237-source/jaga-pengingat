@@ -169,16 +169,19 @@ struct Homework: Syncable, Identifiable {
     /// yyyy-MM-dd
     var due = ""
     var done = false
+    /// nama guru bila tugas dikirim guru ke semua murid
+    var fromTeacher = ""
     var updatedAt: Int64 = 0
 
     init(profileId: String, subject: String, title: String, kind: String, due: String) {
         self.profileId = profileId; self.subject = subject; self.title = title; self.kind = kind; self.due = due
     }
-    enum CodingKeys: String, CodingKey { case id, profileId, subject, title, kind, due, done, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, profileId, subject, title, kind, due, done, fromTeacher, updatedAt }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = c.v(.id, UUID()); profileId = c.v(.profileId, ""); subject = c.v(.subject, ""); title = c.v(.title, "")
-        kind = c.v(.kind, "pr"); due = c.v(.due, ""); done = c.v(.done, false); updatedAt = c.v(.updatedAt, 0)
+        kind = c.v(.kind, "pr"); due = c.v(.due, ""); done = c.v(.done, false)
+        fromTeacher = c.v(.fromTeacher, ""); updatedAt = c.v(.updatedAt, 0)
     }
 }
 

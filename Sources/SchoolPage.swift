@@ -290,7 +290,8 @@ struct SchoolPage: View {
                         .neonGlow(h.kind == "ujian" ? .neonPink : .neonCyan, radius: 5)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(h.subject) \(h.title)".trimmingCharacters(in: .whitespaces)).strikethrough(h.done)
-                        Text(dueText(h.due)).font(.caption).foregroundColor(dueColor(h))
+                        Text(dueText(h.due) + (h.fromTeacher.isEmpty ? "" : " · dari \(h.fromTeacher)"))
+                            .font(.caption).foregroundColor(dueColor(h))
                     }
                     Spacer()
                     Button(role: .destructive) {

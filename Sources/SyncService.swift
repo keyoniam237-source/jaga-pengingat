@@ -463,6 +463,75 @@ final class SyncService: ObservableObject {
         return l
     }
 
+    // MARK: Keluarga & kelas
+
+    struct LinkPerson: Identifiable {
+        let id: String        // link id
+        let name: String
+        let role: String      // ortu | guru
+        let detail: String
+    }
+    @Published private(set) var members: [LinkPerson] = []
+    @Published private(set) var managers: [LinkPerson] = []
+
+    func refreshLinks() {
+        guard let key = sessionKey else { return }
+        rpc("pr_links_mine", ["p_key": key]) { [weak self] res in
+            guard let self = self, case .success(let o) = res else { return }
+            self.members = ((o["members"] as? [[String: Any]]) ?? []).map {
+                let open = ($0["hw_open"] as? NSNumber)?.intValue ?? 0, done = ($0["hw_done"] as? NSNumber)?.intValue ?? 0
+                return LinkPerson(id: ($0["link_id"] as? String) ?? UUID().uuidString,
+                                  name: (($0["label"] as? String).flatMap { $0.isEmpty ? nil : $0 }) ?? (($0["name"] as? String) ?? "Anggota"),
+                                  role: ($0["role"] as? String) ?? "ortu",
+                                  detail: "PR/ujian: \(open) belum, \(done) selesai")
+            }
+            self.managers = ((o["managers"] as? [[String: Any]]) ?? []).map {
+                LinkPerson(id: ($0["link_id"] as? String) ?? UUID().uuidString, name: ($0["name"] as? String) ?? "Pengelola",
+                           role: ($0["role"] as? String) ?? "ortu", detail: "")
+            }
+        }
+    }
+
+    func joinLink(code: String, done: @escaping (String) -> Void) {
+        guard let key = sessionKey else { done("Masuk akun dulu."); return }
+        rpc("pr_link_join", ["p_key": key, "p_code": code.trimmingCharacters(in: .whitespaces).uppercased()]) { [weak self] res in
+            guard let self = self else { return }
+            switch res {
+            case .success(let o):
+                guard (o["ok"] as? Bool) == true else { done((o["error"] as? String) ?? "Kode tidak valid."); return }
+                var msg = "Tersambung dengan \((o["manager_name"] as? String) ?? "pengelola")."
+                if let cls = o["class"] as? [String: Any], let c = cls["code"] as? String,
+                   !self.store.config.schools.contains(where: { $0.classCode == c }) {
+                    var prof = SchoolProfile(name: ((cls["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }) ?? "Kelas \(c)")
+                    prof.classCode = c
+                    prof.lessons = Self.decodeLessons(cls["lessons"])
+                    self.store.config.schools.append(prof)
+                    msg += " Jadwal kelas sudah masuk ke menu Sekolah."
+                }
+                self.refreshLinks()
+                done(msg)
+            case .failure(let e): done(Self.describe(e))
+            }
+        }
+    }
+
+    func createInvite(role: String, done: @escaping (String?, String?) -> Void) {
+        guard let key = sessionKey else { done(nil, "Masuk akun dulu."); return }
+        let classCode = role == "guru" ? (store.config.schools.first { $0.role == "guru" && !$0.shareCode.isEmpty }?.shareCode ?? "") : ""
+        rpc("pr_link_invite", ["p_key": key, "p_role": role, "p_label": "", "p_class_code": classCode]) { res in
+            switch res {
+            case .success(let o):
+                if (o["ok"] as? Bool) == true, let c = o["code"] as? String { done(c, nil) } else { done(nil, (o["error"] as? String) ?? "Gagal membuat kode.") }
+            case .failure(let e): done(nil, Self.describe(e))
+            }
+        }
+    }
+
+    func removeLink(_ id: String) {
+        guard let key = sessionKey else { return }
+        rpc("pr_link_remove", ["p_key": key, "p_link": id]) { [weak self] _ in self?.refreshLinks() }
+    }
+
     // MARK: Upgrade / pembayaran
 
     struct Plan: Hashable {

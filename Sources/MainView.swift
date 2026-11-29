@@ -130,13 +130,13 @@ struct HomePage: View {
     private func hero(_ now: Date) -> some View {
         HStack(alignment: .center, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(greeting(now)).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(.white)
+                Text(greeting(now)).font(.system(size: 26, weight: .bold)).foregroundColor(.white)
                 Text(Self.dateFmt.string(from: now) + " · " + Hijri.text(for: now, offset: store.config.prayer.hijriOffset))
                     .foregroundColor(.white.opacity(0.8))
                 Text(Self.hms.string(from: now))
-                    .font(.system(size: 46, weight: .heavy, design: .rounded))
+                    .font(.system(size: 44, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundColor(.neonCyan)
+                    .foregroundColor(.white)
                     .neonGlow(.neonCyan, radius: 14)
             }
             Spacer()
@@ -144,9 +144,9 @@ struct HomePage: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("Sholat berikutnya").font(.caption).foregroundColor(.white.opacity(0.75))
                     HStack(spacing: 6) {
-                        Image(systemName: "moon.stars").font(.system(size: 24, weight: .semibold))
-                            .foregroundColor(.jagaGold).neonGlow(.jagaGold, radius: 12)
-                        Text(np.name).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(.jagaGold)
+                        Image(systemName: "moon.stars").font(.system(size: 22, weight: .regular))
+                            .foregroundColor(Color(red: 0.95, green: 0.80, blue: 0.45)).neonGlow(.jagaGold, radius: 12)
+                        Text(np.name).font(.system(size: 26, weight: .bold)).foregroundColor(Color(red: 0.95, green: 0.80, blue: 0.45))
                             .neonGlow(.jagaGold, radius: 10)
                     }
                     Text(Self.hm.string(from: np.date) + " \(store.config.prayer.zoneLabel)")
@@ -156,19 +156,10 @@ struct HomePage: View {
             }
         }
         .padding(24)
-        .background(
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.10, green: 0.05, blue: 0.28), Color(red: 0.05, green: 0.08, blue: 0.25),
-                                        Color(red: 0.02, green: 0.18, blue: 0.30)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                Circle().fill(Color.neonPink.opacity(0.35)).frame(width: 260).blur(radius: 70).offset(x: -260, y: -60)
-                Circle().fill(Color.neonCyan.opacity(0.30)).frame(width: 260).blur(radius: 70).offset(x: 300, y: 60)
-            }
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-            .stroke(LinearGradient(colors: [.neonPink, .neonPurple, .neonCyan], startPoint: .leading, endPoint: .trailing), lineWidth: 1.5))
-        .shadow(color: .neonPurple.opacity(0.45), radius: 22)
+        .background(LinearGradient(colors: [Color(red: 0.12, green: 0.23, blue: 0.42), Color(red: 0.17, green: 0.31, blue: 0.54)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .shadow(color: Color.black.opacity(0.12), radius: 10, y: 4)
     }
 
     private var syncTitle: String {

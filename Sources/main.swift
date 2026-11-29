@@ -309,7 +309,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              backing: .buffered, defer: false)
             w.contentViewController = NSHostingController(rootView: root)
             w.title = JagaInfo.appName
-            w.appearance = NSAppearance(named: .darkAqua)
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 1060, height: 700))
             w.center()

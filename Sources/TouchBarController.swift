@@ -501,7 +501,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         return row([
             icon("timer", Neon.pink),
             label("Timer fokus", bold: true, color: Neon.pink),
-            button("Fokus \(focusMinutes()) menit", #selector(focusStart), color: Neon.pink.withAlphaComponent(0.8), symbol: "play"),
+            button("Fokus \(focusMinutes()) menit", #selector(focusStart), color: Neon.purple, symbol: "play"),
             button("Istirahat \(breakMinutes()) menit", #selector(breakStart), symbol: "cup.and.saucer", tint: Neon.cyan),
             label("Sesi hari ini: \(f.sessionsToday)", color: NSColor.white.withAlphaComponent(0.8)),
         ])
@@ -563,7 +563,7 @@ final class BannerView: NSView {
         }
         let ok = NSButton(title: banner.kind == .notification ? "Tutup" : "Oke",
                           target: target, action: #selector(TouchBarController.dismissTapped))
-        ok.bezelColor = palette.title.withAlphaComponent(0.35)
+        ok.bezelColor = NSColor.white.withAlphaComponent(0.18)
         buttons.append(ok)
         let btnStack = NSStackView(views: buttons)
         btnStack.spacing = 6
@@ -595,36 +595,31 @@ final class BannerView: NSView {
         NSColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: 1)
     }
 
-    /// Latar gelap + judul warna neon yang berpendar
+    /// Latar tenang + judul warna lembut (gaya natural & profesional)
     static func palette(for kind: Banner.Kind) -> (bg: [NSColor], title: NSColor) {
         switch kind {
         case .prayer:
-            return ([rgb(10, 14, 40), rgb(26, 18, 66), rgb(12, 40, 52)], Neon.gold)
+            return ([rgb(28, 46, 84), rgb(36, 60, 104)], Neon.gold)
         case .alarm:
-            return ([rgb(40, 8, 44), rgb(64, 10, 46), rgb(30, 10, 60)], Neon.pink)
+            return ([rgb(58, 48, 44), rgb(74, 58, 50)], Neon.pink)
         case .notification:
-            return ([rgb(6, 20, 40), rgb(10, 30, 62)], Neon.cyan)
+            return ([rgb(38, 44, 56), rgb(48, 56, 72)], .white)
         case .info:
-            return ([rgb(18, 10, 48), rgb(32, 14, 70)], Neon.purpleLight)
+            return ([rgb(30, 40, 60), rgb(40, 52, 78)], Neon.cyan)
         case .school:
-            return ([rgb(6, 30, 30), rgb(10, 20, 56)], Neon.green)
+            return ([rgb(24, 58, 60), rgb(30, 72, 76)], Neon.green)
         }
     }
 }
 
+/// Warna aksen (nama lama dipertahankan); kini lembut & tanpa efek cahaya
 enum Neon {
-    static let pink = NSColor(srgbRed: 1.0, green: 0.27, blue: 0.70, alpha: 1)
-    static let cyan = NSColor(srgbRed: 0.0, green: 0.90, blue: 1.0, alpha: 1)
-    static let purple = NSColor(srgbRed: 0.58, green: 0.27, blue: 1.0, alpha: 1)
-    static let purpleLight = NSColor(srgbRed: 0.78, green: 0.62, blue: 1.0, alpha: 1)
-    static let gold = NSColor(srgbRed: 1.0, green: 0.82, blue: 0.30, alpha: 1)
-    static let green = NSColor(srgbRed: 0.36, green: 1.0, blue: 0.62, alpha: 1)
+    static let pink = NSColor(srgbRed: 0.95, green: 0.62, blue: 0.55, alpha: 1)     // bata muda
+    static let cyan = NSColor(srgbRed: 0.62, green: 0.78, blue: 0.95, alpha: 1)     // biru muda
+    static let purple = NSColor(srgbRed: 0.24, green: 0.36, blue: 0.62, alpha: 1)   // navy (latar tombol)
+    static let purpleLight = NSColor(srgbRed: 0.78, green: 0.82, blue: 0.92, alpha: 1)
+    static let gold = NSColor(srgbRed: 0.95, green: 0.80, blue: 0.45, alpha: 1)
+    static let green = NSColor(srgbRed: 0.60, green: 0.86, blue: 0.70, alpha: 1)
 
-    static func glow(_ c: NSColor, _ radius: CGFloat = 6) -> NSShadow {
-        let s = NSShadow()
-        s.shadowColor = c.withAlphaComponent(0.9)
-        s.shadowBlurRadius = radius
-        s.shadowOffset = .zero
-        return s
-    }
+    static func glow(_ c: NSColor, _ radius: CGFloat = 6) -> NSShadow? { nil }
 }

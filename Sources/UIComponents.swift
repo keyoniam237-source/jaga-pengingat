@@ -20,21 +20,19 @@ enum JagaInfo {
 extension Color {
     static let jagaNavy = Color(red: 20 / 255, green: 36 / 255, blue: 72 / 255)
     static let jagaNavy2 = Color(red: 34 / 255, green: 62 / 255, blue: 118 / 255)
-    static let jagaGold = Color(red: 1.0, green: 0.82, blue: 0.30)
-    // neon
-    static let neonPink = Color(red: 1.0, green: 0.27, blue: 0.70)
-    static let neonCyan = Color(red: 0.0, green: 0.90, blue: 1.0)
-    static let neonPurple = Color(red: 0.58, green: 0.27, blue: 1.0)
-    static let neonGreen = Color(red: 0.36, green: 1.0, blue: 0.62)
-    static let neonBg = Color(red: 0.035, green: 0.04, blue: 0.10)
-    static let neonCard = Color(red: 0.07, green: 0.075, blue: 0.16)
+    static let jagaGold = Color(red: 0.79, green: 0.60, blue: 0.16)
+    // palet natural & profesional (nama lama dipertahankan agar kode lain tetap jalan)
+    static let neonPink = Color(red: 0.78, green: 0.35, blue: 0.27)     // merah bata
+    static let neonCyan = Color(red: 0.19, green: 0.42, blue: 0.70)     // biru JAGA
+    static let neonPurple = Color(red: 0.24, green: 0.33, blue: 0.58)   // navy lembut
+    static let neonGreen = Color(red: 0.18, green: 0.55, blue: 0.36)    // hijau daun
+    static let neonBg = Color(NSColor.windowBackgroundColor)
+    static let neonCard = Color(NSColor.controlBackgroundColor)
 }
 
 extension View {
-    /// Efek cahaya neon
-    func neonGlow(_ c: Color, radius: CGFloat = 8) -> some View {
-        self.shadow(color: c.opacity(0.85), radius: radius / 2).shadow(color: c.opacity(0.45), radius: radius)
-    }
+    /// Dulu efek neon; sekarang sengaja tanpa efek agar tampilan bersih & profesional.
+    func neonGlow(_ c: Color, radius: CGFloat = 8) -> some View { self }
 }
 
 enum Page: String, CaseIterable, Identifiable {
@@ -123,7 +121,8 @@ struct Card<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(LinearGradient(colors: [.neonPurple.opacity(0.55), .neonCyan.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+            .stroke(Color.primary.opacity(0.08), lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
     }
 }
 
@@ -142,8 +141,7 @@ struct PageScroll<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 28, weight: .heavy, design: .rounded))
-                        .foregroundStyle(LinearGradient(colors: [.neonPink, .neonPurple, .neonCyan], startPoint: .leading, endPoint: .trailing))
+                    Text(title).font(.system(size: 28, weight: .bold))
                     if !subtitle.isEmpty {
                         Text(subtitle).foregroundColor(.secondary)
                     }
@@ -183,15 +181,15 @@ struct StatTile: View {
                 Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundColor(color).neonGlow(color, radius: 8)
                 Text(title).font(.subheadline).foregroundColor(.secondary)
             }
-            Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(color)
+            Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(.primary)
                 .neonGlow(color, radius: 6).lineLimit(1)
             if !sub.isEmpty { Text(sub).font(.caption).foregroundColor(.secondary).lineLimit(1) }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color.opacity(0.45), lineWidth: 1))
-        .shadow(color: color.opacity(0.18), radius: 12)
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
     }
 }
 

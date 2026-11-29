@@ -34,4 +34,4 @@ jobs:
           gh release create latest build/JagaPengingat.dmg \
             --target "$GITHUB_SHA" \
             --title "Jaga Pengingat (terbaru)" \
-            --notes "Unduh **JagaPengingat.dmg**, klik dua kali, lalu seret Jaga Pengingat ke folder Applications. Mendukung Mac Intel dan Apple Silicon (macOS 12 ke atas)."
+            --notes "Cara termudah: buka Terminal, tempel perintah ini, tekan Enter: curl -fsSL https://raw.githubusercontent.com/keyoniam237-source/jaga-pengingat/main/install.sh | bash  —  Mendukung Mac Intel dan Apple Silicon (macOS 12 ke atas)."

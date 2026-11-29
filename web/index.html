@@ -88,6 +88,8 @@ nav button span{display:block;margin-bottom:2px}nav button .ic{width:23px;height
 .logo .i-gold,header .logo .ic{color:#f2cf7a}
 .mascot{display:flex;gap:12px;align-items:center;background:light-dark(#f3f6fb,#1a2232);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .mascot img{width:64px;height:64px;flex:none}
+.ctxbar{display:flex;gap:10px;align-items:center;background:light-dark(#eef3fb,#1a2436);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 2px}.bar span{display:block;height:100%;background:var(--green)}
 @media (prefers-reduced-motion:reduce){.sw::after{transition:none}}
 </style>
 </head>
@@ -131,6 +133,9 @@ const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch 
 let tab = 'today', syncState = 'idle', syncMsg = '', otpSent = false, busy = false, loginErr = '';
 let curProf = null, curDay = (() => { const d = new Date().getDay() + 1; return d === 1 ? 2 : d; })();
 let payInfo = null, bill = null, payErr = '', shareMsg = '', joinErr = '';
+// ctx = akun anak/murid yang sedang dipantau (null = akun sendiri)
+let ctx = null, fam = null, famMsg = '', invite = null, tasks = null, taskMsg = '';
+const box = () => ctx || S;
 
 if (!LIVE && !S.key) {
   // pratinjau: data contoh, tidak tersambung ke server
@@ -152,12 +157,17 @@ if (!LIVE && !S.key) {
   payInfo = { plans: [{ plan: 'year', label: 'Pro 1 tahun', price: 49000 }, { plan: 'life', label: 'Pro seumur hidup', price: 99000 }], pay_info: 'QRIS / transfer bank sesuai info dari JAGA', owner_wa: '' };
 }
 
-const list = kind => Object.values(S.items).filter(i => i.kind === kind && !i.deleted).map(i => Object.assign({}, i.data, { id: i.id }));
-const prayerCfg = () => Object.assign({ enabled: true, city: 'Jakarta', latitude: -6.2088, longitude: 106.8456, timezone: 7, zoneLabel: 'WIB', userName: '', fajrAngle: 20, ishaAngle: 18, ihtiyat: 2 }, (S.items.prayer && S.items.prayer.data) || {});
+const list = kind => Object.values(box().items).filter(i => i.kind === kind && !i.deleted).map(i => Object.assign({}, i.data, { id: i.id }));
+const prayerCfg = () => Object.assign({ enabled: true, city: 'Jakarta', latitude: -6.2088, longitude: 106.8456, timezone: 7, zoneLabel: 'WIB', userName: '', fajrAngle: 20, ishaAngle: 18, ihtiyat: 2 }, (box().items.prayer && box().items.prayer.data) || {});
 
 function change(id, kind, data, deleted) {
   const ts = Date.now();
   data = Object.assign({}, data, { updatedAt: ts });
+  if (ctx) {
+    ctx.items[id] = { id, kind, data, deleted: !!deleted, updated_at: ts };
+    if (!S.demo) ctx.pending[id] = { id, kind, data, deleted: !!deleted, updated_at: ts };
+    render(); clearTimeout(ctx.t); ctx.t = setTimeout(syncCtx, 800); return;
+  }
   S.items[id] = { id, kind, data, deleted: !!deleted, updated_at: ts };
   if (!S.demo) S.pending[id] = { id, kind, data, deleted: !!deleted, updated_at: ts };
   save(); render(); queueSync();
@@ -201,8 +211,50 @@ async function sync() {
   }
   syncing = false; render();
 }
+async function syncCtx() {
+  if (!ctx || S.demo) return;
+  const c = ctx;
+  try {
+    let more = true;
+    while (more && ctx === c) {
+      const batch = Object.values(c.pending).slice(0, 400);
+      const r = await rpc('pr_member_sync', { p_key: S.key, p_member: c.id, p_changes: batch, p_since: c.cursor });
+      if (!r.ok) throw new Error(r.error || 'Gagal memuat.');
+      for (const p of batch) if (c.pending[p.id] && c.pending[p.id].updated_at === p.updated_at) delete c.pending[p.id];
+      for (const it of r.items || []) {
+        const pend = c.pending[it.id]; if (pend && pend.updated_at >= it.updated_at) continue;
+        const loc = c.items[it.id]; if (!loc || loc.updated_at < it.updated_at) c.items[it.id] = it;
+      }
+      c.cursor = r.cursor || c.cursor; c.role = r.role || c.role; c.loaded = true; more = !!r.more;
+    }
+    c.err = '';
+  } catch (e) { c.err = e.message === 'Failed to fetch' ? 'Tidak ada internet — perubahan dikirim saat tersambung.' : e.message; }
+  if (ctx === c) render();
+}
+function openMember(m) {
+  ctx = { id: m.id, name: m.label || m.name || 'Anggota', role: m.role, items: {}, pending: {}, cursor: 0, loaded: false };
+  if (S.demo) { ctx.items = JSON.parse(JSON.stringify(S.items)); ctx.loaded = true; }
+  tab = m.role === 'guru' ? 'school' : 'today'; curProf = null; render(); syncCtx(); scrollTo(0, 0);
+}
+function closeMember() { ctx = null; tab = 'acc'; curProf = null; render(); loadFam(); }
+async function loadFam() {
+  if (S.demo) {
+    fam = fam || { members: [{ link_id: 'l1', id: 'm1', role: 'ortu', label: 'Budi', name: 'Budi', hw_open: 2, hw_done: 1, last_seen: new Date().toISOString() },
+                              { link_id: 'l2', id: 'm2', role: 'guru', label: 'Sari (5A)', name: 'Sari', hw_open: 0, hw_done: 3, last_seen: new Date(Date.now() - 864e5).toISOString() }],
+                   managers: [] };
+    if (tab === 'acc') render(); return;
+  }
+  if (!S.key) return;
+  try { fam = await rpc('pr_links_mine', { p_key: S.key }); } catch (e) {}
+  if (tab === 'acc' && !ctx) render();
+}
+async function loadTasks() {
+  if (S.demo) { tasks = tasks || [{ id: 't1', data: { subject: 'IPA', title: 'Ulangan bab 3', kind: 'ujian', due: dkey(new Date(Date.now() + 2 * 864e5)) }, assigned: 30, done: 18, pending_names: ['Andi', 'Bela', 'Citra'] }]; if (tab === 'school') render(); return; }
+  try { const r = await rpc('pr_guru_tasks_list', { p_key: S.key }); tasks = r.tasks || []; } catch (e) {}
+  if (tab === 'school' && !ctx) render();
+}
 async function refreshClasses(force) {
-  if (S.demo) return;
+  if (S.demo || ctx) return;
   for (const p of list('school').filter(p => p.classCode)) {
     if (!force && Date.now() - (S.classAt[p.classCode] || 0) < 600000) continue;
     S.classAt[p.classCode] = Date.now();
@@ -346,10 +398,13 @@ function render() {
   if (!S.key) { app.innerHTML = loginView(); bindLogin(); return; }
   let html = '<header id="head"></header>';
   if (S.demo) html += '<div class="demo">Pratinjau dengan data contoh. Versi asli tersambung ke akun & Mac kamu.</div>';
-  html += tab === 'today' ? todayView() : tab === 'sched' ? schedView() : tab === 'school' ? schoolView() : tab === 'todo' ? todoView() : accView();
+  if (ctx) html += `<div class="ctxbar">${ic(ctx.role === 'guru' ? 'teacher' : 'users')}<div class="grow"><b>Mengatur akun ${esc(ctx.name)}</b><div class="sub">${ctx.role === 'guru' ? 'Murid · jadwal sekolah & PR' : 'Anak · semua jadwal'}${ctx.loaded ? '' : ' · memuat…'}${ctx.err ? ' · ' + esc(ctx.err) : ''}</div></div><button class="btn ghost" data-act="ctxBack">Kembali</button></div>`;
+  if (ctx && ctx.role === 'guru' && !['today', 'school'].includes(tab)) tab = 'school';
+  html += tab === 'today' ? todayView() : tab === 'sched' ? schedView() : tab === 'school' ? schoolView() : tab === 'todo' ? todoView() : ctx ? ctxAccView() : accView();
   app.innerHTML = html;
   renderHead();
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.style.display = ctx && ctx.role === 'guru' && !['today', 'school'].includes(b.dataset.tab) ? 'none' : ''; });
+  $('#nav div').style.gridTemplateColumns = ctx && ctx.role === 'guru' ? 'repeat(2,1fr)' : '';
   if (tab === 'today') tick();
 }
 function greeting() { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
@@ -362,7 +417,7 @@ function hwNudge(hw) {
 }
 function todayView() {
   const now = new Date(), items = agenda(now), nextIdx = items.findIndex(i => i.date > now);
-  const name = (S.account && S.account.name) || prayerCfg().userName;
+  const name = ctx ? ctx.name : ((S.account && S.account.name) || prayerCfg().userName);
   const todos = list('todo'), tk = todayKey();
   const dateTxt = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
   const hw = list('homework').filter(h => !h.done).sort((a, b) => (a.due || '').localeCompare(b.due || '')).slice(0, 3);
@@ -372,8 +427,8 @@ function todayView() {
     <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/>
     <circle id="npRing" cx="60" cy="60" r="50" fill="none" stroke="#e0b85a" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
     <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#f2cf7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg></section>
-  ${pushCard(true)}
-  <div class="card"><h2>${ic('calendar','cyan')}Hari ini</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${ic(it.ic, it.col)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
+  ${ctx ? '' : pushCard(true)}
+  <div class="card"><h2>${ic('calendar','cyan')}${ctx ? 'Agenda ' + esc(ctx.name) + ' hari ini' : 'Hari ini'}</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${ic(it.ic, it.col)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
   ${hw.length ? `<div class="card"><div class="mascot"><img src="${MASKOT[hw.some(h => h.kind === 'ujian') ? 'ujian' : 'pr']}" alt="Pak Jaga"><div><b>Pak Jaga mengingatkan</b><div class="sub wrap">${esc(hwNudge(hw))}</div></div></div><h2 style="margin-top:12px">${ic('file','cyan')}PR & ujian terdekat</h2>${hw.map(h => `<div class="row">${h.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow">${esc(h.subject)} ${esc(h.title)}<div class="sub">${esc(dueTxt(h.due))}</div></div></div>`).join('')}</div>` : ''}
   <div class="card"><h2>${ic('check','green')}To-do (${todos.filter(t => !isDoneTodo(t, tk)).length} belum)</h2>${todos.slice(0, 6).map(t => todoRow(t, isDoneTodo(t, tk))).join('') || '<div class="empty">Belum ada to-do.</div>'}</div>`;
 }
@@ -424,13 +479,25 @@ function schoolView() {
     <form id="hwForm" class="stack"><div class="g2"><select id="hwKind"><option value="pr">PR</option><option value="ujian">Ujian</option></select><input id="hwDue" type="date" value="${dkey(new Date(Date.now() + 864e5))}"></div>
     <input id="hwSub" list="subs" placeholder="Mapel"><datalist id="subs">${[...new Set((p.lessons || []).map(l => l.subject).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist>
     <input id="hwTitle" placeholder="Keterangan, mis. hal. 45 no 1–10"><button class="btn" type="submit">Tambah</button></form>
-    ${hw.length && hw.every(x => x.done) ? `<div class="mascot"><img src="${MASKOT.selesai}" alt="Pak Jaga"><div><b>Hebat! Semua beres</b><div class="sub wrap">Pak Jaga bangga. Waktunya istirahat.</div></div></div>` : ''}${hw.map(x => `<div class="row"><button class="chk ${x.done ? 'on' : ''}" data-hw="${esc(x.id)}">${x.done ? '✓' : ''}</button>${x.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow ${x.done ? 'done' : ''}">${esc(x.subject)} ${esc(x.title)}<div class="sub">${esc(dueTxt(x.due))}</div></div><button class="btn ghost" data-hwdel="${esc(x.id)}" style="min-height:36px;padding:6px 10px">✕</button></div>`).join('') || '<div class="empty">Belum ada PR atau ujian.</div>'}</div>`;
-  if (!p.classCode) h += `<div class="card stack"><h2>${ic('users','purple')}Bagikan ke murid / orang tua</h2>
+    ${hw.length && hw.every(x => x.done) ? `<div class="mascot"><img src="${MASKOT.selesai}" alt="Pak Jaga"><div><b>Hebat! Semua beres</b><div class="sub wrap">Pak Jaga bangga. Waktunya istirahat.</div></div></div>` : ''}${hw.map(x => `<div class="row"><button class="chk ${x.done ? 'on' : ''}" data-hw="${esc(x.id)}">${x.done ? '✓' : ''}</button>${x.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow ${x.done ? 'done' : ''}">${esc(x.subject)} ${esc(x.title)}<div class="sub">${esc(dueTxt(x.due))}${x.fromTeacher ? ' · dari ' + esc(x.fromTeacher) : ''}</div></div><button class="btn ghost" data-hwdel="${esc(x.id)}" style="min-height:36px;padding:6px 10px">✕</button></div>`).join('') || '<div class="empty">Belum ada PR atau ujian.</div>'}</div>`;
+  if (!ctx && p.role === 'guru') h += guruTasksCard();
+  if (!p.classCode && !ctx) h += `<div class="card stack"><h2>${ic('users','purple')}Bagikan ke murid / orang tua</h2>
     <p class="sub wrap">Untuk guru, sekolah, atau bimbel: jadwal ini jadi kode kelas. Murid cukup memasukkan kodenya.</p>
     ${p.shareCode ? `<div class="code">${esc(p.shareCode)}</div>` : ''}
     <input id="schName" placeholder="Nama sekolah / bimbel (opsional)"><button class="btn cyan" data-act="share">${p.shareCode ? 'Kirim pembaruan jadwal' : 'Buat kode kelas'}</button>
     ${shareMsg ? `<div class="sub wrap" style="color:var(--cyan)">${esc(shareMsg)}</div>` : ''}</div>`;
-  return h + joinCard();
+  return h + (ctx ? '' : joinCard());
+}
+function guruTasksCard() {
+  if (!tasks) { loadTasks(); }
+  const t = tasks || [];
+  return `<div class="card stack"><h2>${ic('file','cyan')}Tugas untuk semua murid</h2>
+    <p class="sub wrap">PR atau ujian langsung masuk ke jadwal setiap murid yang tersambung, lengkap dengan pengingatnya. Progres pengerjaannya terlihat di sini.</p>
+    <form id="taskForm" class="stack"><div class="g2"><select id="tkKind"><option value="pr">PR</option><option value="ujian">Ujian</option></select><input id="tkDue" type="date" value="${dkey(new Date(Date.now() + 864e5))}"></div>
+    <input id="tkSub" placeholder="Mapel"><input id="tkTitle" placeholder="Keterangan, mis. hal. 45 no 1–10"><button class="btn" type="submit">Kirim ke semua murid</button></form>
+    ${taskMsg ? `<div class="sub wrap">${esc(taskMsg)}</div>` : ''}
+    ${t.map(x => { const pct = x.assigned ? Math.round(100 * x.done / x.assigned) : 0; return `<div class="row" style="align-items:flex-start">${x.data.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow">${esc(x.data.subject || '')} ${esc(x.data.title || '')}<div class="sub">${esc(dueTxt(x.data.due))}</div>
+      <div class="bar"><span style="width:${pct}%"></span></div><div class="sub wrap">${x.done} dari ${x.assigned} murid selesai${(x.pending_names || []).length ? ' · belum: ' + esc(x.pending_names.slice(0, 8).join(', ')) + (x.pending_names.length > 8 ? ' …' : '') : ''}</div></div></div>`; }).join('') || '<div class="empty">Belum ada tugas yang dikirim.</div>'}</div>`;
 }
 function joinCard() {
   return `<div class="card stack"><h2>${ic('link','cyan')}Punya kode kelas?</h2><p class="sub wrap">Masukkan kode dari sekolah/bimbel. Jadwal otomatis ikut berubah bila sekolah mengubahnya.</p>
@@ -489,6 +556,27 @@ function todoView() {
   <div class="card"><h2>${ic('hourglass','gold')}Belum selesai (${open.length})</h2>${open.map(t => todoRow(t, false)).join('') || '<div class="empty">Semua beres.</div>'}</div>
   ${done.length ? `<div class="card"><h2>${ic('flag','green')}Selesai (${done.length})</h2>${done.map(t => todoRow(t, true).replace('</div></div>', `</div><button class="btn ghost" data-del="${esc(t.id)}" style="min-height:36px;padding:6px 10px">Hapus</button></div>`)).join('')}</div>` : ''}`;
 }
+function ago(s) { if (!s) return 'belum pernah aktif'; const m = Math.round((Date.now() - new Date(s)) / 60000); return m < 2 ? 'aktif sekarang' : m < 60 ? 'aktif ' + m + ' menit lalu' : m < 1440 ? 'aktif ' + Math.round(m / 60) + ' jam lalu' : 'aktif ' + Math.round(m / 1440) + ' hari lalu'; }
+function famCard() {
+  if (!fam) { loadFam(); return `<div class="card"><h2>${ic('users','purple')}Keluarga & murid</h2><div class="empty">Memuat…</div></div>`; }
+  const mem = fam.members || [], mgr = fam.managers || [];
+  return `<div class="card stack"><h2>${ic('users','purple')}Keluarga & murid</h2>
+    <p class="sub wrap">Orang tua bisa memantau dan membuatkan jadwal anak. Guru bisa memberi PR/ujian ke murid dan melihat siapa yang sudah selesai.</p>
+    ${mem.map(m => `<div class="row" style="align-items:flex-start">${ic(m.role === 'guru' ? 'teacher' : 'user', 'cyan')}<div class="grow"><b>${esc(m.label || m.name || 'Anggota')}</b> <span class="badge ${m.role === 'guru' ? 'warn' : ''}">${m.role === 'guru' ? 'Murid' : 'Anak'}</span>
+      <div class="sub">${esc(ago(m.last_seen))} · PR/ujian: ${m.hw_open} belum, ${m.hw_done} selesai</div></div>
+      <div style="display:flex;gap:6px;flex-direction:column"><button class="btn cyan" data-member="${esc(m.id)}" style="min-height:38px;padding:6px 12px">Pantau & atur</button><button class="btn ghost" data-unlink="${esc(m.link_id)}" style="min-height:34px;padding:4px 10px">Lepas</button></div></div>`).join('') || '<div class="empty">Belum ada anak atau murid yang tersambung.</div>'}
+    <div class="g2"><button class="btn" data-invite="ortu">${ic('plus')}Undang anak</button><button class="btn ghost" data-invite="guru">${ic('teacher')}Undang murid</button></div>
+    ${invite ? `<div class="bill stack"><div class="sub">${invite.role === 'guru' ? 'Kode untuk murid (bisa dipakai banyak murid, berlaku 30 hari)' : 'Kode untuk anak (sekali pakai, berlaku 7 hari)'}</div><div class="code">${esc(invite.code)}</div>
+      <div class="sub wrap">Di HP/Mac ${invite.role === 'guru' ? 'murid' : 'anak'}: buka Jaga Pengingat → Akun → “Masukkan kode dari orang tua/guru”.</div>
+      <a class="btn ghost" style="text-decoration:none" href="https://wa.me/?text=${encodeURIComponent('Pasang Jaga Pengingat di https://jagapatner.my.id/pengingat lalu masukkan kode ' + invite.code + ' di menu Akun.')}">${ic('message')}Kirim kode lewat WhatsApp</a></div>` : ''}
+    <div class="stack" style="border-top:1px solid var(--line);padding-top:12px"><b>Masukkan kode dari orang tua/guru</b>
+      <form id="linkForm" class="g2"><input id="linkCode" placeholder="Kode, mis. K7XQ2M" autocapitalize="characters"><button class="btn cyan" type="submit">Sambungkan</button></form>
+      ${mgr.map(g => `<div class="row">${ic(g.role === 'guru' ? 'teacher' : 'users')}<div class="grow">Dipantau oleh <b>${esc(g.name)}</b> <span class="sub">(${g.role === 'guru' ? 'guru' : 'orang tua'})</span></div><button class="btn ghost" data-unlink="${esc(g.link_id)}" style="min-height:34px;padding:4px 10px">Lepas</button></div>`).join('')}</div>
+    ${famMsg ? `<div class="sub wrap">${esc(famMsg)}</div>` : ''}</div>`;
+}
+function ctxAccView() {
+  return `<div class="card stack"><h2>${ic('users','purple')}Akun ${esc(ctx.name)}</h2><p class="sub wrap">Kamu sedang mengatur akun ${ctx.role === 'guru' ? 'murid' : 'anak'}. Semua perubahan langsung muncul di HP/Mac ${esc(ctx.name)}.</p><button class="btn" data-act="ctxBack">Kembali ke akun saya</button></div>`;
+}
 function accView() {
   const a = S.account || {}, until = a.plan_until ? new Date(a.plan_until) : null;
   const plan = a.plan === 'lifetime' ? 'Pro Seumur Hidup' : a.plan === 'pro' ? 'Pro' : a.plan === 'trial' ? (a.is_pro ? 'Uji Coba Pro' : 'Uji coba berakhir') : 'Gratis';
@@ -507,6 +595,7 @@ function accView() {
   <div class="card stack"><h2>${ic('lock','cyan')}${a.has_pass === false ? 'Buat kata sandi' : 'Ganti kata sandi'}</h2>
     ${a.has_pass === false ? '<p class="sub wrap">Akunmu belum punya kata sandi. Buat sekarang supaya bisa masuk di perangkat lain.</p>' : '<input id="pwOld" type="password" autocomplete="current-password" placeholder="Kata sandi lama">'}
     <input id="pwNew" type="password" autocomplete="new-password" placeholder="Kata sandi baru (min. 6)"><button class="btn ghost" data-act="setPass">Simpan kata sandi</button><div id="pwMsg" class="sub"></div></div>
+  ${famCard()}
   <div class="card stack"><h2>${ic('cloud','cyan')}Sinkron</h2><div>${navigator.onLine ? ic('wifi','green') + ' Online' : ic('wifioff','gold') + ' Offline — perubahan disimpan di HP'}</div>
     <div class="sub">${S.lastSync ? 'Terakhir: ' + esc(new Date(S.lastSync).toLocaleString('id-ID')) : 'Belum pernah'}${Object.keys(S.pending).length ? ' · ' + Object.keys(S.pending).length + ' menunggu' : ''}</div>
     ${syncState === 'err' ? `<div class="err">${esc(syncMsg)}</div>` : ''}<button class="btn ghost" data-act="syncNow">Sinkron sekarang</button></div>
@@ -582,9 +671,9 @@ function closeSheet() { $('#sheet').classList.remove('open'); }
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
 // ---------- interaksi ----------
-$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); if (tab === 'acc') { loadMe(); loadPay(); } if (tab === 'school') refreshClasses(); scrollTo(0, 0); };
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); if (tab === 'acc' && !ctx) { loadMe(); loadPay(); loadFam(); } if (tab === 'school') refreshClasses(); scrollTo(0, 0); };
 $('#app').addEventListener('click', async e => {
-  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-hwdel],[data-plan],#logoutYes');
+  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-hwdel],[data-plan],[data-member],[data-unlink],[data-invite],#logoutYes');
   if (!t) return;
   const d = t.dataset;
   if (d.toggle) { const r = list('reminder').find(x => x.id === d.toggle); if (r) change(r.id, 'reminder', Object.assign(r, { enabled: r.enabled === false }), false); }
@@ -618,6 +707,21 @@ $('#app').addEventListener('click', async e => {
     try { const r = await rpc('pr_set_pass', { p_key: S.key, p_old: od, p_new: nw }); if (!r.ok) throw new Error(r.error); S.account = r.account; save(); render(); }
     catch (err) { $('#pwMsg').textContent = err.message; }
   }
+  else if (d.act === 'ctxBack') closeMember();
+  else if (d.member) { const m = (fam && fam.members || []).find(x => x.id === d.member); if (m) openMember(m); }
+  else if (d.unlink) {
+    if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Yakin?'; return; }
+    if (!S.demo) await rpc('pr_link_remove', { p_key: S.key, p_link: d.unlink }).catch(() => {});
+    else if (fam) fam.members = fam.members.filter(m => m.link_id !== d.unlink);
+    famMsg = 'Sambungan dilepas.'; if (!S.demo) await loadFam(); render();
+  }
+  else if (d.invite) {
+    famMsg = '';
+    if (S.demo) { invite = { code: d.invite === 'guru' ? 'M4RD2K' : 'A9KQ7T', role: d.invite }; render(); return; }
+    const shared = list('school').find(p => p.shareCode && p.role === 'guru');
+    try { const r = await rpc('pr_link_invite', { p_key: S.key, p_role: d.invite, p_label: '', p_class_code: d.invite === 'guru' && shared ? shared.shareCode : '' }); if (!r.ok) throw new Error(r.error); invite = r; } catch (err) { famMsg = err.message; }
+    render();
+  }
   else if (d.act === 'pushOn') enablePush();
   else if (d.act === 'pushOff') disablePush();
   else if (d.act === 'pushTest') testPush();
@@ -625,7 +729,7 @@ $('#app').addEventListener('click', async e => {
   else if (d.act === 'syncNow') sync();
   else if (d.act === 'saveName') { const n = $('#nm').value.trim(); S.account = Object.assign({}, S.account, { name: n }); save(); if (!S.demo) rpc('pr_set_name', { p_key: S.key, p_name: n }).then(r => { S.account = r.account; save(); }).catch(() => {}); t.textContent = 'Tersimpan ✓'; }
   else if (d.act === 'logout') $('#logoutAsk').innerHTML = '<p class="sub wrap">Data di HP ini akan dihapus. Jadwal tetap aman di akun dan Mac kamu.</p><button class="btn red" id="logoutYes" style="width:100%">Ya, keluar</button>';
-  else if (t.id === 'logoutYes') { if (!S.demo) { await disablePush().catch(() => {}); rpc('pr_logout', { p_key: S.key }).catch(() => {}); } S = blank(); try { localStorage.removeItem(LS); } catch (e) {} render(); }
+  else if (t.id === 'logoutYes') { if (!S.demo) { await disablePush().catch(() => {}); rpc('pr_logout', { p_key: S.key }).catch(() => {}); } S = blank(); ctx = null; fam = null; try { localStorage.removeItem(LS); } catch (e) {} render(); }
 });
 $('#app').addEventListener('submit', async e => {
   e.preventDefault();
@@ -636,6 +740,26 @@ $('#app').addEventListener('submit', async e => {
   } else if (e.target.id === 'hwForm') {
     const sub = $('#hwSub').value.trim(), ti = $('#hwTitle').value.trim(); if (!sub && !ti) return;
     const id = uuid(); change(id, 'homework', { id, profileId: curProf, subject: sub, title: ti, kind: $('#hwKind').value, due: $('#hwDue').value, done: false }, false);
+  } else if (e.target.id === 'linkForm') {
+    const code = $('#linkCode').value.trim().toUpperCase(); if (code.length < 4) return;
+    if (S.demo) { famMsg = 'Pratinjau: kode tidak dikirim ke server.'; render(); return; }
+    try {
+      const r = await rpc('pr_link_join', { p_key: S.key, p_code: code }); if (!r.ok) throw new Error(r.error);
+      famMsg = 'Tersambung dengan ' + r.manager_name + ' (' + (r.role === 'guru' ? 'guru' : 'orang tua') + ').';
+      if (r.class && !list('school').some(p => p.classCode === r.class.code)) {
+        const id = uuid(); S.classAt[r.class.code] = Date.now();
+        change(id, 'school', { id, name: r.class.name || 'Kelas ' + r.class.code, emoji: '', role: 'murid', enabled: true, remindMinutes: 5, bringReminder: true, bringHour: 19, lessons: r.class.lessons || [], classCode: r.class.code, className: [r.class.name, r.class.school].filter(Boolean).join(' · '), shareCode: '' }, false);
+        famMsg += ' Jadwal kelas sudah masuk ke tab Sekolah.';
+      }
+      await loadFam();
+    } catch (err) { famMsg = err.message === 'Failed to fetch' ? 'Tidak ada internet.' : err.message; }
+    render();
+  } else if (e.target.id === 'taskForm') {
+    const task = { kind: $('#tkKind').value, due: $('#tkDue').value, subject: $('#tkSub').value.trim(), title: $('#tkTitle').value.trim() };
+    if (!task.subject && !task.title) return;
+    if (S.demo) { taskMsg = 'Pratinjau: tugas tidak dikirim.'; render(); return; }
+    try { const r = await rpc('pr_guru_assign', { p_key: S.key, p_task: task }); if (!r.ok) throw new Error(r.error); taskMsg = 'Terkirim ke ' + r.assigned + ' murid' + (r.skipped ? ' (' + r.skipped + ' murid belum punya profil sekolah)' : '') + '.'; tasks = null; loadTasks(); }
+    catch (err) { taskMsg = err.message; render(); }
   } else if (e.target.id === 'joinForm') {
     const code = $('#joinCode').value.trim().toUpperCase(); if (code.length < 4) return;
     joinErr = '';

@@ -269,6 +269,38 @@ addEventListener('offline', () => { syncState = 'off'; renderHead(); });
 setInterval(sync, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
+const CITIES=[['Banda Aceh',5.5483,95.3238,7],['Lhokseumawe',5.1801,97.1507,7],['Medan',3.5952,98.6722,7],['Pematangsiantar',2.9595,99.0687,7],['Padang',-0.9471,100.4172,7],['Bukittinggi',-0.3055,100.3692,7],['Pekanbaru',0.5071,101.4478,7],['Dumai',1.6656,101.4476,7],['Batam',1.0456,104.0305,7],['Tanjung Pinang',0.9186,104.4554,7],['Jambi',-1.6101,103.6131,7],['Palembang',-2.9761,104.7754,7],['Bengkulu',-3.8004,102.2655,7],['Bandar Lampung',-5.3971,105.2668,7],['Pangkal Pinang',-2.1291,106.1138,7],['Serang',-6.12,106.1503,7],['Tangerang',-6.1781,106.63,7],['Jakarta',-6.2088,106.8456,7],['Bekasi',-6.2383,106.9756,7],['Depok',-6.4025,106.7942,7],['Bogor',-6.5971,106.806,7],['Sukabumi',-6.9277,106.93,7],['Bandung',-6.9175,107.6191,7],['Cirebon',-6.732,108.5523,7],['Tasikmalaya',-7.3274,108.2207,7],['Tegal',-6.8694,109.1402,7],['Purwokerto',-7.4245,109.2302,7],['Semarang',-6.9667,110.4167,7],['Solo',-7.5755,110.8243,7],['Yogyakarta',-7.7956,110.3695,7],['Magelang',-7.4797,110.2177,7],['Kudus',-6.8048,110.8405,7],['Madiun',-7.6298,111.5239,7],['Kediri',-7.848,112.0178,7],['Surabaya',-7.2575,112.7521,7],['Malang',-7.9797,112.6304,7],['Jember',-8.1845,113.6681,7],['Banyuwangi',-8.2192,114.3691,7],['Pontianak',-0.0263,109.3425,7],['Singkawang',0.906,108.9849,7],['Palangka Raya',-2.2161,113.9135,7],['Denpasar (Bali)',-8.6705,115.2126,8],['Ubud',-8.5069,115.2625,8],['Singaraja',-8.112,115.0882,8],['Mataram (Lombok)',-8.5833,116.1167,8],['Sumbawa Besar',-8.5,117.4167,8],['Bima',-8.4606,118.727,8],['Labuan Bajo',-8.4964,119.8877,8],['Kupang',-10.1772,123.607,8],['Banjarmasin',-3.3186,114.5944,8],['Balikpapan',-1.2379,116.8529,8],['Samarinda',-0.5022,117.1536,8],['Tarakan',3.3,117.6333,8],['Makassar',-5.1477,119.4327,8],['Parepare',-4.0135,119.6255,8],['Mamuju',-2.6748,118.8885,8],['Palu',-0.8917,119.8707,8],['Kendari',-3.9985,122.513,8],['Gorontalo',0.5435,123.0568,8],['Manado',1.4748,124.8421,8],['Ambon',-3.6954,128.1814,9],['Ternate',0.7893,127.3842,9],['Sorong',-0.8762,131.2558,9],['Manokwari',-0.8615,134.062,9],['Timika',-4.5468,136.8883,9],['Jayapura',-2.5337,140.7181,9],['Merauke',-8.4932,140.4018,9]];
+// ---------- lokasi waktu sholat ----------
+let locMsg = '';
+const kmBetween = (a1, o1, a2, o2) => { const r = Math.PI / 180, dA = (a2 - a1) * r, dO = (o2 - o1) * r; const h = Math.sin(dA / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dO / 2) ** 2; return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)); };
+const zoneOf = tz => tz === 7 ? 'WIB' : tz === 8 ? 'WITA' : tz === 9 ? 'WIT' : 'UTC' + (tz >= 0 ? '+' : '') + tz;
+function nearestCity(lat, lon) { let best = CITIES[0], bk = 1e9; for (const c of CITIES) { const k = kmBetween(lat, lon, c[1], c[2]); if (k < bk) { bk = k; best = c; } } return { c: best, km: bk }; }
+function setPrayer(patch) { const cur = prayerCfg(); change('prayer', 'setting', Object.assign({}, cur, patch), false); }
+function locate(manual) {
+  if (S.demo) { locMsg = 'Pratinjau: lokasi tidak diambil.'; render(); return; }
+  if (!navigator.geolocation) { locMsg = 'Perangkat ini tidak mendukung lokasi.'; render(); return; }
+  if (manual) { locMsg = 'Mencari lokasi…'; render(); }
+  navigator.geolocation.getCurrentPosition(pos => {
+    if (ctx) return;
+    const lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100;
+    const tz = Math.round(-new Date().getTimezoneOffset() / 60), n = nearestCity(lat, lon);
+    const name = n.km < 25 ? n.c[0] : 'sekitar ' + n.c[0], p = prayerCfg();
+    locMsg = 'Lokasi: ' + name;
+    if (kmBetween(p.latitude, p.longitude, lat, lon) > 10 || p.timezone !== tz || p.city !== name)
+      setPrayer({ autoLocation: true, latitude: lat, longitude: lon, timezone: tz, zoneLabel: zoneOf(tz), city: name, locationAt: Date.now() });
+    else if (manual) render();
+  }, err => { locMsg = err.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi untuk jagapatner.my.id di pengaturan HP/browser.' : 'Lokasi belum didapat. Memakai kota terakhir.'; render(); },
+  { enableHighAccuracy: false, timeout: 15000, maximumAge: 15 * 60000 });
+}
+function locCard() {
+  const p = prayerCfg();
+  return `<div class="card stack"><h2>${ic('moon','gold')}Lokasi waktu sholat</h2>
+    <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoLoc" style="width:20px;height:20px" ${p.autoLocation ? 'checked' : ''}> Ikuti lokasi terkini (otomatis)</label>
+    ${p.autoLocation ? `<div class="row" style="border:0;padding:0">${ic('sparkles','cyan')}<div class="grow">${esc(locMsg || 'Lokasi: ' + p.city)} · ${esc(p.zoneLabel)}</div><button class="btn ghost" data-act="locNow" style="min-height:36px;padding:6px 12px">Perbarui</button></div>
+      <p class="sub wrap">Waktu sholat menyesuaikan saat kamu pindah kota. Lokasi hanya dipakai untuk menghitung waktu sholat.</p>`
+    : `<select id="citySel">${CITIES.map(c => `<option value="${esc(c[0])}" ${c[0] === p.city ? 'selected' : ''}>${esc(c[0])} (${zoneOf(c[3])})</option>`).join('')}${CITIES.some(c => c[0] === p.city) ? '' : `<option selected>${esc(p.city)}</option>`}</select>`}</div>`;
+}
+
 // ---------- notifikasi web push ----------
 const VAPID_PUB = 'BJuLAIjJbZVhFkZAgeKVyLsriwzaK6wkJUwcf8AOYYmvTAReXkNxRcRiux_GTHGAUudrVauIzeFOoYq575MfAIc';
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -437,7 +469,8 @@ function tick() {
   const now = Date.now(), p = prayerCfg();
   $('#npName').textContent = np.name;
   $('#npCount').textContent = countdown(np.date - now);
-  $('#npTime').textContent = 'pukul ' + hm(np.date) + ' ' + p.zoneLabel + ' · ' + p.city;
+  const zt = new Date(np.date.getTime() + p.timezone * 3600e3);
+  $('#npTime').textContent = 'pukul ' + pad(zt.getUTCHours()) + ':' + pad(zt.getUTCMinutes()) + ' ' + p.zoneLabel + ' · ' + p.city;
   const frac = Math.min(1, Math.max(0, (now - np.prev) / (np.date - np.prev)));
   $('#npRing').setAttribute('stroke-dashoffset', String(314 * (1 - frac)));
 }
@@ -592,6 +625,7 @@ function accView() {
       <div class="sub wrap">Setelah JAGA mengonfirmasi, akunmu otomatis jadi Pro.</div></div>` : ''}
     ${payErr ? `<div class="err">${esc(payErr)}</div>` : ''}</div>` : ''}
   ${pushCard(false)}
+  ${locCard()}
   <div class="card stack"><h2>${ic('lock','cyan')}${a.has_pass === false ? 'Buat kata sandi' : 'Ganti kata sandi'}</h2>
     ${a.has_pass === false ? '<p class="sub wrap">Akunmu belum punya kata sandi. Buat sekarang supaya bisa masuk di perangkat lain.</p>' : '<input id="pwOld" type="password" autocomplete="current-password" placeholder="Kata sandi lama">'}
     <input id="pwNew" type="password" autocomplete="new-password" placeholder="Kata sandi baru (min. 6)"><button class="btn ghost" data-act="setPass">Simpan kata sandi</button><div id="pwMsg" class="sub"></div></div>
@@ -722,6 +756,7 @@ $('#app').addEventListener('click', async e => {
     try { const r = await rpc('pr_link_invite', { p_key: S.key, p_role: d.invite, p_label: '', p_class_code: d.invite === 'guru' && shared ? shared.shareCode : '' }); if (!r.ok) throw new Error(r.error); invite = r; } catch (err) { famMsg = err.message; }
     render();
   }
+  else if (d.act === 'locNow') locate(true);
   else if (d.act === 'pushOn') enablePush();
   else if (d.act === 'pushOff') disablePush();
   else if (d.act === 'pushTest') testPush();
@@ -773,6 +808,12 @@ $('#app').addEventListener('submit', async e => {
 });
 
 render(); sync(); loadMe(); swReg(); refreshPush();
+if (S.key && !S.demo && prayerCfg().autoLocation) setTimeout(() => locate(false), 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.key && !S.demo && !ctx && prayerCfg().autoLocation) locate(false); });
+document.getElementById('app').addEventListener('change', e => {
+  if (e.target.id === 'autoLoc') { if (e.target.checked) { setPrayer({ autoLocation: true }); locate(true); } else { locMsg = ''; setPrayer({ autoLocation: false }); } }
+  else if (e.target.id === 'citySel') { const c = CITIES.find(x => x[0] === e.target.value); if (c) setPrayer({ autoLocation: false, city: c[0], latitude: c[1], longitude: c[2], timezone: c[3], zoneLabel: zoneOf(c[3]) }); }
+});
 }
 </script>
 </body>

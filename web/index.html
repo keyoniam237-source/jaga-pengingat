@@ -430,6 +430,9 @@ function accView() {
       ${pi.owner_wa ? `<a class="btn cyan" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(waNum(pi.owner_wa))}?text=${encodeURIComponent('Halo JAGA, saya sudah bayar Jaga Pengingat ' + bill.plan_label + '. Kode: ' + bill.code + ', WA akun: ' + wa)}">${ic('message')}Kirim bukti lewat WhatsApp</a>` : ''}
       <div class="sub wrap">Setelah JAGA mengonfirmasi, akunmu otomatis jadi Pro.</div></div>` : ''}
     ${payErr ? `<div class="err">${esc(payErr)}</div>` : ''}</div>` : ''}
+  <div class="card stack"><h2>${ic('lock','cyan')}${a.has_pass === false ? 'Buat kata sandi' : 'Ganti kata sandi'}</h2>
+    ${a.has_pass === false ? '<p class="sub wrap">Akunmu belum punya kata sandi. Buat sekarang supaya bisa masuk di perangkat lain.</p>' : '<input id="pwOld" type="password" autocomplete="current-password" placeholder="Kata sandi lama">'}
+    <input id="pwNew" type="password" autocomplete="new-password" placeholder="Kata sandi baru (min. 6)"><button class="btn ghost" data-act="setPass">Simpan kata sandi</button><div id="pwMsg" class="sub"></div></div>
   <div class="card stack"><h2>${ic('cloud','cyan')}Sinkron</h2><div>${navigator.onLine ? ic('wifi','green') + ' Online' : ic('wifioff','gold') + ' Offline — perubahan disimpan di HP'}</div>
     <div class="sub">${S.lastSync ? 'Terakhir: ' + esc(new Date(S.lastSync).toLocaleString('id-ID')) : 'Belum pernah'}${Object.keys(S.pending).length ? ' · ' + Object.keys(S.pending).length + ' menunggu' : ''}</div>
     ${syncState === 'err' ? `<div class="err">${esc(syncMsg)}</div>` : ''}<button class="btn ghost" data-act="syncNow">Sinkron sekarang</button></div>
@@ -438,37 +441,37 @@ function accView() {
   <div class="card"><button class="btn red" data-act="logout" style="width:100%">Keluar</button><div id="logoutAsk"></div></div>`;
 }
 const waNum = w => { w = String(w || '').replace(/\D/g, ''); return w.startsWith('0') ? '62' + w.slice(1) : w; };
+let regMode = false;
 function loginView() {
   return `<div class="login stack"><div class="logo">${ic('alarm','gold')}</div>
     <h1>Jaga Pengingat</h1><p class="sub wrap" style="font-size:15px">Jadwal, alarm, waktu sholat, sekolah dan to-do dari HP — semuanya muncul di Touch Bar Mac kamu.</p>
-    <form id="lform" class="stack"><input id="wa" inputmode="tel" placeholder="Nomor WhatsApp, mis. 0812xxxxxxx" ${otpSent ? 'disabled' : ''} value="${esc(window._wa || '')}">
-    ${otpSent ? '<input id="otp" inputmode="numeric" maxlength="6" placeholder="Kode 6 angka dari WhatsApp" autocomplete="one-time-code">' : ''}
-    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : otpSent ? 'Masuk' : ic('message') + 'Kirim kode lewat WhatsApp'}</button>
-    ${otpSent ? '<button class="btn ghost" type="button" id="chg">Ganti nomor</button>' : ''}</form>
-    ${loginErr ? `<div class="err">${esc(loginErr)}</div>` : ''}<p class="sub wrap">Tanpa kata sandi. Akun baru langsung dapat uji coba Pro 14 hari.</p></div>`;
+    <div class="days"><button type="button" data-mode="0" class="${regMode ? '' : 'on'}">Masuk</button><button type="button" data-mode="1" class="${regMode ? 'on' : ''}">Daftar</button></div>
+    <form id="lform" class="stack"><input id="wa" inputmode="tel" autocomplete="tel" placeholder="Nomor WhatsApp, mis. 0812xxxxxxx" value="${esc(window._wa || '')}">
+    ${regMode ? `<input id="nmReg" placeholder="Nama panggilan" value="${esc(window._nm || '')}">` : ''}
+    <input id="pw" type="password" autocomplete="${regMode ? 'new-password' : 'current-password'}" placeholder="${regMode ? 'Buat kata sandi (min. 6 karakter)' : 'Kata sandi'}">
+    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : regMode ? 'Daftar' : 'Masuk'}</button></form>
+    ${loginErr ? `<div class="err">${esc(loginErr)}</div>` : ''}<p class="sub wrap">${regMode ? 'Akun baru langsung dapat uji coba Pro 14 hari.' : 'Belum punya akun? Pilih “Daftar”.'}</p></div>`;
 }
 function bindLogin() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { regMode = b.dataset.mode === '1'; loginErr = ''; window._wa = $('#wa').value; render(); });
   $('#lform').onsubmit = async e => {
     e.preventDefault(); if (busy) return;
-    window._wa = $('#wa').value; loginErr = ''; busy = true; render();
+    window._wa = $('#wa').value; if ($('#nmReg')) window._nm = $('#nmReg').value;
+    const pw = $('#pw').value;
+    if (pw.length < 6) { loginErr = 'Kata sandi minimal 6 karakter.'; render(); return; }
+    loginErr = ''; busy = true; render();
     try {
-      if (!otpSent) {
-        const r = await fetch(SB + '/functions/v1/jp-otp', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ wa: window._wa }) }).then(r => r.json());
-        if (!r.ok) throw new Error(r.error || 'Gagal mengirim kode.');
-        otpSent = true;
-      } else {
-        const code = ($('#otp') || {}).value || '';
-        const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
-        const r = await rpc('pr_login', { p_wa: window._wa, p_otp: code.trim(), p_key: key, p_dev: /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Browser', p_platform: 'web' });
-        if (!r.ok) throw new Error(r.error || 'Gagal masuk.');
-        S.key = key; S.account = r.account; S.cursor = 0; save(); otpSent = false; tab = 'today';
-        busy = false; render(); sync(); loadMe(); return;
-      }
+      const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+      const dev = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Browser';
+      const r = regMode
+        ? await rpc('pr_register', { p_wa: window._wa, p_name: window._nm || '', p_pass: pw, p_key: key, p_dev: dev, p_platform: 'web' })
+        : await rpc('pr_login_pass', { p_wa: window._wa, p_pass: pw, p_key: key, p_dev: dev, p_platform: 'web' });
+      if (!r.ok) throw new Error(r.error || 'Gagal masuk.');
+      S.key = key; S.account = r.account; S.cursor = 0; save(); tab = 'today';
+      busy = false; render(); sync(); loadMe(); return;
     } catch (err) { loginErr = err.message === 'Failed to fetch' ? 'Tidak ada internet. Coba lagi.' : err.message; }
     busy = false; render();
-    const o = $('#otp'); if (o) o.focus();
   };
-  const c = $('#chg'); if (c) c.onclick = () => { otpSent = false; loginErr = ''; render(); };
 }
 async function loadMe() {
   if (S.demo || !S.key) return;
@@ -533,6 +536,13 @@ $('#app').addEventListener('click', async e => {
     const p = list('school').find(x => x.id === curProf); if (!p) return;
     if (S.demo) { shareMsg = 'Contoh: kode kelas dibuat ✓'; change(p.id, 'school', Object.assign({}, p, { shareCode: 'K7XQ2M' }), false); return; }
     try { const r = await rpc('pr_class_save', { p_key: S.key, p_code: p.shareCode || '', p_name: p.name, p_school: ($('#schName') || {}).value || '', p_lessons: p.lessons || [] }); if (!r.ok) throw new Error(r.error); shareMsg = 'Jadwal dibagikan dengan kode ' + r.code + ' ✓'; if (r.code !== p.shareCode) change(p.id, 'school', Object.assign({}, p, { shareCode: r.code }), false); else render(); } catch (err) { shareMsg = err.message; render(); }
+  }
+  else if (d.act === 'setPass') {
+    const nw = $('#pwNew').value, od = ($('#pwOld') || {}).value || '';
+    if (nw.length < 6) { $('#pwMsg').textContent = 'Kata sandi minimal 6 karakter.'; return; }
+    if (S.demo) { $('#pwMsg').textContent = 'Pratinjau: tidak disimpan.'; return; }
+    try { const r = await rpc('pr_set_pass', { p_key: S.key, p_old: od, p_new: nw }); if (!r.ok) throw new Error(r.error); S.account = r.account; save(); render(); }
+    catch (err) { $('#pwMsg').textContent = err.message; }
   }
   else if (d.act === 'syncNow') sync();
   else if (d.act === 'saveName') { const n = $('#nm').value.trim(); S.account = Object.assign({}, S.account, { name: n }); save(); if (!S.demo) rpc('pr_set_name', { p_key: S.key, p_name: n }).then(r => { S.account = r.account; save(); }).catch(() => {}); t.textContent = 'Tersimpan ✓'; }

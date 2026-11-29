@@ -123,7 +123,10 @@ final class SyncService: ObservableObject {
         let t = Timer(timeInterval: 60, repeats: true) { [weak self] _ in self?.syncNow() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.syncNow() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            self?.syncNow()
+            self?.refreshClasses(force: true)
+        }
     }
 
     // MARK: Kunci sesi (disimpan di file khusus, izin 600)
@@ -304,6 +307,7 @@ final class SyncService: ObservableObject {
                 }
                 self.file.lastSync = Date()
                 self.lastSync = self.file.lastSync
+                self.refreshClasses()
                 self.phase = .idle
                 self.saveFile()
                 if (o["more"] as? Bool) == true || batch.count >= 400 { self.again = true }
@@ -319,7 +323,7 @@ final class SyncService: ObservableObject {
         }
     }
 
-    private func handleExpired() {
+    fileprivate func handleExpired() {
         setSessionKey(nil)
         account = nil
         file.account = nil
@@ -327,6 +331,136 @@ final class SyncService: ObservableObject {
         file.cursor = 0
         saveFile()
         phase = .error("Sesi berakhir. Silakan masuk lagi.")
+    }
+
+    // MARK: Kelas sekolah (kode kelas)
+
+    private var classFetchedAt: [String: Date] = [:]
+
+    /// Gabung jadwal kelas dari kode (tidak perlu login)
+    func joinClass(code: String, done: @escaping (String?) -> Void) {
+        let c = code.trimmingCharacters(in: .whitespaces).uppercased()
+        rpc("pr_class_get", ["p_code": c]) { [weak self] res in
+            guard let self = self else { return }
+            switch res {
+            case .success(let o):
+                guard (o["ok"] as? Bool) == true else { done((o["error"] as? String) ?? "Kode tidak ditemukan."); return }
+                var prof = SchoolProfile(name: (o["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Kelas \(c)")
+                prof.classCode = c
+                prof.className = [(o["name"] as? String) ?? "", (o["school"] as? String) ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                prof.lessons = Self.decodeLessons(o["lessons"])
+                self.store.config.schools.append(prof)
+                self.classFetchedAt[c] = Date()
+                done(nil)
+            case .failure(let e):
+                done(Self.describe(e))
+            }
+        }
+    }
+
+    /// Perbarui jadwal profil yang mengikuti kode kelas (maks. tiap 10 menit)
+    func refreshClasses(force: Bool = false) {
+        for prof in store.config.schools where prof.isFollowing {
+            let c = prof.classCode
+            if !force, let t = classFetchedAt[c], Date().timeIntervalSince(t) < 600 { continue }
+            classFetchedAt[c] = Date()
+            rpc("pr_class_get", ["p_code": c]) { [weak self] res in
+                guard let self = self, case .success(let o) = res, (o["ok"] as? Bool) == true else { return }
+                let lessons = Self.decodeLessons(o["lessons"])
+                guard let i = self.store.config.schools.firstIndex(where: { $0.id == prof.id }) else { return }
+                if self.store.config.schools[i].lessons != lessons { self.store.config.schools[i].lessons = lessons }
+            }
+        }
+    }
+
+    /// Bagikan jadwal profil sebagai kode kelas (perlu login)
+    func shareClass(profileID: UUID, school: String, done: @escaping (String?, String?) -> Void) {
+        guard let key = sessionKey else { done(nil, "Masuk akun dulu untuk membagikan jadwal."); return }
+        guard let prof = store.config.schools.first(where: { $0.id == profileID }) else { return }
+        let lessons = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(prof.lessons))) ?? [Any]()
+        rpc("pr_class_save", ["p_key": key, "p_code": prof.shareCode, "p_name": prof.name, "p_school": school, "p_lessons": lessons]) { [weak self] res in
+            guard let self = self else { return }
+            switch res {
+            case .success(let o):
+                guard (o["ok"] as? Bool) == true, let code = o["code"] as? String else {
+                    done(nil, (o["error"] as? String) ?? "Gagal membagikan."); return
+                }
+                if let i = self.store.config.schools.firstIndex(where: { $0.id == profileID }), self.store.config.schools[i].shareCode != code {
+                    self.store.config.schools[i].shareCode = code
+                }
+                done(code, nil)
+            case .failure(.sessionExpired):
+                self.handleExpired(); done(nil, "Sesi berakhir. Silakan masuk lagi.")
+            case .failure(let e):
+                done(nil, Self.describe(e))
+            }
+        }
+    }
+
+    static func decodeLessons(_ any: Any?) -> [Lesson] {
+        guard let arr = any, let d = try? JSONSerialization.data(withJSONObject: arr),
+              let l = try? JSONDecoder().decode([Lesson].self, from: d) else { return [] }
+        return l
+    }
+
+    // MARK: Upgrade / pembayaran
+
+    struct Plan: Hashable {
+        let plan: String
+        let label: String
+        let price: Int
+    }
+    struct PayInfo {
+        var plans: [Plan] = []
+        var payInfo = ""
+        var ownerWA = ""
+    }
+    struct Payment: Identifiable {
+        let id: String
+        let code: String
+        let planLabel: String
+        let amount: Int
+        let status: String
+        let createdAt: Date?
+    }
+
+    static func parsePayInfo(_ o: [String: Any]?) -> PayInfo {
+        var p = PayInfo()
+        guard let o = o else { return p }
+        p.plans = ((o["plans"] as? [[String: Any]]) ?? []).map {
+            Plan(plan: ($0["plan"] as? String) ?? "", label: ($0["label"] as? String) ?? "",
+                 price: ($0["price"] as? NSNumber)?.intValue ?? 0)
+        }
+        p.payInfo = (o["pay_info"] as? String) ?? ""
+        p.ownerWA = (o["owner_wa"] as? String) ?? ""
+        return p
+    }
+
+    static func parsePayment(_ x: [String: Any]) -> Payment {
+        Payment(id: (x["id"] as? String) ?? UUID().uuidString, code: (x["code"] as? String) ?? "",
+                planLabel: (x["plan_label"] as? String) ?? "", amount: (x["amount"] as? NSNumber)?.intValue ?? 0,
+                status: (x["status"] as? String) ?? "", createdAt: (x["created_at"] as? String).flatMap(parseDate))
+    }
+
+    func payInfo(done: @escaping (PayInfo) -> Void) {
+        rpc("pr_pay_info", [:]) { res in
+            if case .success(let o) = res { done(Self.parsePayInfo(o)) } else { done(PayInfo()) }
+        }
+    }
+
+    func requestUpgrade(plan: String, done: @escaping (Payment?, PayInfo, String?) -> Void) {
+        guard let key = sessionKey else { done(nil, PayInfo(), "Masuk akun dulu."); return }
+        rpc("pr_pay_request", ["p_key": key, "p_plan": plan]) { res in
+            switch res {
+            case .success(let o):
+                guard (o["ok"] as? Bool) == true, let p = o["payment"] as? [String: Any] else {
+                    done(nil, PayInfo(), (o["error"] as? String) ?? "Gagal membuat tagihan."); return
+                }
+                done(Self.parsePayment(p), Self.parsePayInfo(o["info"] as? [String: Any]), nil)
+            case .failure(let e):
+                done(nil, PayInfo(), Self.describe(e))
+            }
+        }
     }
 
     // MARK: HTTP

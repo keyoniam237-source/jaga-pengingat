@@ -455,6 +455,10 @@ struct AccountPage: View {
     @State private var error: String?
     @State private var name = ""
     @State private var confirmLogout = false
+    @State private var info = SyncService.PayInfo()
+    @State private var bill: SyncService.Payment?
+    @State private var payError: String?
+    @State private var copied = false
 
     private static let dt: DateFormatter = {
         let f = DateFormatter()
@@ -521,11 +525,10 @@ struct AccountPage: View {
                         Text("sampai \(Self.dt.string(from: u))").font(.caption).foregroundColor(.secondary)
                     }
                     Spacer()
-                    if acc.plan != "lifetime" && acc.plan != "pro" {
-                        Button("Upgrade ke Pro") { JagaInfo.openUpgrade() }
-                    }
+
                 }
             }
+            if acc.plan != "lifetime" { upgradeCard }
             Card("Sinkron", icon: "icloud.fill") {
                 HStack {
                     Image(systemName: sync.isOnline ? "wifi" : "wifi.slash")
@@ -570,6 +573,71 @@ struct AccountPage: View {
                   primaryButton: .destructive(Text("Keluar")) { sync.logout() },
                   secondaryButton: .cancel(Text("Batal")))
         }
+    }
+
+    private static func rupiah(_ n: Int) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.groupingSeparator = "."
+        return "Rp " + (f.string(from: NSNumber(value: n)) ?? "\(n)")
+    }
+
+    private var upgradeCard: some View {
+        Card("⭐ Upgrade ke Pro", icon: "star.fill") {
+            Text("Buka semua fitur: pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.")
+                .foregroundColor(.secondary)
+            HStack(spacing: 12) {
+                ForEach(info.plans, id: \.plan) { pl in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(pl.label).font(.headline)
+                        Text(Self.rupiah(pl.price)).font(.system(size: 24, weight: .heavy, design: .rounded))
+                            .foregroundColor(.jagaGold).neonGlow(.jagaGold, radius: 8)
+                        Button("Pilih") {
+                            payError = nil
+                            sync.requestUpgrade(plan: pl.plan) { p, i, err in
+                                if let e = err { payError = e } else { bill = p; info = i }
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).stroke(Color.neonPurple.opacity(0.6)))
+                }
+            }
+            if let b = bill {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Kode tagihan").foregroundColor(.secondary)
+                        Text(b.code).font(.system(size: 22, weight: .heavy, design: .monospaced))
+                            .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 8)
+                        Text("· \(b.planLabel) · \(Self.rupiah(b.amount))").font(.headline)
+                    }
+                    Text(info.payInfo.isEmpty ? "Info pembayaran belum diatur JAGA. Hubungi JAGA lewat WhatsApp." : info.payInfo)
+                        .textSelection(.enabled)
+                    HStack {
+                        if !info.ownerWA.isEmpty {
+                            Button("📲 Kirim bukti lewat WhatsApp") {
+                                let msg = "Halo JAGA, saya sudah bayar Jaga Pengingat \(b.planLabel). Kode: \(b.code), WA akun: \(sync.account?.waDisplay ?? "")"
+                                let wa = info.ownerWA.filter(\.isNumber)
+                                let num = wa.hasPrefix("0") ? "62" + wa.dropFirst() : wa
+                                openURL("https://wa.me/\(num)?text=" + (msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""))
+                            }
+                        }
+                        Button(copied ? "Tersalin ✓" : "Salin kode") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(b.code, forType: .string)
+                            copied = true
+                        }
+                    }
+                    Text("Setelah JAGA mengonfirmasi, akunmu otomatis jadi Pro (tunggu sinkron atau klik “Sinkron sekarang”).")
+                        .font(.caption).foregroundColor(.secondary)
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.neonPurple.opacity(0.12)))
+            }
+            if let e = payError { Text(e).foregroundColor(.red) }
+        }
+        .onAppear { sync.payInfo { info = $0 } }
     }
 
     private var statusText: String {

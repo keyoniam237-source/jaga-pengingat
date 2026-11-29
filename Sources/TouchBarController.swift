@@ -1,7 +1,7 @@
 import AppKit
 
 struct Banner {
-    enum Kind { case alarm, prayer, notification, info }
+    enum Kind { case alarm, prayer, notification, info, school }
     var kind: Kind
     var emoji: String = ""
     var icon: NSImage? = nil
@@ -35,7 +35,7 @@ private enum DFR {
 // MARK: - Controller
 
 final class TouchBarController: NSObject, NSTouchBarDelegate {
-    enum Mode { case none, banner, hub, agenda, todo, tasbih, focus }
+    enum Mode { case none, banner, hub, agenda, school, todo, tasbih, focus }
 
     static let trayID = NSTouchBarItem.Identifier("id.jaga.touchbar.tray")
     static let contentID = NSTouchBarItem.Identifier("id.jaga.touchbar.content")
@@ -207,7 +207,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         }
         openBar(m)
         switch m {
-        case .hub, .agenda, .todo: scheduleAutoClose(25)
+        case .hub, .agenda, .school, .todo: scheduleAutoClose(25)
         case .tasbih: scheduleAutoClose(180)
         case .focus: if focus?.running != true { scheduleAutoClose(40) }
         default: break
@@ -222,6 +222,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     @objc private func closeTapped() { closeBar() }
     @objc private func hubAgenda() { showMode(.agenda) }
     @objc private func hubTodo() { showMode(.todo) }
+    @objc private func hubSchool() { showMode(.school) }
     @objc private func hubTasbih() { showMode(.tasbih) }
     @objc private func hubFocus() { showMode(.focus) }
 
@@ -289,7 +290,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             guard let b = currentBanner else { return nil }
             item.view = BannerView(banner: b, width: bannerWidth, target: self)
         case .hub: item.view = makeHub()
-        case .agenda: item.view = makeAgenda()
+        case .agenda: item.view = makeAgenda(school: false)
+        case .school: item.view = makeAgenda(school: true)
         case .todo: item.view = makeTodo()
         case .tasbih: item.view = makeTasbih()
         case .focus: item.view = makeFocus()
@@ -304,6 +306,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         let l = NSTextField(labelWithString: s)
         l.font = bold ? .boldSystemFont(ofSize: 13) : .systemFont(ofSize: 13)
         l.textColor = color
+        if color != .white && color != .secondaryLabelColor { l.shadow = Neon.glow(color, 5) }
         l.lineBreakMode = .byTruncatingTail
         return l
     }
@@ -342,18 +345,20 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         var views: [NSView] = [
             button("📋 Agenda", #selector(hubAgenda)),
             button(open > 0 ? "✅ To-do (\(open))" : "✅ To-do", #selector(hubTodo)),
+            button("🎒 Sekolah", #selector(hubSchool)),
             button("📿 Tasbih", #selector(hubTasbih)),
             button(focus?.running == true ? "⏱ \(focus!.timeText)" : "⏱ Fokus", #selector(hubFocus)),
         ]
         if let np = nextPrayerProvider?() {
             views.append(label("🕌 \(np.name) \(timeFmt.string(from: np.date)) · \(Scheduler.countdown(to: np.date)) lagi",
-                               color: NSColor(srgbRed: 0.72, green: 0.96, blue: 0.6, alpha: 1)))
+                               color: Neon.gold))
         }
         return row(views)
     }
 
-    private func makeAgenda() -> NSView {
-        let items = agendaProvider?() ?? []
+    private func makeAgenda(school: Bool) -> NSView {
+        let all = agendaProvider?() ?? []
+        let items = school ? all.filter { $0.kind == .school } : all
         agendaCache = items
         let now = Date()
 
@@ -362,8 +367,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         stack.spacing = 6
         stack.alignment = .centerY
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
-        stack.addArrangedSubview(label("📋 Hari ini", bold: true))
-        if items.isEmpty { stack.addArrangedSubview(label("Belum ada jadwal", color: .secondaryLabelColor)) }
+        stack.addArrangedSubview(label(school ? "🎒 Sekolah" : "📋 Hari ini", bold: true, color: Neon.cyan))
+        if items.isEmpty {
+            stack.addArrangedSubview(label(school ? "Tidak ada pelajaran hari ini" : "Belum ada jadwal", color: .secondaryLabelColor))
+        }
 
         let nextIndex = items.firstIndex { $0.date > now }
         var nextButton: NSButton?
@@ -373,7 +380,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             if it.date <= now {
                 b.bezelColor = NSColor(white: 0.18, alpha: 1)
             } else if i == nextIndex {
-                b.bezelColor = NSColor.systemGreen.withAlphaComponent(0.75)
+                b.bezelColor = Neon.purple
                 nextButton = b
             }
             stack.addArrangedSubview(b)
@@ -422,8 +429,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
     private func makeTasbih() -> NSView {
         guard let t = tasbih else { return row([label("Tasbih tidak tersedia")]) }
-        let big = button("\(t.label)   \(t.countText)", #selector(tasbihTap),
-                         color: NSColor(srgbRed: 0.20, green: 0.45, blue: 0.28, alpha: 1))
+        let big = button("\(t.label)   \(t.countText)", #selector(tasbihTap), color: Neon.purple)
         big.font = .boldSystemFont(ofSize: 15)
         big.widthAnchor.constraint(equalToConstant: 380).isActive = true
         tasbihButton = big
@@ -445,8 +451,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         }
         return row([
             label("⏱ Timer fokus", bold: true),
-            button("▶︎ Fokus \(focusMinutes()) menit", #selector(focusStart),
-                   color: NSColor(srgbRed: 0.85, green: 0.45, blue: 0.12, alpha: 1)),
+            button("▶︎ Fokus \(focusMinutes()) menit", #selector(focusStart), color: Neon.pink.withAlphaComponent(0.8)),
             button("☕ Istirahat \(breakMinutes()) menit", #selector(breakStart)),
             label("Sesi hari ini: \(f.sessionsToday)", color: NSColor.white.withAlphaComponent(0.8)),
         ])
@@ -478,12 +483,14 @@ final class BannerView: NSView {
         } else {
             let l = NSTextField(labelWithString: banner.emoji.isEmpty ? "🔔" : banner.emoji)
             l.font = .systemFont(ofSize: 17)
+            l.shadow = Neon.glow(palette.title, 8)
             iconView = l
         }
 
         let title = NSTextField(labelWithString: banner.title)
         title.font = .boldSystemFont(ofSize: 15)
         title.textColor = palette.title
+        title.shadow = Neon.glow(palette.title, 7)
         title.lineBreakMode = .byTruncatingTail
         title.setContentCompressionResistancePriority(NSLayoutConstraint.Priority(700), for: .horizontal)
 
@@ -505,7 +512,7 @@ final class BannerView: NSView {
         }
         let ok = NSButton(title: banner.kind == .notification ? "Tutup" : "Oke ✓",
                           target: target, action: #selector(TouchBarController.dismissTapped))
-        ok.bezelColor = NSColor.black.withAlphaComponent(0.35)
+        ok.bezelColor = palette.title.withAlphaComponent(0.35)
         buttons.append(ok)
         let btnStack = NSStackView(views: buttons)
         btnStack.spacing = 6
@@ -537,16 +544,36 @@ final class BannerView: NSView {
         NSColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: 1)
     }
 
+    /// Latar gelap + judul warna neon yang berpendar
     static func palette(for kind: Banner.Kind) -> (bg: [NSColor], title: NSColor) {
         switch kind {
         case .prayer:
-            return ([rgb(122, 110, 38), rgb(88, 120, 52), rgb(52, 112, 64)], rgb(184, 246, 150))
+            return ([rgb(10, 14, 40), rgb(26, 18, 66), rgb(12, 40, 52)], Neon.gold)
         case .alarm:
-            return ([rgb(210, 110, 30), rgb(190, 60, 60)], .white)
+            return ([rgb(40, 8, 44), rgb(64, 10, 46), rgb(30, 10, 60)], Neon.pink)
         case .notification:
-            return ([rgb(36, 52, 84), rgb(26, 96, 112)], .white)
+            return ([rgb(6, 20, 40), rgb(10, 30, 62)], Neon.cyan)
         case .info:
-            return ([rgb(20, 36, 72), rgb(60, 54, 24)], rgb(240, 200, 90))
+            return ([rgb(18, 10, 48), rgb(32, 14, 70)], Neon.purpleLight)
+        case .school:
+            return ([rgb(6, 30, 30), rgb(10, 20, 56)], Neon.green)
         }
+    }
+}
+
+enum Neon {
+    static let pink = NSColor(srgbRed: 1.0, green: 0.27, blue: 0.70, alpha: 1)
+    static let cyan = NSColor(srgbRed: 0.0, green: 0.90, blue: 1.0, alpha: 1)
+    static let purple = NSColor(srgbRed: 0.58, green: 0.27, blue: 1.0, alpha: 1)
+    static let purpleLight = NSColor(srgbRed: 0.78, green: 0.62, blue: 1.0, alpha: 1)
+    static let gold = NSColor(srgbRed: 1.0, green: 0.82, blue: 0.30, alpha: 1)
+    static let green = NSColor(srgbRed: 0.36, green: 1.0, blue: 0.62, alpha: 1)
+
+    static func glow(_ c: NSColor, _ radius: CGFloat = 6) -> NSShadow {
+        let s = NSShadow()
+        s.shadowColor = c.withAlphaComponent(0.9)
+        s.shadowBlurRadius = radius
+        s.shadowOffset = .zero
+        return s
     }
 }

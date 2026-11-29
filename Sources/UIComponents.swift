@@ -20,11 +20,25 @@ enum JagaInfo {
 extension Color {
     static let jagaNavy = Color(red: 20 / 255, green: 36 / 255, blue: 72 / 255)
     static let jagaNavy2 = Color(red: 34 / 255, green: 62 / 255, blue: 118 / 255)
-    static let jagaGold = Color(red: 227 / 255, green: 179 / 255, blue: 65 / 255)
+    static let jagaGold = Color(red: 1.0, green: 0.82, blue: 0.30)
+    // neon
+    static let neonPink = Color(red: 1.0, green: 0.27, blue: 0.70)
+    static let neonCyan = Color(red: 0.0, green: 0.90, blue: 1.0)
+    static let neonPurple = Color(red: 0.58, green: 0.27, blue: 1.0)
+    static let neonGreen = Color(red: 0.36, green: 1.0, blue: 0.62)
+    static let neonBg = Color(red: 0.035, green: 0.04, blue: 0.10)
+    static let neonCard = Color(red: 0.07, green: 0.075, blue: 0.16)
+}
+
+extension View {
+    /// Efek cahaya neon
+    func neonGlow(_ c: Color, radius: CGFloat = 8) -> some View {
+        self.shadow(color: c.opacity(0.85), radius: radius / 2).shadow(color: c.opacity(0.45), radius: radius)
+    }
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case home, schedule, todo, prayer, tasbih, focus, notif, account, settings
+    case home, schedule, todo, school, prayer, tasbih, focus, notif, account, settings
     var id: String { rawValue }
 
     var title: String {
@@ -32,6 +46,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .home: return "Beranda"
         case .schedule: return "Jadwal & Alarm"
         case .todo: return "To-do"
+        case .school: return "Sekolah"
         case .prayer: return "Sholat & Puasa"
         case .tasbih: return "Tasbih"
         case .focus: return "Timer Fokus"
@@ -44,6 +59,7 @@ enum Page: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .home: return "house.fill"
+        case .school: return "backpack.fill"
         case .schedule: return "alarm.fill"
         case .todo: return "checklist"
         case .prayer: return "moon.stars.fill"
@@ -94,7 +110,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             if let t = title {
                 HStack(spacing: 8) {
-                    if let i = icon { Image(systemName: i).foregroundColor(.jagaGold) }
+                    if let i = icon { Image(systemName: i).foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6) }
                     Text(t).font(.headline)
                 }
             }
@@ -102,8 +118,9 @@ struct Card<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.primary.opacity(0.08)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .stroke(LinearGradient(colors: [.neonPurple.opacity(0.55), .neonCyan.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
     }
 }
 
@@ -122,7 +139,8 @@ struct PageScroll<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 26, weight: .bold))
+                    Text(title).font(.system(size: 28, weight: .heavy, design: .rounded))
+                        .foregroundStyle(LinearGradient(colors: [.neonPink, .neonPurple, .neonCyan], startPoint: .leading, endPoint: .trailing))
                     if !subtitle.isEmpty {
                         Text(subtitle).foregroundColor(.secondary)
                     }
@@ -134,6 +152,7 @@ struct PageScroll<Content: View>: View {
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .background(Color.neonBg)
     }
 }
 
@@ -150,23 +169,26 @@ struct Badge: View {
 }
 
 struct StatTile: View {
-    let icon: String
+    let icon: String      // emoji
     let title: String
     let value: String
     var sub: String = ""
+    var color: Color = .neonCyan
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: icon).foregroundColor(.jagaGold)
+            HStack(spacing: 8) {
+                Text(icon).font(.system(size: 20)).neonGlow(color, radius: 10)
                 Text(title).font(.subheadline).foregroundColor(.secondary)
             }
-            Text(value).font(.system(size: 22, weight: .bold, design: .rounded)).lineLimit(1)
+            Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(color)
+                .neonGlow(color, radius: 6).lineLimit(1)
             if !sub.isEmpty { Text(sub).font(.caption).foregroundColor(.secondary).lineLimit(1) }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.primary.opacity(0.08)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color.opacity(0.45), lineWidth: 1))
+        .shadow(color: color.opacity(0.18), radius: 12)
     }
 }
 
@@ -190,7 +212,7 @@ struct ProGate<Content: View>: View {
         } else {
             Card {
                 HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: "lock.fill").font(.title2).foregroundColor(.jagaGold)
+                    Text("🔒").font(.title).neonGlow(.jagaGold, radius: 10)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(feature) termasuk fitur Pro").font(.headline)
                         Text(sync.isLoggedIn
@@ -200,7 +222,7 @@ struct ProGate<Content: View>: View {
                     }
                     Spacer()
                     if sync.isLoggedIn {
-                        Button("Upgrade ke Pro") { JagaInfo.openUpgrade() }
+                        Button("Upgrade ke Pro") { router.page = .account }
                     } else {
                         Button("Coba gratis 14 hari") { router.page = .account }
                     }

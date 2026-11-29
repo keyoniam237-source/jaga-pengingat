@@ -1,7 +1,7 @@
 import Foundation
 
 struct AgendaItem: Identifiable {
-    enum Kind { case reminder, prayer, puasa }
+    enum Kind { case reminder, prayer, puasa, school }
     let id: String
     let date: Date
     let kind: Kind
@@ -63,6 +63,8 @@ final class Scheduler {
             }
         }
 
+        items += schoolItems(for: day, cfg: cfg, key: key)
+
         let p = cfg.prayer
         guard p.enabled else { return items.sorted { $0.date < $1.date } }
 
@@ -118,6 +120,62 @@ final class Scheduler {
             }
         }
         return items.sorted { $0.date < $1.date }
+    }
+
+    // MARK: Sekolah
+
+    private func schoolItems(for day: Date, cfg: AppConfig, key: String) -> [AgendaItem] {
+        let cal = Calendar.current
+        let weekday = cal.component(.weekday, from: day)
+        let start = cal.startOfDay(for: day)
+        var out: [AgendaItem] = []
+        guard let tomorrow = cal.date(byAdding: .day, value: 1, to: day) else { return out }
+        let tWeekday = cal.component(.weekday, from: tomorrow)
+        let tKey = Store.dayFormatter.string(from: tomorrow)
+
+        for prof in cfg.schools where prof.enabled {
+            let guru = prof.role == "guru"
+            for l in prof.lessons where l.day == weekday {
+                guard let m = l.startMinutes, !l.subject.isEmpty else { continue }
+                let begin = start.addingTimeInterval(Double(m) * 60)
+                var parts: [String] = [prof.name]
+                if !l.room.isEmpty { parts.append("Ruang \(l.room)") }
+                if !l.teacher.isEmpty { parts.append(l.teacher) }
+                if !l.books.isEmpty { parts.append("Bawa: \(l.books)") }
+                let title = guru ? "Mengajar \(l.subject) · \(l.start)" : "\(l.subject) mulai \(l.start)"
+                out.append(AgendaItem(id: "s-\(prof.id)-\(l.id)-\(key)",
+                                      date: begin.addingTimeInterval(-Double(max(0, prof.remindMinutes)) * 60),
+                                      kind: .school, emoji: guru ? "🧑‍🏫" : "📚", title: title,
+                                      detail: parts.joined(separator: " · "), note: "", sound: "Ping"))
+            }
+            // malam sebelumnya: bawaan + PR/ujian besok
+            guard prof.bringReminder else { continue }
+            let tomorrowLessons = prof.lessons.filter { $0.day == tWeekday && !$0.subject.isEmpty }
+                .sorted { ($0.startMinutes ?? 0) < ($1.startMinutes ?? 0) }
+            let hw = cfg.homework.filter { $0.profileId == prof.id.uuidString && !$0.done && $0.due == tKey }
+            guard !tomorrowLessons.isEmpty || !hw.isEmpty else { continue }
+            var subjects: [String] = []
+            for l in tomorrowLessons where !subjects.contains(l.subject) { subjects.append(l.subject) }
+            var books: [String] = []
+            for l in tomorrowLessons {
+                for b in l.books.split(separator: ",") {
+                    let t = b.trimmingCharacters(in: .whitespaces)
+                    if !t.isEmpty && !books.contains(t) { books.append(t) }
+                }
+            }
+            var detail: [String] = []
+            if !subjects.isEmpty { detail.append("Pelajaran: " + subjects.joined(separator: ", ")) }
+            if !books.isEmpty { detail.append("Bawa: " + books.joined(separator: ", ")) }
+            let pr = hw.filter { $0.kind != "ujian" }.map { "\($0.subject) \($0.title)".trimmingCharacters(in: .whitespaces) }
+            let uj = hw.filter { $0.kind == "ujian" }.map { "\($0.subject) \($0.title)".trimmingCharacters(in: .whitespaces) }
+            if !pr.isEmpty { detail.append("PR: " + pr.joined(separator: ", ")) }
+            if !uj.isEmpty { detail.append("Ujian: " + uj.joined(separator: ", ")) }
+            let eve = start.addingTimeInterval(Double(min(23, max(0, prof.bringHour))) * 3600)
+            out.append(AgendaItem(id: "sb-\(prof.id)-\(key)", date: eve, kind: .school, emoji: uj.isEmpty ? "🎒" : "📝",
+                                  title: "\(prof.name): siapkan untuk besok", detail: detail.joined(separator: " · "),
+                                  note: "", sound: "Glass"))
+        }
+        return out
     }
 
     static func prayerItem(name: PrayerName, time t: Date, settings p: PrayerSettings,

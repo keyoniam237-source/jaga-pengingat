@@ -8,9 +8,18 @@ extension KeyedDecodingContainer {
     }
 }
 
+/// Data yang ikut disinkron per item
+protocol Syncable: Codable, Equatable {
+    var id: UUID { get set }
+    var updatedAt: Int64 { get set }
+}
+extension Syncable {
+    func sameContent(_ o: Self) -> Bool { var a = self; a.updatedAt = o.updatedAt; return a == o }
+}
+
 // MARK: - Pengingat / jadwal
 
-struct Reminder: Codable, Identifiable, Equatable {
+struct Reminder: Syncable, Identifiable {
     var id = UUID()
     var enabled = true
     var hour = 8
@@ -44,12 +53,11 @@ struct Reminder: Codable, Identifiable, Equatable {
     }
 
     var timeText: String { String(format: "%02d:%02d", hour, minute) }
-    func sameContent(_ o: Reminder) -> Bool { var a = self; a.updatedAt = o.updatedAt; return a == o }
 }
 
 // MARK: - To-do
 
-struct TodoItem: Codable, Identifiable, Equatable {
+struct TodoItem: Syncable, Identifiable {
     var id = UUID()
     var title = ""
     var done = false
@@ -74,7 +82,99 @@ struct TodoItem: Codable, Identifiable, Equatable {
     mutating func toggle(today: String) {
         if daily { doneDay = (doneDay == today) ? "" : today } else { done.toggle() }
     }
-    func sameContent(_ o: TodoItem) -> Bool { var a = self; a.updatedAt = o.updatedAt; return a == o }
+}
+
+// MARK: - Sekolah
+
+struct Lesson: Codable, Identifiable, Equatable {
+    var id = UUID().uuidString
+    /// Calendar weekday: 1 = Minggu ... 7 = Sabtu
+    var day = 2
+    var start = "07:00"
+    var end = "07:40"
+    var subject = ""
+    var teacher = ""
+    var room = ""
+    var books = ""
+
+    init(day: Int, start: String = "07:00", end: String = "07:40", subject: String = "") {
+        self.day = day; self.start = start; self.end = end; self.subject = subject
+    }
+    enum CodingKeys: String, CodingKey { case id, day, start, end, subject, teacher, room, books }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        day = c.v(.day, 2); start = c.v(.start, "07:00"); end = c.v(.end, "07:40")
+        subject = c.v(.subject, ""); teacher = c.v(.teacher, ""); room = c.v(.room, ""); books = c.v(.books, "")
+        let raw: String = c.v(.id, "")
+        id = raw.isEmpty ? "\(day)-\(start)-\(subject)" : raw
+    }
+
+    static func minutes(_ s: String) -> Int? {
+        let p = s.split(separator: ":")
+        guard p.count == 2, let h = Int(p[0]), let m = Int(p[1]), (0...23).contains(h), (0...59).contains(m) else { return nil }
+        return h * 60 + m
+    }
+    var startMinutes: Int? { Lesson.minutes(start) }
+}
+
+struct SchoolProfile: Syncable, Identifiable {
+    var id = UUID()
+    var name = "Profil baru"
+    var emoji = "🎒"
+    /// murid | guru
+    var role = "murid"
+    var enabled = true
+    var remindMinutes = 5
+    var bringReminder = true
+    var bringHour = 19
+    var lessons: [Lesson] = []
+    /// mengikuti jadwal kelas dari kode (jadwal diatur sekolah)
+    var classCode = ""
+    var className = ""
+    /// kode milik sendiri bila jadwal ini dibagikan
+    var shareCode = ""
+    var updatedAt: Int64 = 0
+
+    init(name: String, role: String = "murid") { self.name = name; self.role = role }
+    enum CodingKeys: String, CodingKey {
+        case id, name, emoji, role, enabled, remindMinutes, bringReminder, bringHour, lessons, classCode, className, shareCode, updatedAt
+    }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = c.v(.id, UUID()); name = c.v(.name, "Profil"); emoji = c.v(.emoji, "🎒"); role = c.v(.role, "murid")
+        enabled = c.v(.enabled, true); remindMinutes = c.v(.remindMinutes, 5); bringReminder = c.v(.bringReminder, true)
+        bringHour = c.v(.bringHour, 19); lessons = c.v(.lessons, []); classCode = c.v(.classCode, "")
+        className = c.v(.className, ""); shareCode = c.v(.shareCode, ""); updatedAt = c.v(.updatedAt, 0)
+    }
+    var isFollowing: Bool { !classCode.isEmpty }
+    var subjects: [String] {
+        var seen = Set<String>(); var out: [String] = []
+        for l in lessons where !l.subject.isEmpty && !seen.contains(l.subject) { seen.insert(l.subject); out.append(l.subject) }
+        return out
+    }
+}
+
+struct Homework: Syncable, Identifiable {
+    var id = UUID()
+    var profileId = ""
+    var subject = ""
+    var title = ""
+    /// pr | ujian
+    var kind = "pr"
+    /// yyyy-MM-dd
+    var due = ""
+    var done = false
+    var updatedAt: Int64 = 0
+
+    init(profileId: String, subject: String, title: String, kind: String, due: String) {
+        self.profileId = profileId; self.subject = subject; self.title = title; self.kind = kind; self.due = due
+    }
+    enum CodingKeys: String, CodingKey { case id, profileId, subject, title, kind, due, done, updatedAt }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = c.v(.id, UUID()); profileId = c.v(.profileId, ""); subject = c.v(.subject, ""); title = c.v(.title, "")
+        kind = c.v(.kind, "pr"); due = c.v(.due, ""); done = c.v(.done, false); updatedAt = c.v(.updatedAt, 0)
+    }
 }
 
 // MARK: - Sholat & puasa
@@ -198,6 +298,8 @@ struct GeneralSettings: Codable, Equatable {
 struct AppConfig: Codable {
     var reminders: [Reminder] = AppConfig.sampleReminders
     var todos: [TodoItem] = []
+    var schools: [SchoolProfile] = []
+    var homework: [Homework] = []
     var prayer = PrayerSettings()
     var prayerUpdatedAt: Int64 = 0
     var notifications = NotificationSettings()
@@ -205,13 +307,15 @@ struct AppConfig: Codable {
 
     init() {}
     enum CodingKeys: String, CodingKey {
-        case reminders, todos, prayer, prayerUpdatedAt, notifications, general
+        case reminders, todos, schools, homework, prayer, prayerUpdatedAt, notifications, general
         case bannerWidth, alarmSeconds   // dari versi 1
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         reminders = c.v(.reminders, [])
         todos = c.v(.todos, [])
+        schools = c.v(.schools, [])
+        homework = c.v(.homework, [])
         prayer = c.v(.prayer, PrayerSettings())
         prayerUpdatedAt = c.v(.prayerUpdatedAt, 0)
         notifications = c.v(.notifications, NotificationSettings())
@@ -226,6 +330,8 @@ struct AppConfig: Codable {
         var c = e.container(keyedBy: CodingKeys.self)
         try c.encode(reminders, forKey: .reminders)
         try c.encode(todos, forKey: .todos)
+        try c.encode(schools, forKey: .schools)
+        try c.encode(homework, forKey: .homework)
         try c.encode(prayer, forKey: .prayer)
         try c.encode(prayerUpdatedAt, forKey: .prayerUpdatedAt)
         try c.encode(notifications, forKey: .notifications)

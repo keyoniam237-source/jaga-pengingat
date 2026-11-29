@@ -94,62 +94,72 @@ final class Store: ObservableObject {
 
     // MARK: Deteksi perubahan lokal
 
+    private func track<T: Syncable>(_ old: [T], _ new: inout [T], kind: String, now: Int64, into changes: inout [PendingChange]) {
+        let oldMap = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for i in new.indices {
+            if let o = oldMap[new[i].id], o.sameContent(new[i]) { continue }
+            new[i].updatedAt = now
+            changes.append(PendingChange(id: new[i].id.uuidString.lowercased(), kind: kind,
+                                         json: Store.json(new[i]), deleted: false, updatedAt: now))
+        }
+        let ids = Set(new.map { $0.id })
+        for o in old where !ids.contains(o.id) {
+            changes.append(PendingChange(id: o.id.uuidString.lowercased(), kind: kind, json: "{}", deleted: true, updatedAt: now))
+        }
+    }
+
     private func trackChanges(old: AppConfig) {
         let now = Store.nowMs()
         var cfg = config
         var changes: [PendingChange] = []
-
-        let oldR = Dictionary(old.reminders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        for i in cfg.reminders.indices {
-            if let o = oldR[cfg.reminders[i].id], o.sameContent(cfg.reminders[i]) { continue }
-            cfg.reminders[i].updatedAt = now
-            changes.append(PendingChange(id: cfg.reminders[i].id.uuidString.lowercased(), kind: "reminder",
-                                         json: Store.json(cfg.reminders[i]), deleted: false, updatedAt: now))
-        }
-        let newR = Set(cfg.reminders.map { $0.id })
-        for o in old.reminders where !newR.contains(o.id) {
-            changes.append(PendingChange(id: o.id.uuidString.lowercased(), kind: "reminder", json: "{}", deleted: true, updatedAt: now))
-        }
-
-        let oldT = Dictionary(old.todos.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        for i in cfg.todos.indices {
-            if let o = oldT[cfg.todos[i].id], o.sameContent(cfg.todos[i]) { continue }
-            cfg.todos[i].updatedAt = now
-            changes.append(PendingChange(id: cfg.todos[i].id.uuidString.lowercased(), kind: "todo",
-                                         json: Store.json(cfg.todos[i]), deleted: false, updatedAt: now))
-        }
-        let newT = Set(cfg.todos.map { $0.id })
-        for o in old.todos where !newT.contains(o.id) {
-            changes.append(PendingChange(id: o.id.uuidString.lowercased(), kind: "todo", json: "{}", deleted: true, updatedAt: now))
-        }
-
+        track(old.reminders, &cfg.reminders, kind: "reminder", now: now, into: &changes)
+        track(old.todos, &cfg.todos, kind: "todo", now: now, into: &changes)
+        track(old.schools, &cfg.schools, kind: "school", now: now, into: &changes)
+        track(old.homework, &cfg.homework, kind: "homework", now: now, into: &changes)
         if old.prayer != cfg.prayer {
             cfg.prayerUpdatedAt = now
             changes.append(PendingChange(id: "prayer", kind: "setting", json: Store.json(cfg.prayer), deleted: false, updatedAt: now))
         }
-
         guard !changes.isEmpty else { return }
         config = cfg
         onLocalChanges?(changes)
     }
 
+    private func asChanges<T: Syncable>(_ arr: [T], kind: String) -> [PendingChange] {
+        arr.map { PendingChange(id: $0.id.uuidString.lowercased(), kind: kind, json: Store.json($0),
+                                deleted: false, updatedAt: max($0.updatedAt, 1)) }
+    }
+
     /// Semua data lokal sebagai perubahan (dipakai saat pertama kali masuk akun).
     func allAsChanges() -> [PendingChange] {
-        var out: [PendingChange] = []
-        for r in config.reminders {
-            out.append(PendingChange(id: r.id.uuidString.lowercased(), kind: "reminder", json: Store.json(r),
-                                     deleted: false, updatedAt: max(r.updatedAt, 1)))
-        }
-        for t in config.todos {
-            out.append(PendingChange(id: t.id.uuidString.lowercased(), kind: "todo", json: Store.json(t),
-                                     deleted: false, updatedAt: max(t.updatedAt, 1)))
-        }
+        var out = asChanges(config.reminders, kind: "reminder")
+        out += asChanges(config.todos, kind: "todo")
+        out += asChanges(config.schools, kind: "school")
+        out += asChanges(config.homework, kind: "homework")
         out.append(PendingChange(id: "prayer", kind: "setting", json: Store.json(config.prayer),
                                  deleted: false, updatedAt: max(config.prayerUpdatedAt, 1)))
         return out
     }
 
     // MARK: Terapkan data dari server (aturan: yang terakhir diubah menang)
+
+    private func apply<T: Syncable>(_ it: RemoteItem, to arr: inout [T], dec: JSONDecoder) -> Bool {
+        guard let uuid = UUID(uuidString: it.id) else { return false }
+        let idx = arr.firstIndex { $0.id == uuid }
+        if it.deleted {
+            if let i = idx, arr[i].updatedAt <= it.updatedAt { arr.remove(at: i); return true }
+            return false
+        }
+        guard var v = try? dec.decode(T.self, from: it.data) else { return false }
+        v.id = uuid
+        v.updatedAt = it.updatedAt
+        if let i = idx {
+            if arr[i].updatedAt < it.updatedAt { arr[i] = v; return true }
+            return false
+        }
+        arr.append(v)
+        return true
+    }
 
     func applyRemote(_ items: [RemoteItem], skip: Set<String>) {
         var cfg = config
@@ -158,36 +168,10 @@ final class Store: ObservableObject {
 
         for it in items where !skip.contains(it.id) {
             switch it.kind {
-            case "reminder":
-                guard let uuid = UUID(uuidString: it.id) else { continue }
-                let idx = cfg.reminders.firstIndex { $0.id == uuid }
-                if it.deleted {
-                    if let i = idx, cfg.reminders[i].updatedAt <= it.updatedAt { cfg.reminders.remove(at: i); changed = true }
-                    continue
-                }
-                guard var r = try? dec.decode(Reminder.self, from: it.data) else { continue }
-                r.id = uuid
-                r.updatedAt = it.updatedAt
-                if let i = idx {
-                    if cfg.reminders[i].updatedAt < it.updatedAt { cfg.reminders[i] = r; changed = true }
-                } else {
-                    cfg.reminders.append(r); changed = true
-                }
-            case "todo":
-                guard let uuid = UUID(uuidString: it.id) else { continue }
-                let idx = cfg.todos.firstIndex { $0.id == uuid }
-                if it.deleted {
-                    if let i = idx, cfg.todos[i].updatedAt <= it.updatedAt { cfg.todos.remove(at: i); changed = true }
-                    continue
-                }
-                guard var t = try? dec.decode(TodoItem.self, from: it.data) else { continue }
-                t.id = uuid
-                t.updatedAt = it.updatedAt
-                if let i = idx {
-                    if cfg.todos[i].updatedAt < it.updatedAt { cfg.todos[i] = t; changed = true }
-                } else {
-                    cfg.todos.append(t); changed = true
-                }
+            case "reminder": if apply(it, to: &cfg.reminders, dec: dec) { changed = true }
+            case "todo": if apply(it, to: &cfg.todos, dec: dec) { changed = true }
+            case "school": if apply(it, to: &cfg.schools, dec: dec) { changed = true }
+            case "homework": if apply(it, to: &cfg.homework, dec: dec) { changed = true }
             case "setting":
                 if it.id == "prayer", !it.deleted, it.updatedAt > cfg.prayerUpdatedAt,
                    let p = try? dec.decode(PrayerSettings.self, from: it.data) {

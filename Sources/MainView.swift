@@ -14,7 +14,7 @@ struct MainView: View {
         NavigationView {
             List {
                 Section(header: Text("Harian")) {
-                    item(.home); item(.schedule); item(.todo)
+                    item(.home); item(.schedule); item(.todo); item(.school)
                 }
                 Section(header: Text("Ibadah")) {
                     item(.prayer); item(.tasbih)
@@ -45,6 +45,7 @@ struct MainView: View {
         case .home: HomePage(store: store, sync: sync, tasbih: tasbih, focus: focus, actions: actions, router: router)
         case .schedule: SchedulePage(store: store, actions: actions)
         case .todo: TodoPage(store: store, actions: actions)
+        case .school: SchoolPage(store: store, sync: sync, actions: actions, router: router)
         case .prayer: PrayerPage(store: store, actions: actions)
         case .tasbih: TasbihPage(store: store, tasbih: tasbih, actions: actions)
         case .focus: FocusPage(store: store, focus: focus, sync: sync, router: router, actions: actions)
@@ -87,13 +88,14 @@ struct HomePage: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 14)], spacing: 14) {
                     let todos = store.config.todos
                     let done = todos.filter { $0.isDone(today: Store.todayKey) }.count
-                    StatTile(icon: "checklist", title: "To-do hari ini", value: "\(done)/\(todos.count)",
-                             sub: todos.isEmpty ? "Belum ada to-do" : "\(todos.count - done) belum selesai")
-                    StatTile(icon: "circle.grid.cross.fill", title: "Dzikir hari ini", value: "\(tasbih.today)",
-                             sub: "\(tasbih.roundsToday) putaran 33-33-34")
-                    StatTile(icon: "timer", title: "Sesi fokus", value: focus.running ? focus.timeText : "\(focus.sessionsToday)",
-                             sub: focus.running ? "\(focus.modeLabel) berjalan" : "sesi selesai hari ini")
-                    StatTile(icon: "icloud.fill", title: "Sinkron", value: syncTitle, sub: syncSub)
+                    StatTile(icon: "✅", title: "To-do hari ini", value: "\(done)/\(todos.count)",
+                             sub: todos.isEmpty ? "Belum ada to-do" : "\(todos.count - done) belum selesai", color: .neonGreen)
+                    StatTile(icon: "🎒", title: "Sekolah", value: schoolValue, sub: schoolSub, color: .neonCyan)
+                    StatTile(icon: "📿", title: "Dzikir hari ini", value: "\(tasbih.today)",
+                             sub: "\(tasbih.roundsToday) putaran 33-33-34", color: .neonPurple)
+                    StatTile(icon: "⏱️", title: "Sesi fokus", value: focus.running ? focus.timeText : "\(focus.sessionsToday)",
+                             sub: focus.running ? "\(focus.modeLabel) berjalan" : "sesi selesai hari ini", color: .neonPink)
+                    StatTile(icon: "☁️", title: "Sinkron", value: syncTitle, sub: syncSub, color: .jagaGold)
                 }
                 agendaCard
             }
@@ -101,6 +103,17 @@ struct HomePage: View {
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .background(Color.neonBg)
+    }
+
+    private var schoolValue: String {
+        let n = actions.agendaToday().filter { $0.kind == .school && !$0.id.hasPrefix("sb-") }.count
+        return store.config.schools.isEmpty ? "—" : "\(n) pelajaran"
+    }
+    private var schoolSub: String {
+        if store.config.schools.isEmpty { return "Tambahkan jadwal sekolah" }
+        let open = store.config.homework.filter { !$0.done }.count
+        return open > 0 ? "\(open) PR/ujian belum selesai" : "Tidak ada PR tertunda"
     }
 
     private var greetingName: String {
@@ -117,28 +130,44 @@ struct HomePage: View {
     private func hero(_ now: Date) -> some View {
         HStack(alignment: .center, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(greeting(now)).font(.system(size: 24, weight: .bold)).foregroundColor(.white)
+                Text(greeting(now) + " 👋").font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(.white)
                 Text(Self.dateFmt.string(from: now) + " · " + Hijri.text(for: now, offset: store.config.prayer.hijriOffset))
                     .foregroundColor(.white.opacity(0.8))
                 Text(Self.hms.string(from: now))
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(size: 46, weight: .heavy, design: .rounded))
                     .monospacedDigit()
-                    .foregroundColor(.white)
+                    .foregroundColor(.neonCyan)
+                    .neonGlow(.neonCyan, radius: 14)
             }
             Spacer()
             if let np = actions.nextPrayer() {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("Sholat berikutnya").font(.caption).foregroundColor(.white.opacity(0.75))
-                    Text("🕌 \(np.name)").font(.system(size: 22, weight: .bold)).foregroundColor(.jagaGold)
+                    HStack(spacing: 6) {
+                        Text("🕌").font(.system(size: 26)).neonGlow(.jagaGold, radius: 12)
+                        Text(np.name).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(.jagaGold)
+                            .neonGlow(.jagaGold, radius: 10)
+                    }
                     Text(Self.hm.string(from: np.date) + " \(store.config.prayer.zoneLabel)")
                         .font(.title3.weight(.semibold)).foregroundColor(.white)
                     Text("\(Scheduler.countdown(to: np.date, from: now)) lagi").foregroundColor(.white.opacity(0.85))
                 }
             }
         }
-        .padding(22)
-        .background(LinearGradient(colors: [.jagaNavy, .jagaNavy2], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(24)
+        .background(
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.10, green: 0.05, blue: 0.28), Color(red: 0.05, green: 0.08, blue: 0.25),
+                                        Color(red: 0.02, green: 0.18, blue: 0.30)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(Color.neonPink.opacity(0.35)).frame(width: 260).blur(radius: 70).offset(x: -260, y: -60)
+                Circle().fill(Color.neonCyan.opacity(0.30)).frame(width: 260).blur(radius: 70).offset(x: 300, y: 60)
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .stroke(LinearGradient(colors: [.neonPink, .neonPurple, .neonCyan], startPoint: .leading, endPoint: .trailing), lineWidth: 1.5))
+        .shadow(color: .neonPurple.opacity(0.45), radius: 22)
     }
 
     private var syncTitle: String {
@@ -180,7 +209,7 @@ struct HomePage: View {
                         }
                     }
                     Spacer()
-                    if it.id == nextID { Badge(text: "Berikutnya", color: .green) }
+                    if it.id == nextID { Badge(text: "Berikutnya", color: .neonGreen).neonGlow(.neonGreen, radius: 6) }
                 }
                 .padding(.vertical, 4)
                 .opacity(it.date <= now ? 0.45 : 1)
@@ -188,6 +217,7 @@ struct HomePage: View {
             HStack {
                 Button("Tampilkan di Touch Bar") { actions.showTouchBar(.agenda) }
                 Button("Menu Touch Bar") { actions.showTouchBar(.hub) }
+                Button("🎒 Sekolah di Touch Bar") { actions.showTouchBar(.school) }
                 Spacer()
                 Button("+ Tambah jadwal") { router.page = .schedule }
             }

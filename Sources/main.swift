@@ -155,7 +155,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func fire(_ item: AgendaItem) {
         var detail = item.detail
         if !item.note.isEmpty { detail += detail.isEmpty ? "📝 \(item.note)" : "  📝 \(item.note)" }
-        let kind: Banner.Kind = item.kind == .reminder ? .alarm : .prayer
+        let kind: Banner.Kind
+        switch item.kind {
+        case .reminder: kind = .alarm
+        case .school: kind = .school
+        default: kind = .prayer
+        }
         touchBar.show(Banner(kind: kind,
                              emoji: item.emoji,
                              title: item.title,
@@ -298,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              backing: .buffered, defer: false)
             w.contentViewController = NSHostingController(rootView: root)
             w.title = JagaInfo.appName
+            w.appearance = NSAppearance(named: .darkAqua)
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 1060, height: 700))
             w.center()

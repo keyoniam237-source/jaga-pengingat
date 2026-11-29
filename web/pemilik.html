@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07081a">
+<title>Portal Pemilik · Jaga Pengingat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruang kendali pemilik — tegas, angka dulu, tindakan jelas.
+   IDEA: papan neon kasir malam: pendapatan bulan ini menyala paling besar, antrean "menunggu bayar" di bawahnya.
+   PICTURE: angka pendapatan raksasa berpendar + baris kartu statistik neon.
+   COLOUR/TYPE: sama dengan aplikasi (ungu-hitam, pink/ungu/cyan, emas uang); Plus Jakarta Sans.
+   LAYOUT: maks 1100px; 1 kolom di HP; tab Transaksi · Pelanggan · Pengaturan. */
+:root{color-scheme:dark;--bg:#07081a;--card:#10122a;--card2:#161a3a;--ink:#f1f3ff;--mute:#9aa0c8;--line:#262b55;--pink:#ff45b3;--purple:#9445ff;--cyan:#00e5ff;--gold:#ffd14d;--green:#5cff9e;--bad:#ff5b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 0% -10%,#2a0f4f 0,transparent 60%),radial-gradient(900px 500px at 110% 0%,#06324a 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.app{max-width:1100px;margin:0 auto;padding:0 max(16px,3vw) 60px}
+header{display:flex;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
+.brand{font-weight:800;font-size:19px;background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:13px}
+.card{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,rgba(148,69,255,.7),rgba(0,229,255,.35)) border-box;border:1px solid transparent;border-radius:20px;padding:18px;margin-top:14px}
+.card h2{font-size:18px;margin:0 0 12px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:center}
+.money{font-size:clamp(36px,7vw,58px);font-weight:800;color:var(--gold);text-shadow:0 0 16px rgba(255,209,77,.8),0 0 36px rgba(255,209,77,.35);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.c-pink b{color:var(--pink);text-shadow:0 0 10px rgba(255,69,179,.7)}.c-cyan b{color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.7)}.c-green b{color:var(--green);text-shadow:0 0 10px rgba(92,255,158,.7)}.c-purple b{color:#c7a6ff;text-shadow:0 0 10px rgba(148,69,255,.8)}.c-gold b{color:var(--gold);text-shadow:0 0 10px rgba(255,209,77,.7)}
+.tabs{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;border-radius:99px;padding:9px 16px;min-height:42px;cursor:pointer}
+.tab.on{border-color:var(--purple);background:rgba(148,69,255,.25);box-shadow:0 0 14px rgba(148,69,255,.5)}
+.btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 14px;min-height:42px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff;box-shadow:0 0 16px rgba(255,69,179,.3);white-space:nowrap}
+.btn.cyan{background:linear-gradient(90deg,var(--purple),var(--cyan))}.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);box-shadow:none}.btn.red{background:none;border:1px solid var(--bad);color:var(--bad);box-shadow:none}
+.btn:disabled{opacity:.5}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#0b0d22;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:8px 8px;border-bottom:1px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{font:800 15px ui-monospace,Menlo,monospace;color:var(--cyan);text-shadow:0 0 8px rgba(0,229,255,.6)}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;border:1px solid;white-space:nowrap}
+.b-paid{color:var(--green);border-color:rgba(92,255,158,.5);background:rgba(92,255,158,.1)}
+.b-pending{color:var(--gold);border-color:rgba(255,209,77,.5);background:rgba(255,209,77,.1)}
+.b-cancelled,.b-free,.b-disabled{color:var(--mute);border-color:var(--line)}
+.b-lifetime{color:#c7a6ff;border-color:rgba(148,69,255,.6);background:rgba(148,69,255,.15)}
+.b-pro{color:var(--cyan);border-color:rgba(0,229,255,.5);background:rgba(0,229,255,.1)}
+.b-trial{color:var(--pink);border-color:rgba(255,69,179,.5);background:rgba(255,69,179,.1)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.err{color:var(--bad)}.ok{color:var(--green)}
+.empty{color:var(--mute);padding:10px 0}
+.demo{background:rgba(255,209,77,.12);border:1px solid rgba(255,209,77,.4);color:var(--gold);border-radius:12px;padding:9px 12px;font-size:13px}
+.login{max-width:420px;margin:12vh auto 0}
+.sheet{position:fixed;inset:0;background:rgba(3,4,14,.7);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.sheet.open{display:flex}.sheet>div{background:var(--card2);width:100%;max-width:460px;border-radius:20px;padding:20px;box-shadow:0 0 40px rgba(148,69,255,.35)}
+.stack>*+*{margin-top:10px}
+.scroll{overflow-x:auto}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}
+  table{font-size:13px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack-t td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack-t td.num{text-align:start}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<script>
+{
+const SB = 'https://flwajaadllviewenerya.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZsd2FqYWFkbGx2aWV3ZW5lcnlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1ODAwNTQsImV4cCI6MjExMDE1NjA1NH0.4cbRXNNtyLJB22mT3U77Er2_ar1b6Bj33NgjzdyOJdU';
+const LIVE = /(^|\.)jagapatner\.my\.id$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const dt = s => s ? new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const d0 = s => s ? new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const waShow = w => String(w || '').replace(/^62/, '0');
+const waNum = w => { w = String(w || '').replace(/\D/g, ''); return w.startsWith('0') ? '62' + w.slice(1) : w; };
+const LSK = 'jagaPengingatOwnerKey';
+let key = ''; try { key = localStorage.getItem(LSK) || ''; } catch (e) {}
+const DEMO = !LIVE;
+let tab = 'pay', payFilter = 'pending', q = '', ov = null, pays = [], accs = [], msg = '', err = '', busy = false;
+
+if (DEMO) {
+  key = 'demo';
+  const now = Date.now(), ago = h => new Date(now - h * 3600e3).toISOString();
+  ov = { users: 128, new_7d: 23, active_7d: 87, lifetime: 14, pro: 31, trial: 42, free: 41, revenue_total: 3906000, revenue_month: 1185000, paid_count: 52, pending: 3, classes: 6, config: { price_year: '49000', price_life: '99000', pay_info: 'QRIS JAGA atau transfer BCA 123 456 7890 a.n. JAGA Partner', owner_wa: '081234567890' } };
+  pays = [
+    { id: 'p1', code: 'JP-1042', plan: 'life', plan_label: 'Pro seumur hidup', amount: 99000, status: 'pending', wa: '6281311112222', name: 'Rizky', created_at: ago(1) },
+    { id: 'p2', code: 'JP-2210', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'pending', wa: '6285733334444', name: 'Bu Sari (guru)', created_at: ago(5) },
+    { id: 'p3', code: 'JP-0871', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'pending', wa: '6287855556666', name: '', created_at: ago(26) },
+    { id: 'p4', code: 'JP-5531', plan: 'life', plan_label: 'Pro seumur hidup', amount: 99000, status: 'paid', method: 'QRIS', wa: '6281277778888', name: 'Dimas', created_at: ago(30), paid_at: ago(29) },
+    { id: 'p5', code: 'JP-4410', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'paid', method: 'Transfer', wa: '6289699990000', name: 'Bimbel Cerdas', created_at: ago(50), paid_at: ago(48), source: 'pemilik' }];
+  accs = [
+    { id: 'a1', wa: '6281311112222', name: 'Rizky', plan: 'trial', plan_until: ago(-200), status: 'active', created_at: ago(40), last_login: ago(1), devices: 2, paid: 0, items: 18 },
+    { id: 'a2', wa: '6281277778888', name: 'Dimas', plan: 'lifetime', plan_until: null, status: 'active', created_at: ago(300), last_login: ago(3), devices: 3, paid: 99000, items: 42 },
+    { id: 'a3', wa: '6289699990000', name: 'Bimbel Cerdas', plan: 'pro', plan_until: ago(-8000), status: 'active', created_at: ago(500), last_login: ago(20), devices: 2, paid: 49000, items: 96 },
+    { id: 'a4', wa: '6285711110000', name: '', plan: 'trial', plan_until: ago(10), status: 'active', created_at: ago(400), last_login: ago(100), devices: 1, paid: 0, items: 4 }];
+}
+
+async function rpc(fn, body) {
+  const r = await fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = j.message || ('HTTP ' + r.status); if (/BUKAN_PEMILIK/.test(m)) { logout(); throw new Error('Sesi pemilik berakhir. Silakan masuk lagi.'); } throw new Error(m); }
+  return j;
+}
+async function load() {
+  if (DEMO || !key) return;
+  try {
+    const [o, p, a] = await Promise.all([rpc('pr_owner_overview', { p_key: key }), rpc('pr_owner_payments', { p_key: key, p_status: '' }), rpc('pr_owner_accounts', { p_key: key, p_q: '' })]);
+    ov = o; pays = p.payments || []; accs = a.accounts || []; err = '';
+  } catch (e) { err = e.message; }
+  render();
+}
+function logout() { key = ''; try { localStorage.removeItem(LSK); } catch (e) {} render(); }
+
+const planBadge = a => {
+  const active = a.plan === 'lifetime' || ((a.plan === 'pro' || a.plan === 'trial') && a.plan_until && new Date(a.plan_until) > new Date());
+  const lbl = a.status === 'disabled' ? 'Nonaktif' : a.plan === 'lifetime' ? 'Seumur hidup' : a.plan === 'pro' ? (active ? 'Pro' : 'Pro habis') : a.plan === 'trial' ? (active ? 'Uji coba' : 'Uji coba habis') : 'Gratis';
+  const cls = a.status === 'disabled' ? 'disabled' : active ? a.plan : 'free';
+  return `<span class="badge b-${cls}">${lbl}</span>`;
+};
+
+function render() {
+  const app = $('#app');
+  if (!key) { app.innerHTML = loginView(); bindLogin(); return; }
+  const o = ov || {};
+  app.innerHTML = `<header><span style="font-size:26px;filter:drop-shadow(0 0 8px #ffd14d)">⏰</span><span class="brand">Jaga Pengingat · Portal Pemilik</span>
+      <span style="margin-left:auto" class="row"><button class="btn ghost" data-act="reload">↻ Muat ulang</button><button class="btn ghost" data-act="logout">Keluar</button></span></header>
+    ${DEMO ? '<div class="demo">✨ Pratinjau dengan data contoh. Versi asli memakai login pemilik yang sama dengan Jaga Kasir.</div>' : ''}
+    ${err ? `<div class="card err">${esc(err)}</div>` : ''}
+    <section class="card hero"><div><div class="sub">Pendapatan bulan ini</div><div class="money">${rp(o.revenue_month)}</div>
+      <div class="sub">Total sepanjang waktu ${rp(o.revenue_total)} · ${o.paid_count || 0} transaksi lunas</div></div>
+      <div class="stack"><div class="stat c-gold" style="border-color:rgba(255,209,77,.5)"><b>⏳ ${o.pending || 0}</b><span>menunggu dikonfirmasi</span></div>
+      ${o.pending ? '<button class="btn" data-tab="pay">Cek pembayaran masuk</button>' : '<div class="sub">Tidak ada pembayaran yang menunggu 🎉</div>'}</div></section>
+    <div class="stats">
+      <div class="stat c-cyan"><b>${o.users || 0}</b><span>👥 pelanggan · +${o.new_7d || 0} minggu ini</span></div>
+      <div class="stat c-green"><b>${o.active_7d || 0}</b><span>🟢 aktif 7 hari</span></div>
+      <div class="stat c-purple"><b>${o.lifetime || 0}</b><span>💎 Pro seumur hidup</span></div>
+      <div class="stat c-cyan"><b>${o.pro || 0}</b><span>⭐ Pro tahunan aktif</span></div>
+      <div class="stat c-pink"><b>${o.trial || 0}</b><span>🧪 sedang uji coba</span></div>
+      <div class="stat"><b>${o.free || 0}</b><span>🆓 gratis / habis</span></div>
+      <div class="stat c-green"><b>${o.classes || 0}</b><span>🏫 kode kelas sekolah</span></div>
+    </div>
+    <div class="tabs"><button class="tab ${tab === 'pay' ? 'on' : ''}" data-tab="pay">💳 Transaksi</button><button class="tab ${tab === 'acc' ? 'on' : ''}" data-tab="acc">👥 Pelanggan</button><button class="tab ${tab === 'set' ? 'on' : ''}" data-tab="set">⚙️ Harga & pembayaran</button></div>
+    ${msg ? `<div class="card ok">${esc(msg)}</div>` : ''}
+    ${tab === 'pay' ? payView() : tab === 'acc' ? accView() : setView()}`;
+}
+function payView() {
+  const list = pays.filter(p => payFilter === 'all' || p.status === payFilter);
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Transaksi</h2>
+    <div class="row">${[['pending', 'Menunggu'], ['paid', 'Lunas'], ['cancelled', 'Batal'], ['all', 'Semua']].map(([k, l]) => `<button class="tab ${payFilter === k ? 'on' : ''}" data-pf="${k}" style="min-height:36px;padding:6px 12px">${l}</button>`).join('')}</div></div>
+    <div class="scroll" style="margin-top:10px"><table class="stack-t"><thead><tr><th>Kode</th><th>Pelanggan</th><th>Paket</th><th style="text-align:right">Jumlah</th><th>Waktu</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(p => `<tr><td data-l="Kode"><span class="code">${esc(p.code)}</span></td>
+      <td data-l="Pelanggan">${esc(p.name || '—')}<div class="sub"><a href="https://wa.me/${esc(waNum(p.wa))}" style="color:var(--cyan)">${esc(waShow(p.wa))}</a></div></td>
+      <td data-l="Paket">${esc(p.plan_label)}</td><td class="num" data-l="Jumlah">${rp(p.amount)}</td>
+      <td data-l="Waktu">${dt(p.created_at)}${p.paid_at ? `<div class="sub">lunas ${dt(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.source === 'pemilik' ? ' · dicatat pemilik' : ''}</div>` : ''}</td>
+      <td data-l="Status"><span class="badge b-${esc(p.status)}">${p.status === 'paid' ? 'Lunas' : p.status === 'pending' ? 'Menunggu' : 'Batal'}</span></td>
+      <td data-l="">${p.status === 'pending' ? `<div class="acts"><button class="btn cyan" data-confirm="${esc(p.id)}">✓ Lunas</button><button class="btn red" data-cancel="${esc(p.id)}">Batal</button></div>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Belum ada transaksi di sini.</td></tr>'}
+    </tbody></table></div></div>`;
+}
+function accView() {
+  const s = q.toLowerCase(), list = accs.filter(a => !s || (a.wa || '').includes(s.replace(/^0/, '62')) || (a.name || '').toLowerCase().includes(s));
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Pelanggan (${accs.length})</h2>
+    <input id="q" placeholder="Cari nama atau nomor WA" value="${esc(q)}" style="max-width:300px"></div>
+    <div class="scroll" style="margin-top:10px"><table class="stack-t"><thead><tr><th>Pelanggan</th><th>Paket</th><th style="text-align:right">Total bayar</th><th>Daftar</th><th>Terakhir aktif</th><th>Data</th><th></th></tr></thead><tbody>
+    ${list.map(a => `<tr><td data-l="Pelanggan">${esc(a.name || '—')}<div class="sub"><a href="https://wa.me/${esc(waNum(a.wa))}" style="color:var(--cyan)">${esc(waShow(a.wa))}</a></div></td>
+      <td data-l="Paket">${planBadge(a)}${a.plan_until && a.plan !== 'lifetime' ? `<div class="sub">s/d ${d0(a.plan_until)}</div>` : ''}</td>
+      <td class="num" data-l="Total bayar">${rp(a.paid)}</td><td data-l="Daftar">${d0(a.created_at)}</td><td data-l="Terakhir aktif">${dt(a.last_login)}</td>
+      <td data-l="Data"><span class="sub">${a.devices} perangkat · ${a.items} data</span></td>
+      <td data-l=""><button class="btn ghost" data-manage="${esc(a.id)}">Kelola</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Tidak ada pelanggan yang cocok.</td></tr>'}
+    </tbody></table></div></div>`;
+}
+function setView() {
+  const c = (ov && ov.config) || {};
+  return `<div class="card stack"><h2>Harga & cara pembayaran</h2><p class="sub">Tampil di aplikasi Mac dan HP saat pelanggan menekan “Upgrade ke Pro”.</p>
+    <div class="grid2"><label class="stack"><span class="sub">Pro 1 tahun (Rp)</span><input id="cYear" inputmode="numeric" value="${esc(c.price_year || '')}"></label>
+    <label class="stack"><span class="sub">Pro seumur hidup (Rp)</span><input id="cLife" inputmode="numeric" value="${esc(c.price_life || '')}"></label></div>
+    <label class="stack"><span class="sub">Cara pembayaran (QRIS, nomor rekening, a.n.)</span><textarea id="cPay" placeholder="Contoh: Scan QRIS JAGA atau transfer BCA 123xxxx a.n. ...">${esc(c.pay_info || '')}</textarea></label>
+    <label class="stack"><span class="sub">WhatsApp JAGA untuk terima bukti bayar</span><input id="cWa" inputmode="tel" value="${esc(c.owner_wa || '')}" placeholder="0812xxxxxxx"></label>
+    <button class="btn" data-act="saveCfg">Simpan</button></div>`;
+}
+function loginView() {
+  return `<div class="login card stack"><div style="font-size:34px;filter:drop-shadow(0 0 10px #ffd14d)">⏰</div><h2 class="brand" style="font-size:24px;margin:0">Portal Pemilik</h2>
+    <p class="sub">Jaga Pengingat · masuk dengan akun pemilik yang sama seperti Jaga Kasir.</p>
+    <form id="lf" class="stack"><input id="u" placeholder="Nama pengguna pemilik" autocomplete="username"><input id="p" type="password" placeholder="Kata sandi" autocomplete="current-password">
+    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : 'Masuk'}</button></form>${err ? `<div class="err">${esc(err)}</div>` : ''}</div>`;
+}
+function bindLogin() {
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); busy = true; err = ''; render();
+    try {
+      const k = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+      const r = await rpc('jk_owner_login', { p_login: $('#u').value.trim(), p_pass: $('#p').value, p_key: k });
+      if (!r.ok) throw new Error(r.error || 'Gagal masuk.');
+      key = k; try { localStorage.setItem(LSK, k); } catch (x) {}
+      busy = false; await load(); return;
+    } catch (x) { err = x.message === 'Failed to fetch' ? 'Tidak ada internet.' : x.message; }
+    busy = false; render();
+  };
+}
+function manage(id) {
+  const a = accs.find(x => x.id === id); if (!a) return;
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${esc(a.name || waShow(a.wa))}</h2><div class="sub">${esc(waShow(a.wa))} · ${planBadge(a)}</div>
+    <div class="card stack" style="margin:0"><b>Catat pembayaran manual</b><div class="sub">Untuk pelanggan yang bayar langsung tanpa kode tagihan.</div>
+      <div class="grid2"><select id="mPlan"><option value="year">Pro 1 tahun</option><option value="life">Pro seumur hidup</option></select><input id="mAmt" inputmode="numeric" placeholder="Jumlah (Rp)" value="${esc((ov && ov.config && ov.config.price_year) || '')}"></div>
+      <div class="grid2"><select id="mMethod"><option>QRIS</option><option>Transfer</option><option>Tunai</option><option>Lainnya</option></select><input id="mNote" placeholder="Catatan (opsional)"></div>
+      <button class="btn cyan" id="mPay">Catat lunas & aktifkan</button></div>
+    <div class="card stack" style="margin:0"><b>Ubah paket langsung</b><div class="grid2"><select id="sPlan"><option value="trial">Uji coba</option><option value="pro">Pro</option><option value="lifetime">Seumur hidup</option><option value="free">Gratis</option></select><input id="sDays" inputmode="numeric" value="30" placeholder="Berapa hari"></div>
+      <button class="btn ghost" id="sSet">Terapkan</button></div>
+    <div class="row"><button class="btn ${a.status === 'disabled' ? 'cyan' : 'red'}" id="mStatus">${a.status === 'disabled' ? 'Aktifkan lagi' : 'Nonaktifkan akun'}</button><button class="btn ghost" id="mClose" style="margin-left:auto">Tutup</button></div>
+    <div id="mMsg" class="sub"></div></div>`;
+  $('#sheet').classList.add('open');
+  $('#mPlan').onchange = () => { const c = (ov && ov.config) || {}; $('#mAmt').value = $('#mPlan').value === 'life' ? c.price_life || '' : c.price_year || ''; };
+  const act = async (fn, body, ok) => {
+    if (DEMO) { $('#mMsg').textContent = 'Pratinjau: tidak tersimpan.'; return; }
+    try { const r = await rpc(fn, Object.assign({ p_key: key }, body)); if (r.ok === false) throw new Error(r.error); msg = ok; closeSheet(); await load(); }
+    catch (x) { $('#mMsg').textContent = x.message; }
+  };
+  $('#mPay').onclick = () => act('pr_owner_pay_manual', { p_account: a.id, p_plan: $('#mPlan').value, p_amount: parseInt($('#mAmt').value || '0', 10), p_method: $('#mMethod').value, p_note: $('#mNote').value }, 'Pembayaran dicatat dan akun diaktifkan ✓');
+  $('#sSet').onclick = () => act('pr_owner_set_plan', { p_account: a.id, p_plan: $('#sPlan').value, p_days: parseInt($('#sDays').value || '30', 10) }, 'Paket diubah ✓');
+  $('#mStatus').onclick = () => act('pr_owner_set_status', { p_account: a.id, p_status: a.status === 'disabled' ? 'active' : 'disabled' }, 'Status akun diubah ✓');
+  $('#mClose').onclick = closeSheet;
+}
+function confirmPay(id) {
+  const p = pays.find(x => x.id === id); if (!p) return;
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Konfirmasi lunas</h2><div><span class="code">${esc(p.code)}</span> · ${esc(p.plan_label)} · <b>${rp(p.amount)}</b></div>
+    <div class="sub">${esc(p.name || '')} ${esc(waShow(p.wa))}. Pastikan uang sudah masuk sebelum konfirmasi.</div>
+    <select id="cm"><option>QRIS</option><option>Transfer</option><option>Tunai</option><option>Lainnya</option></select>
+    <div class="row"><button class="btn ghost" id="cx">Batal</button><button class="btn cyan" id="cy" style="flex:1">✓ Ya, sudah lunas — aktifkan Pro</button></div><div id="cmsg" class="sub"></div></div>`;
+  $('#sheet').classList.add('open');
+  $('#cx').onclick = closeSheet;
+  $('#cy').onclick = async () => {
+    if (DEMO) { p.status = 'paid'; p.paid_at = new Date().toISOString(); p.method = $('#cm').value; ov.pending--; ov.revenue_month += p.amount; ov.revenue_total += p.amount; msg = 'Pratinjau: ' + p.code + ' ditandai lunas ✓'; closeSheet(); render(); return; }
+    try { const r = await rpc('pr_owner_pay_confirm', { p_key: key, p_id: id, p_method: $('#cm').value }); if (!r.ok) throw new Error(r.error); msg = p.code + ' lunas — akun pelanggan sudah Pro ✓'; closeSheet(); await load(); }
+    catch (x) { $('#cmsg').textContent = x.message; }
+  };
+}
+function closeSheet() { $('#sheet').classList.remove('open'); }
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+
+$('#app').addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab],[data-pf],[data-act],[data-confirm],[data-cancel],[data-manage]'); if (!t) return;
+  const d = t.dataset; msg = '';
+  if (d.tab) { tab = d.tab; if (d.tab === 'pay') payFilter = 'pending'; render(); }
+  else if (d.pf) { payFilter = d.pf; render(); }
+  else if (d.confirm) confirmPay(d.confirm);
+  else if (d.manage) manage(d.manage);
+  else if (d.cancel) {
+    if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Yakin batal?'; return; }
+    if (DEMO) { const p = pays.find(x => x.id === d.cancel); p.status = 'cancelled'; ov.pending--; render(); return; }
+    try { await rpc('pr_owner_pay_cancel', { p_key: key, p_id: d.cancel }); await load(); } catch (x) { err = x.message; render(); }
+  }
+  else if (d.act === 'reload') load();
+  else if (d.act === 'logout') logout();
+  else if (d.act === 'saveCfg') {
+    const cfg = { price_year: $('#cYear').value.replace(/\D/g, ''), price_life: $('#cLife').value.replace(/\D/g, ''), pay_info: $('#cPay').value.trim(), owner_wa: $('#cWa').value.trim() };
+    if (DEMO) { Object.assign(ov.config, cfg); msg = 'Pratinjau: pengaturan tersimpan sementara ✓'; render(); return; }
+    try { const r = await rpc('pr_owner_config_set', { p_key: key, p_cfg: cfg }); if (!r.ok) throw new Error(r.error); msg = 'Harga & cara pembayaran tersimpan ✓'; await load(); } catch (x) { err = x.message; render(); }
+  }
+});
+$('#app').addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); } });
+
+render(); load();
+}
+</script>
+</body>
+</html>

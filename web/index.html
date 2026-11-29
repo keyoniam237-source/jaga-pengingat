@@ -2,68 +2,87 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#142448">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07081a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pengingat">
+<link rel="manifest" href="/pengingat/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/pengingat/icon-180.png">
+<link rel="icon" href="/pengingat/icon-192.png">
 <title>Jaga Pengingat</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: tenang, rapi, seperti sahabat yang mengingatkan — bukan kantor.
-   IDEA: jam weker saku: satu kartu besar hitung mundur ke sholat berikutnya, di bawahnya lini waktu hari ini.
-   PICTURE: kartu navy berisi nama sholat & hitung mundur raksasa + cincin progres emas.
-   COLOUR/TYPE: navy JAGA dominan, putih, aksen emas; Plus Jakarta Sans.
-   LAYOUT: satu kolom ponsel (maks 520px), navigasi bawah 4 tab, lembar edit dari bawah. */
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0b1226);--card:light-dark(#fff,#131d38);--ink:light-dark(#121a2e,#eef1f8);--mute:light-dark(#5d6680,#9aa4c0);--line:light-dark(#e3e6ee,#22305a);--navy:#142448;--navy2:#223e76;--gold:#e3b341;--ok:#2f9e63;--bad:#d1453b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: malam kota yang ramah — neon tapi tetap tenang dan mudah dibaca.
+   IDEA: papan neon saku: satu kartu kaca gelap berpendar dengan hitung mundur sholat raksasa.
+   PICTURE: cincin progres neon + hitung mundur besar; emoji berpendar di setiap baris.
+   COLOUR/TYPE: latar ungu-hitam, aksen pink/ungu/cyan + emas sholat; Plus Jakarta Sans.
+   LAYOUT: satu kolom ponsel (maks 540px), navigasi bawah 5 tab, lembar edit dari bawah. */
+:root{color-scheme:dark;--bg:#07081a;--card:#10122a;--card2:#161a3a;--ink:#f1f3ff;--mute:#9aa0c8;--line:#262b55;--pink:#ff45b3;--purple:#9445ff;--cyan:#00e5ff;--gold:#ffd14d;--green:#5cff9e;--bad:#ff5b6b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
-.app{max-width:520px;margin:0 auto;min-height:100vh;padding:0 16px 96px}
-header{display:flex;align-items:center;gap:10px;padding:16px 0 10px}
-header b{font-size:18px}.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);margin-left:auto}.dot.off{background:#c9962b}.dot.err{background:var(--bad)}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#2a0f4f 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#06324a 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.app{max-width:540px;margin:0 auto;padding:env(safe-area-inset-top) 16px 104px}
+header{display:flex;align-items:center;gap:10px;padding:16px 0 12px}
+header b{font-size:18px;background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-left:auto}.dot.off{background:var(--gold);box-shadow:0 0 10px var(--gold)}.dot.err{background:var(--bad);box-shadow:0 0 10px var(--bad)}
 .syncl{font-size:13px;color:var(--mute)}
-.demo{background:#fff4d6;color:#6b4e00;border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}
-.hero{background:linear-gradient(150deg,var(--navy),var(--navy2));color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:center}
-.hero small{opacity:.8;font-size:13px}.hero h1{margin:4px 0 2px;font-size:22px;line-height:1.15}
-.big{font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--gold);line-height:1.05}
-.ring{width:116px;height:116px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
-.card h2{font-size:17px;margin:0 0 10px}
+.glow{filter:drop-shadow(0 0 6px currentColor)}
+.em{font-size:22px;width:34px;text-align:center;filter:drop-shadow(0 0 8px rgba(148,69,255,.8))}
+.demo{background:rgba(255,209,77,.12);border:1px solid rgba(255,209,77,.4);color:var(--gold);border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(140deg,#1a0b45,#0b1440 55%,#05303f);border-radius:24px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;border:1px solid transparent;background-clip:padding-box;box-shadow:0 0 0 1.5px rgba(148,69,255,.7),0 0 30px rgba(148,69,255,.35)}
+.hero::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:var(--pink);opacity:.28;filter:blur(60px);left:-80px;top:-90px}
+.hero::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:var(--cyan);opacity:.22;filter:blur(60px);right:-60px;bottom:-110px}
+.hero>*{position:relative;z-index:1}
+.hero small{color:#c9ccf2;font-size:13px}.hero h1{margin:4px 0 2px;font-size:22px;line-height:1.15;color:var(--gold);text-shadow:0 0 12px rgba(255,209,77,.8)}
+.big{font-size:clamp(34px,10vw,46px);font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--cyan);line-height:1.05;text-shadow:0 0 14px rgba(0,229,255,.85),0 0 30px rgba(0,229,255,.4)}
+.ring{width:120px;height:120px;filter:drop-shadow(0 0 8px rgba(255,209,77,.7))}
+.card{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,rgba(148,69,255,.7),rgba(0,229,255,.35)) border-box;border:1px solid transparent;border-radius:20px;padding:16px;margin-top:14px}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .tl{list-style:none;margin:0;padding:0}
-.tl li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}
-.tl li:first-child{border-top:0}.tl time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tl .past{opacity:.45}.tl .next time{color:var(--gold)}.tl .next .t{font-weight:700}
+.tl li{display:grid;grid-template-columns:58px 30px minmax(0,1fr);gap:8px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.tl li:first-child{border-top:0}.tl time{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl .past{opacity:.4}.tl .next time{color:var(--cyan);text-shadow:0 0 10px var(--cyan)}.tl .next .t{font-weight:800}
+.tl .e{font-size:20px;filter:drop-shadow(0 0 7px rgba(255,69,179,.8))}
 .sub{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrap{white-space:normal}
 .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}.grow{flex:1}
-.chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;cursor:pointer;display:grid;place-items:center;color:#fff;font-size:14px}
-.chk.on{background:var(--ok);border-color:var(--ok)}.done{text-decoration:line-through;color:var(--mute)}
-.em{font-size:22px;width:32px;text-align:center}
-.sw{width:46px;height:28px;border-radius:14px;background:var(--line);border:0;position:relative;flex:none;cursor:pointer}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;cursor:pointer;display:grid;place-items:center;color:#06140d;font-size:15px;font-weight:800}
+.chk.on{background:var(--green);border-color:var(--green);box-shadow:0 0 12px var(--green)}.done{text-decoration:line-through;color:var(--mute)}
+.sw{width:48px;height:28px;border-radius:14px;background:var(--line);border:0;position:relative;flex:none;cursor:pointer}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
-.sw.on{background:var(--ok)}.sw.on::after{left:21px}
-input,select{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
-.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer;background:var(--navy);color:#fff}
-.btn.gold{background:var(--gold);color:#1b1400}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn.red{background:none;color:var(--bad);border:1px solid var(--bad)}
+.sw.on{background:var(--purple);box-shadow:0 0 12px var(--purple)}.sw.on::after{left:23px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0b0d22;color:var(--ink)}
+input:focus,button:focus-visible,select:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.btn{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 16px;min-height:44px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff;box-shadow:0 0 18px rgba(255,69,179,.35)}
+.btn.cyan{background:linear-gradient(90deg,var(--purple),var(--cyan));box-shadow:0 0 18px rgba(0,229,255,.35)}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn.red{background:none;color:var(--bad);border:1px solid var(--bad);box-shadow:none}
 .btn:disabled{opacity:.5}
 .stack>*+*{margin-top:10px}
 .err{color:var(--bad);font-size:14px}
-.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#e9f6ee;color:var(--ok)}
-.badge.warn{background:#fff1d6;color:#9a6a00}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:520px;width:100%}
-nav button{background:none;border:0;font:inherit;font-size:12px;color:var(--mute);padding:9px 0 10px;min-height:56px;cursor:pointer}
-nav button span{display:block;font-size:20px}nav button.on{color:var(--ink);font-weight:700}
-.fab{position:fixed;right:max(20px,calc(50% - 240px));bottom:84px;width:56px;height:56px;border-radius:50%;font-size:28px;padding:0}
-.sheet{position:fixed;inset:0;background:rgba(5,10,25,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
-.sheet.open{display:flex}.sheet>div{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(92,255,158,.12);color:var(--green);border:1px solid rgba(92,255,158,.4)}
+.badge.warn{background:rgba(255,209,77,.1);color:var(--gold);border-color:rgba(255,209,77,.4)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
+.chip.on{border-color:var(--purple);background:rgba(148,69,255,.25);box-shadow:0 0 14px rgba(148,69,255,.5)}
+.code{font:800 30px/1 ui-monospace,Menlo,monospace;color:var(--green);text-shadow:0 0 14px var(--green);letter-spacing:3px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,11,30,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{display:grid;grid-template-columns:repeat(5,1fr);max-width:540px;width:100%}
+nav button{background:none;border:0;font:inherit;font-size:11px;color:var(--mute);padding:8px 0 10px;min-height:58px;cursor:pointer}
+nav button span{display:block;font-size:21px;margin-bottom:1px}nav button.on{color:var(--ink);font-weight:800}nav button.on span{filter:drop-shadow(0 0 8px var(--pink))}
+.fab{position:fixed;right:max(20px,calc(50% - 250px));bottom:88px;width:58px;height:58px;border-radius:50%;font-size:30px;padding:0;z-index:4}
+.sheet{position:fixed;inset:0;background:rgba(3,4,14,.7);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}.sheet>div{background:var(--card2);width:100%;max-width:540px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;box-shadow:0 -10px 40px rgba(148,69,255,.3)}
 .days{display:flex;gap:6px;flex-wrap:wrap}.days button{flex:1;min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
-.days button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.days button.on{background:var(--purple);border-color:var(--purple);box-shadow:0 0 10px var(--purple)}
 .two{display:grid;grid-template-columns:110px 70px minmax(0,1fr);gap:8px}
-.login{padding-top:8vh}.login h1{font-size:30px;line-height:1.1;margin:14px 0 6px}
-.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(150deg,var(--navy),var(--navy2));display:grid;place-items:center}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.login{padding-top:8vh}.login h1{font-size:32px;line-height:1.1;margin:14px 0 6px;background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,#2a0f5f,#062e45);display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--purple),0 0 24px rgba(148,69,255,.6)}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
+.plan{border:1px solid var(--line);border-radius:16px;padding:14px}.plan b{font-size:22px;color:var(--gold);text-shadow:0 0 10px rgba(255,209,77,.7)}
+.bill{background:rgba(148,69,255,.14);border:1px solid rgba(148,69,255,.5);border-radius:16px;padding:14px}
 @media (prefers-reduced-motion:reduce){.sw::after{transition:none}}
 </style>
 </head>
@@ -72,6 +91,7 @@ nav button span{display:block;font-size:20px}nav button.on{color:var(--ink);font
 <nav id="nav"><div>
   <button data-tab="today"><span>🕌</span>Hari ini</button>
   <button data-tab="sched"><span>⏰</span>Jadwal</button>
+  <button data-tab="school"><span>🎒</span>Sekolah</button>
   <button data-tab="todo"><span>✅</span>To-do</button>
   <button data-tab="acc"><span>👤</span>Akun</button>
 </div></nav>
@@ -87,27 +107,41 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
 const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
-const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const todayKey = () => dkey(new Date());
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+const rupiah = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const mins = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 
 // ---------- penyimpanan lokal (offline-first) ----------
 const LS = 'jagaPengingat.v1';
-let S = { key: '', account: null, cursor: 0, items: {}, pending: {}, lastSync: 0, devices: [] };
+const blank = () => ({ key: '', account: null, cursor: 0, items: {}, pending: {}, lastSync: 0, devices: [], classAt: {} });
+let S = blank();
 try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+S.classAt = S.classAt || {};
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
 let tab = 'today', syncState = 'idle', syncMsg = '', otpSent = false, busy = false, loginErr = '';
+let curProf = null, curDay = (() => { const d = new Date().getDay() + 1; return d === 1 ? 2 : d; })();
+let payInfo = null, bill = null, payErr = '', shareMsg = '', joinErr = '';
 
 if (!LIVE && !S.key) {
   // pratinjau: data contoh, tidak tersambung ke server
   S.demo = true; S.key = 'demo'; S.account = { name: 'Azka', wa: '6281234567890', plan: 'trial', plan_until: new Date(Date.now() + 12 * 864e5).toISOString(), is_pro: true };
-  const r = (h, m, emoji, title, message, days, note) => { const id = uuid(); S.items[id] = { id, kind: 'reminder', deleted: false, updated_at: 1, data: { id, enabled: true, hour: h, minute: m, emoji, title, message, note: note || '', days, sound: 'Glass' } }; };
-  r(8, 30, '💼', 'Mulai kerja', 'Cek pesanan & jadwal tim', [2,3,4,5,6]);
-  r(13, 0, '🧹', 'Cek tim cleaning villa', 'Foto laporan dari supervisor', [1,2,3,4,5,6,7], 'Villa Canggu & Seminyak');
-  r(16, 0, '📞', 'Telepon klien baru', 'Follow up penawaran', [2,4]);
-  r(21, 0, '📝', 'Rekap harian', 'Catat yang sudah selesai', [1,2,3,4,5,6,7]);
-  const t = (title, done, daily) => { const id = uuid(); S.items[id] = { id, kind: 'todo', deleted: false, updated_at: 1, data: { id, title, done, daily, doneDay: '', createdAt: Date.now() } }; };
-  t('Kirim invoice Villa Ubud', false, false); t('Baca Al-Qur\'an 1 halaman', false, true); t('Beli stok sabun lantai', true, false);
+  const put = (kind, data) => { const id = uuid(); S.items[id] = { id, kind, deleted: false, updated_at: 1, data: Object.assign({ id }, data) }; return id; };
+  put('reminder', { enabled: true, hour: 8, minute: 30, emoji: '💼', title: 'Mulai kerja', message: 'Cek pesanan & jadwal tim', note: '', days: [2,3,4,5,6] });
+  put('reminder', { enabled: true, hour: 13, minute: 0, emoji: '🧹', title: 'Cek tim cleaning villa', message: 'Foto laporan supervisor', note: 'Villa Canggu', days: [1,2,3,4,5,6,7] });
+  put('reminder', { enabled: true, hour: 21, minute: 0, emoji: '📝', title: 'Rekap harian', message: 'Catat yang sudah selesai', note: '', days: [1,2,3,4,5,6,7] });
+  put('todo', { title: 'Kirim invoice Villa Ubud', done: false, daily: false, doneDay: '', createdAt: 1 });
+  put('todo', { title: 'Baca Al-Qur\'an 1 halaman', done: false, daily: true, doneDay: '', createdAt: 2 });
+  const L = (day, start, end, subject, teacher, books) => ({ id: uuid(), day, start, end, subject, teacher, room: '', books });
+  const les = [];
+  for (const d of [2,3,4,5,6,7,1]) les.push(L(d, '07:00', '07:40', 'Matematika', 'Bu Rina', 'Buku Mat, LKS'), L(d, '07:45', '08:25', 'IPA', 'Pak Dedi', 'Buku IPA'), L(d, '08:30', '09:10', 'Bahasa Indonesia', 'Bu Sari', ''), L(d, '09:30', '10:10', 'Olahraga', 'Pak Andi', 'Baju olahraga'));
+  const pid = put('school', { name: 'Budi kelas 5A', emoji: '🎒', role: 'murid', enabled: true, remindMinutes: 5, bringReminder: true, bringHour: 19, lessons: les, classCode: '', className: '', shareCode: '' });
+  const tm = new Date(Date.now() + 864e5);
+  put('homework', { profileId: pid, subject: 'Matematika', title: 'Hal. 45 no 1–10', kind: 'pr', due: dkey(tm), done: false });
+  put('homework', { profileId: pid, subject: 'IPA', title: 'Ulangan bab 3', kind: 'ujian', due: dkey(new Date(Date.now() + 3 * 864e5)), done: false });
   S.devices = [{ label: 'MacBook Pro', platform: 'mac', this: false }, { label: 'iPhone', platform: 'web', this: true }];
+  payInfo = { plans: [{ plan: 'year', label: 'Pro 1 tahun', price: 49000 }, { plan: 'life', label: 'Pro seumur hidup', price: 99000 }], pay_info: 'QRIS / transfer bank sesuai info dari JAGA', owner_wa: '' };
 }
 
 const list = kind => Object.values(S.items).filter(i => i.kind === kind && !i.deleted).map(i => Object.assign({}, i.data, { id: i.id }));
@@ -123,7 +157,7 @@ function change(id, kind, data, deleted) {
 
 // ---------- server ----------
 async function rpc(fn, body) {
-  const r = await fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.message || '').includes('SESI_HABIS') ? 'SESI' : (j.message || 'HTTP ' + r.status));
   return j;
@@ -152,11 +186,23 @@ async function sync() {
       more = !!res.more || batch.length >= 400;
     }
     S.lastSync = Date.now(); syncState = 'idle'; save();
+    refreshClasses();
   } catch (e) {
-    if (e.message === 'SESI') { S = { key: '', account: null, cursor: 0, items: {}, pending: {}, lastSync: 0, devices: [] }; save(); }
+    if (e.message === 'SESI') { S = blank(); save(); }
     syncState = 'err'; syncMsg = e.message;
   }
   syncing = false; render();
+}
+async function refreshClasses(force) {
+  if (S.demo) return;
+  for (const p of list('school').filter(p => p.classCode)) {
+    if (!force && Date.now() - (S.classAt[p.classCode] || 0) < 600000) continue;
+    S.classAt[p.classCode] = Date.now();
+    try {
+      const r = await rpc('pr_class_get', { p_code: p.classCode });
+      if (r.ok && JSON.stringify(r.lessons) !== JSON.stringify(p.lessons)) change(p.id, 'school', Object.assign({}, p, { lessons: r.lessons }), false);
+    } catch (e) {}
+  }
 }
 addEventListener('online', sync);
 addEventListener('offline', () => { syncState = 'off'; renderHead(); });
@@ -184,10 +230,15 @@ function agenda(day) {
     const d = new Date(day); d.setHours(r.hour, r.minute, 0, 0);
     out.push({ date: d, emoji: r.emoji || '⏰', title: r.title || 'Pengingat', detail: [r.message, r.note && '📝 ' + r.note].filter(Boolean).join(' · ') });
   }
+  for (const p of list('school')) if (p.enabled !== false) for (const l of (p.lessons || []).filter(l => l.day === wd && l.subject)) {
+    const m = mins(l.start); if (m == null) continue;
+    const d = new Date(day); d.setHours(0, m, 0, 0);
+    out.push({ date: d, emoji: p.role === 'guru' ? '🧑‍🏫' : '📚', title: l.subject, detail: [p.name, l.teacher, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '), school: true });
+  }
   const p = prayerCfg();
   if (p.enabled) for (const t of prayerTimes(day, p)) {
     const nm = (t.name === 'Dzuhur' && day.getDay() === 5) ? 'Jumat' : t.name;
-    out.push({ date: t.date, emoji: '🕌', title: 'Sholat ' + nm, detail: p.city, prayer: nm });
+    out.push({ date: t.date, emoji: '🕌', title: 'Sholat ' + nm, detail: p.city });
   }
   return out.sort((a, b) => a.date - b.date);
 }
@@ -195,45 +246,49 @@ function nextPrayer() {
   const now = new Date(), p = prayerCfg();
   for (let i = 0; i < 2; i++) {
     const d = new Date(now); d.setDate(d.getDate() + i);
-    const n = prayerTimes(d, p).find(t => t.date > now);
-    if (n) { const prev = prayerTimes(d, p).filter(t => t.date <= now).pop(); return { name: (n.name === 'Dzuhur' && n.date.getDay() === 5) ? 'Jumat' : n.name, date: n.date, prev: prev ? prev.date : new Date(n.date - 6 * 3600e3) }; }
+    const all = prayerTimes(d, p), n = all.find(t => t.date > now);
+    if (n) { const prev = all.filter(t => t.date <= now).pop(); return { name: (n.name === 'Dzuhur' && n.date.getDay() === 5) ? 'Jumat' : n.name, date: n.date, prev: prev ? prev.date : new Date(n.date - 6 * 3600e3) }; }
   }
 }
 const countdown = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + 'j ' + pad(m) + 'm' : m + 'm ' + pad(s % 60) + 'd'; };
+const isDoneTodo = (t, tk) => t.daily ? t.doneDay === tk : !!t.done;
 
 // ---------- tampilan ----------
 function renderHead() {
   const el = $('#head'); if (!el) return;
   const t = S.demo ? 'Pratinjau' : syncState === 'run' ? 'Menyinkron…' : syncState === 'off' ? 'Offline · tersimpan di HP' : syncState === 'err' ? 'Sinkron tertunda' : 'Tersinkron';
   const cls = syncState === 'off' ? 'off' : syncState === 'err' ? 'err' : '';
-  el.innerHTML = `<div class="logo" style="width:34px;height:34px;border-radius:10px">⏰</div><b>Jaga Pengingat</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
+  el.innerHTML = `<div class="logo" style="width:36px;height:36px;border-radius:11px">⏰</div><b>Jaga Pengingat</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
 }
 function render() {
   const app = $('#app');
   $('#nav').style.display = S.key ? '' : 'none';
   if (!S.key) { app.innerHTML = loginView(); bindLogin(); return; }
   let html = '<header id="head"></header>';
-  if (S.demo) html += '<div class="demo">Pratinjau dengan data contoh. Versi asli tersambung ke akun & Mac kamu.</div>';
-  html += tab === 'today' ? todayView() : tab === 'sched' ? schedView() : tab === 'todo' ? todoView() : accView();
+  if (S.demo) html += '<div class="demo">✨ Pratinjau dengan data contoh. Versi asli tersambung ke akun & Mac kamu.</div>';
+  html += tab === 'today' ? todayView() : tab === 'sched' ? schedView() : tab === 'school' ? schoolView() : tab === 'todo' ? todoView() : accView();
   app.innerHTML = html;
   renderHead();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   if (tab === 'today') tick();
 }
 function greeting() { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
+function todoRow(t, done) { return `<div class="row"><button class="chk ${done ? 'on' : ''}" data-check="${esc(t.id)}" aria-label="Selesai">${done ? '✓' : ''}</button><div class="grow ${done ? 'done' : ''}">${esc(t.title)}${t.daily ? ' <span class="badge warn">harian</span>' : ''}</div></div>`; }
 function todayView() {
   const now = new Date(), items = agenda(now), nextIdx = items.findIndex(i => i.date > now);
   const name = (S.account && S.account.name) || prayerCfg().userName;
   const todos = list('todo'), tk = todayKey();
-  const isDone = t => t.daily ? t.doneDay === tk : !!t.done;
   const dateTxt = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''} · ${esc(dateTxt)}</small>
+  const hw = list('homework').filter(h => !h.done).sort((a, b) => (a.due || '').localeCompare(b.due || '')).slice(0, 3);
+  return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''} 👋 · ${esc(dateTxt)}</small>
     <h1 id="npName">Sholat berikutnya</h1><div class="big" id="npCount">--</div><small id="npTime"></small></div>
-    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/>
-    <circle id="npRing" cx="60" cy="60" r="50" fill="none" stroke="#e3b341" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
-    <text x="60" y="68" text-anchor="middle" font-size="26" fill="#fff">🕌</text></svg></section>
-  <div class="card"><h2>Hari ini</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><div><div class="t">${esc(it.emoji)} ${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
-  <div class="card"><h2>To-do (${todos.filter(t => !isDone(t)).length} belum)</h2>${todos.slice(0, 6).map(t => todoRow(t, isDone(t))).join('') || '<div class="empty">Belum ada to-do.</div>'}</div>`;
+    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#ff45b3"/><stop offset=".5" stop-color="#9445ff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs>
+    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/>
+    <circle id="npRing" cx="60" cy="60" r="50" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
+    <text x="60" y="70" text-anchor="middle" font-size="30">🕌</text></svg></section>
+  <div class="card"><h2><span class="em">📅</span>Hari ini</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${esc(it.emoji)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
+  ${hw.length ? `<div class="card"><h2><span class="em">📝</span>PR & ujian terdekat</h2>${hw.map(h => `<div class="row"><span class="em">${h.kind === 'ujian' ? '🧪' : '📝'}</span><div class="grow">${esc(h.subject)} ${esc(h.title)}<div class="sub">${esc(dueTxt(h.due))}</div></div></div>`).join('')}</div>` : ''}
+  <div class="card"><h2><span class="em">✅</span>To-do (${todos.filter(t => !isDoneTodo(t, tk)).length} belum)</h2>${todos.slice(0, 6).map(t => todoRow(t, isDoneTodo(t, tk))).join('') || '<div class="empty">Belum ada to-do.</div>'}</div>`;
 }
 function tick() {
   const np = nextPrayer(); if (!np || !$('#npCount')) return;
@@ -246,46 +301,135 @@ function tick() {
 }
 setInterval(() => { if (tab === 'today' && S.key) tick(); }, 1000);
 function daysTxt(d) { d = d || []; if (d.length === 7) return 'Setiap hari'; if (d.join() === '2,3,4,5,6') return 'Hari kerja'; return d.map(x => DAYS[x - 1]).join(', ') || 'Tidak aktif'; }
+function dueTxt(s) {
+  if (!s) return '';
+  const d = new Date(s + 'T00:00:00'), t = new Date(todayKey() + 'T00:00:00'), n = Math.round((d - t) / 864e5);
+  return 'Tenggat ' + d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) + ' · ' + (n === 0 ? 'hari ini' : n === 1 ? 'besok' : n < 0 ? 'lewat ' + (-n) + ' hari' : n + ' hari lagi');
+}
 function schedView() {
   const rs = list('reminder').sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
-  return `<div class="card"><h2>Jadwal & alarm</h2>${rs.map(r => `<div class="row"><span class="em">${esc(r.emoji || '⏰')}</span>
+  return `<div class="card"><h2><span class="em">⏰</span>Jadwal & alarm</h2>${rs.map(r => `<div class="row"><span class="em">${esc(r.emoji || '⏰')}</span>
     <div class="grow" data-edit="${esc(r.id)}" style="cursor:pointer"><b style="font-variant-numeric:tabular-nums">${pad(r.hour)}:${pad(r.minute)}</b> ${esc(r.title)}<div class="sub">${esc(daysTxt(r.days))}${r.message ? ' · ' + esc(r.message) : ''}</div></div>
     <button class="sw ${r.enabled !== false ? 'on' : ''}" data-toggle="${esc(r.id)}" aria-label="Aktif"></button></div>`).join('') || '<div class="empty">Belum ada jadwal. Ketuk + untuk menambah.</div>'}
-    <p class="sub" style="white-space:normal">Jadwal muncul di Touch Bar Mac kamu setelah tersinkron.</p></div>
-  <button class="btn gold fab" id="add" aria-label="Tambah jadwal">+</button>`;
+    <p class="sub wrap">Jadwal muncul di Touch Bar Mac kamu setelah tersinkron.</p></div>
+  <button class="btn fab" data-act="addRem" aria-label="Tambah jadwal">+</button>`;
 }
-function todoRow(t, done) { return `<div class="row"><button class="chk ${done ? 'on' : ''}" data-check="${esc(t.id)}" aria-label="Selesai">${done ? '✓' : ''}</button><div class="grow ${done ? 'done' : ''}">${esc(t.title)}${t.daily ? ' <span class="badge warn">harian</span>' : ''}</div></div>`; }
+
+// ---------- Sekolah ----------
+function schoolView() {
+  const profs = list('school');
+  if (!curProf || !profs.find(p => p.id === curProf)) curProf = profs[0] && profs[0].id;
+  const p = profs.find(x => x.id === curProf);
+  let h = `<div class="chips">${profs.map(x => `<button class="chip ${x.id === curProf ? 'on' : ''}" data-prof="${esc(x.id)}">${esc(x.emoji || '🎒')} ${esc(x.name)}</button>`).join('')}<button class="chip" data-act="newProf">＋ Profil</button></div>`;
+  if (!p) {
+    return h + `<div class="card stack"><h2><span class="em">🎒</span>Jadwal sekolah</h2><p class="sub wrap">Buat profil untuk diri sendiri, tiap anak, atau jadwal mengajar sebagai guru.</p>
+      <button class="btn" data-act="newProf">🎒 Buat jadwal murid</button><button class="btn cyan" data-act="newGuru">🧑‍🏫 Buat jadwal guru</button></div>` + joinCard();
+  }
+  const les = (p.lessons || []).filter(l => l.day === curDay).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0));
+  const hw = list('homework').filter(x => (x.profileId || '').toLowerCase() === p.id.toLowerCase()).sort((a, b) => (a.done - b.done) || (a.due || '').localeCompare(b.due || ''));
+  h += `<div class="card"><h2><span class="em">${esc(p.emoji || '🎒')}</span>${esc(p.name)} <span class="badge" style="margin-left:auto">${p.role === 'guru' ? 'Guru' : 'Murid'}</span></h2>
+    ${p.classCode ? `<p class="sub wrap" style="color:var(--cyan)">🔗 Mengikuti kelas ${esc(p.className || p.classCode)} (kode ${esc(p.classCode)}). Jadwal diatur sekolah/guru.</p>` : ''}
+    <div class="days" id="dayPick">${[2,3,4,5,6,7,1].map(d => `<button data-day="${d}" class="${d === curDay ? 'on' : ''}">${DAYS[d - 1]}</button>`).join('')}</div>
+    <ul class="tl" style="margin-top:8px">${les.map(l => `<li ${p.classCode ? '' : `data-les="${esc(l.id)}" style="cursor:pointer"`}><time>${esc(l.start)}</time><span class="e">📚</span><div><div class="t">${esc(l.subject || '(tanpa nama)')}</div><div class="sub">${esc([l.start + '–' + l.end, l.teacher, l.room && 'Ruang ' + l.room, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '))}</div></div></li>`).join('') || `<li class="empty">Belum ada pelajaran hari ${DAYS[curDay - 1]}.</li>`}</ul>
+    ${p.classCode ? '' : '<button class="btn cyan" data-act="addLes" style="width:100%;margin-top:8px">＋ Jam pelajaran</button>'}
+    <button class="btn ghost" data-act="profSet" style="width:100%;margin-top:8px">⚙️ Pengaturan profil</button></div>
+  <div class="card stack"><h2><span class="em">📝</span>PR & ujian</h2>
+    <form id="hwForm" class="stack"><div class="g2"><select id="hwKind"><option value="pr">📝 PR</option><option value="ujian">🧪 Ujian</option></select><input id="hwDue" type="date" value="${dkey(new Date(Date.now() + 864e5))}"></div>
+    <input id="hwSub" list="subs" placeholder="Mapel"><datalist id="subs">${[...new Set((p.lessons || []).map(l => l.subject).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+    <input id="hwTitle" placeholder="Keterangan, mis. hal. 45 no 1–10"><button class="btn" type="submit">Tambah</button></form>
+    ${hw.map(x => `<div class="row"><button class="chk ${x.done ? 'on' : ''}" data-hw="${esc(x.id)}">${x.done ? '✓' : ''}</button><span class="em">${x.kind === 'ujian' ? '🧪' : '📝'}</span><div class="grow ${x.done ? 'done' : ''}">${esc(x.subject)} ${esc(x.title)}<div class="sub">${esc(dueTxt(x.due))}</div></div><button class="btn ghost" data-hwdel="${esc(x.id)}" style="min-height:36px;padding:6px 10px">✕</button></div>`).join('') || '<div class="empty">Belum ada PR atau ujian.</div>'}</div>`;
+  if (!p.classCode) h += `<div class="card stack"><h2><span class="em">👥</span>Bagikan ke murid / orang tua</h2>
+    <p class="sub wrap">Untuk guru, sekolah, atau bimbel: jadwal ini jadi kode kelas. Murid cukup memasukkan kodenya.</p>
+    ${p.shareCode ? `<div class="code">${esc(p.shareCode)}</div>` : ''}
+    <input id="schName" placeholder="Nama sekolah / bimbel (opsional)"><button class="btn cyan" data-act="share">${p.shareCode ? 'Kirim pembaruan jadwal' : 'Buat kode kelas'}</button>
+    ${shareMsg ? `<div class="sub wrap" style="color:var(--cyan)">${esc(shareMsg)}</div>` : ''}</div>`;
+  return h + joinCard();
+}
+function joinCard() {
+  return `<div class="card stack"><h2><span class="em">🔗</span>Punya kode kelas?</h2><p class="sub wrap">Masukkan kode dari sekolah/bimbel. Jadwal otomatis ikut berubah bila sekolah mengubahnya.</p>
+    <form id="joinForm" class="g2"><input id="joinCode" placeholder="Mis. K7XQ2M" autocapitalize="characters"><button class="btn cyan" type="submit">Gabung</button></form>
+    ${joinErr ? `<div class="err">${esc(joinErr)}</div>` : ''}</div>`;
+}
+function profEditor() {
+  const p = list('school').find(x => x.id === curProf); if (!p) return;
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Pengaturan profil</h2>
+    <div class="two" style="grid-template-columns:70px minmax(0,1fr)"><input id="pEmoji" value="${esc(p.emoji || '🎒')}" maxlength="4"><input id="pName" value="${esc(p.name)}" placeholder="Nama, mis. Budi kelas 5A"></div>
+    <div class="g2"><select id="pRole"><option value="murid" ${p.role !== 'guru' ? 'selected' : ''}>Murid</option><option value="guru" ${p.role === 'guru' ? 'selected' : ''}>Guru</option></select>
+    <select id="pRem">${[0,5,10,15,30].map(m => `<option value="${m}" ${p.remindMinutes === m ? 'selected' : ''}>Ingatkan ${m} mnt sebelum</option>`).join('')}</select></div>
+    <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pBring" style="width:20px;height:20px" ${p.bringReminder !== false ? 'checked' : ''}> Malam sebelumnya ingatkan bawaan & PR, jam</label>
+    <select id="pHour">${[17,18,19,20,21].map(h => `<option value="${h}" ${p.bringHour === h ? 'selected' : ''}>${h}:00</option>`).join('')}</select>
+    ${p.classCode ? '<button class="btn ghost" id="pUnlink" type="button">Lepas dari kode kelas (ubah jadwal sendiri)</button>' : ''}
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="pCancel" style="flex:1">Batal</button><button class="btn" id="pSave" style="flex:2">Simpan</button></div>
+    <button class="btn red" id="pDel" style="width:100%">Hapus profil</button></div>`;
+  $('#sheet').classList.add('open');
+  $('#pCancel').onclick = closeSheet;
+  $('#pSave').onclick = () => { change(p.id, 'school', Object.assign({}, p, { emoji: $('#pEmoji').value || '🎒', name: $('#pName').value.trim() || 'Profil', role: $('#pRole').value, remindMinutes: +$('#pRem').value, bringReminder: $('#pBring').checked, bringHour: +$('#pHour').value }), false); closeSheet(); };
+  const u = $('#pUnlink'); if (u) u.onclick = () => { change(p.id, 'school', Object.assign({}, p, { classCode: '' }), false); closeSheet(); };
+  const del = $('#pDel');
+  del.onclick = () => { if (del.dataset.sure) { for (const h of list('homework').filter(h => (h.profileId || '').toLowerCase() === p.id.toLowerCase())) change(h.id, 'homework', {}, true); change(p.id, 'school', {}, true); curProf = null; closeSheet(); } else { del.dataset.sure = 1; del.textContent = 'Ketuk sekali lagi untuk menghapus'; } };
+}
+function lessonEditor(lid) {
+  const p = list('school').find(x => x.id === curProf); if (!p) return;
+  const cur = (p.lessons || []).find(l => l.id === lid);
+  const lastEnd = Math.max(...(p.lessons || []).filter(l => l.day === curDay).map(l => mins(l.end) || 0), 415);
+  const f = m => pad(Math.min(23, Math.floor(m / 60))) + ':' + pad(m % 60);
+  const l = cur || { id: uuid(), day: curDay, start: f(lastEnd + 5), end: f(lastEnd + 45), subject: '', teacher: '', room: '', books: '' };
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${cur ? 'Ubah' : 'Tambah'} jam pelajaran · ${DAYS[l.day - 1]}</h2>
+    <div class="g2"><input type="time" id="lStart" value="${esc(l.start)}"><input type="time" id="lEnd" value="${esc(l.end)}"></div>
+    <input id="lSub" value="${esc(l.subject)}" placeholder="${p.role === 'guru' ? 'Mapel / kelas' : 'Mata pelajaran'}">
+    <div class="g2"><input id="lTeacher" value="${esc(l.teacher)}" placeholder="${p.role === 'guru' ? 'Kelas' : 'Guru'}"><input id="lRoom" value="${esc(l.room)}" placeholder="Ruang"></div>
+    <input id="lBooks" value="${esc(l.books)}" placeholder="Bawa: buku, LKS, baju olahraga…">
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="lCancel" style="flex:1">Batal</button><button class="btn" id="lSave" style="flex:2">Simpan</button></div>
+    ${cur ? '<button class="btn red" id="lDel" style="width:100%">Hapus jam pelajaran</button>' : ''}</div>`;
+  $('#sheet').classList.add('open'); $('#lSub').focus();
+  $('#lCancel').onclick = closeSheet;
+  $('#lSave').onclick = () => {
+    const nl = Object.assign({}, l, { start: $('#lStart').value || l.start, end: $('#lEnd').value || l.end, subject: $('#lSub').value.trim(), teacher: $('#lTeacher').value.trim(), room: $('#lRoom').value.trim(), books: $('#lBooks').value.trim() });
+    const lessons = (p.lessons || []).filter(x => x.id !== l.id).concat([nl]);
+    change(p.id, 'school', Object.assign({}, p, { lessons }), false); closeSheet();
+  };
+  const del = $('#lDel'); if (del) del.onclick = () => { change(p.id, 'school', Object.assign({}, p, { lessons: (p.lessons || []).filter(x => x.id !== l.id) }), false); closeSheet(); };
+}
+
 function todoView() {
   const tk = todayKey(), todos = list('todo').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-  const isDone = t => t.daily ? t.doneDay === tk : !!t.done;
-  const open = todos.filter(t => !isDone(t)), done = todos.filter(isDone);
-  return `<div class="card stack"><h2>Tambah to-do</h2><form id="tform" class="stack"><input id="tnew" placeholder="Mis. Kirim invoice villa" autocomplete="off">
-    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="tdaily" style="width:20px;height:20px"> Ulang setiap hari</label>
+  const open = todos.filter(t => !isDoneTodo(t, tk)), done = todos.filter(t => isDoneTodo(t, tk));
+  return `<div class="card stack"><h2><span class="em">➕</span>Tambah to-do</h2><form id="tform" class="stack"><input id="tnew" placeholder="Mis. Kirim invoice villa" autocomplete="off">
+    <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tdaily" style="width:20px;height:20px"> Ulang setiap hari</label>
     <button class="btn" type="submit">Tambah</button></form></div>
-  <div class="card"><h2>Belum selesai (${open.length})</h2>${open.map(t => todoRow(t, false)).join('') || '<div class="empty">Semua beres 🎉</div>'}</div>
-  ${done.length ? `<div class="card"><h2>Selesai (${done.length})</h2>${done.map(t => todoRow(t, true) .replace('</div></div>', `</div><button class="btn ghost" data-del="${esc(t.id)}" style="min-height:36px;padding:6px 10px">Hapus</button></div>`)).join('')}</div>` : ''}`;
+  <div class="card"><h2><span class="em">⏳</span>Belum selesai (${open.length})</h2>${open.map(t => todoRow(t, false)).join('') || '<div class="empty">Semua beres 🎉</div>'}</div>
+  ${done.length ? `<div class="card"><h2><span class="em">🏁</span>Selesai (${done.length})</h2>${done.map(t => todoRow(t, true).replace('</div></div>', `</div><button class="btn ghost" data-del="${esc(t.id)}" style="min-height:36px;padding:6px 10px">Hapus</button></div>`)).join('')}</div>` : ''}`;
 }
 function accView() {
   const a = S.account || {}, until = a.plan_until ? new Date(a.plan_until) : null;
   const plan = a.plan === 'lifetime' ? 'Pro Seumur Hidup' : a.plan === 'pro' ? 'Pro' : a.plan === 'trial' ? (a.is_pro ? 'Uji Coba Pro' : 'Uji coba berakhir') : 'Gratis';
   const wa = (a.wa || '').replace(/^62/, '0');
-  return `<div class="card stack"><h2>Profil</h2><input id="nm" value="${esc(a.name || '')}" placeholder="Nama panggilan"><button class="btn ghost" id="saveName">Simpan nama</button>
-    <div class="sub">WhatsApp: ${esc(wa)}</div><div><span class="badge ${a.is_pro ? '' : 'warn'}">${esc(plan)}</span>${a.plan === 'trial' && until ? ' <span class="sub">sampai ' + esc(until.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })) + '</span>' : ''}</div></div>
-  <div class="card stack"><h2>Sinkron</h2><div>${navigator.onLine ? '🟢 Online' : '🟠 Offline — perubahan disimpan di HP'}</div>
+  const pi = payInfo || { plans: [] };
+  return `<div class="card stack"><h2><span class="em">👤</span>Profil</h2><input id="nm" value="${esc(a.name || '')}" placeholder="Nama panggilan"><button class="btn ghost" data-act="saveName">Simpan nama</button>
+    <div class="sub">WhatsApp: ${esc(wa)}</div><div><span class="badge ${a.is_pro ? '' : 'warn'}">${esc(plan)}</span>${(a.plan === 'trial' || a.plan === 'pro') && until ? ' <span class="sub">sampai ' + esc(until.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })) + '</span>' : ''}</div></div>
+  ${a.plan !== 'lifetime' ? `<div class="card stack"><h2><span class="em">⭐</span>Upgrade ke Pro</h2><p class="sub wrap">Pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.</p>
+    <div class="g2">${pi.plans.map(x => `<div class="plan stack"><div>${esc(x.label)}</div><b>${esc(rupiah(x.price))}</b><button class="btn" data-plan="${esc(x.plan)}">Pilih</button></div>`).join('') || '<div class="empty">Memuat harga…</div>'}</div>
+    ${bill ? `<div class="bill stack"><div class="sub">Kode tagihan</div><div class="code" style="color:var(--cyan);text-shadow:0 0 14px var(--cyan)">${esc(bill.code)}</div>
+      <div><b>${esc(bill.plan_label)} · ${esc(rupiah(bill.amount))}</b></div><div class="wrap">${esc(pi.pay_info || 'Info pembayaran belum diatur JAGA. Hubungi JAGA lewat WhatsApp.')}</div>
+      ${pi.owner_wa ? `<a class="btn cyan" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(waNum(pi.owner_wa))}?text=${encodeURIComponent('Halo JAGA, saya sudah bayar Jaga Pengingat ' + bill.plan_label + '. Kode: ' + bill.code + ', WA akun: ' + wa)}">📲 Kirim bukti lewat WhatsApp</a>` : ''}
+      <div class="sub wrap">Setelah JAGA mengonfirmasi, akunmu otomatis jadi Pro.</div></div>` : ''}
+    ${payErr ? `<div class="err">${esc(payErr)}</div>` : ''}</div>` : ''}
+  <div class="card stack"><h2><span class="em">☁️</span>Sinkron</h2><div>${navigator.onLine ? '🟢 Online' : '🟠 Offline — perubahan disimpan di HP'}</div>
     <div class="sub">${S.lastSync ? 'Terakhir: ' + esc(new Date(S.lastSync).toLocaleString('id-ID')) : 'Belum pernah'}${Object.keys(S.pending).length ? ' · ' + Object.keys(S.pending).length + ' menunggu' : ''}</div>
-    ${syncState === 'err' ? `<div class="err">${esc(syncMsg)}</div>` : ''}<button class="btn ghost" id="syncNow">Sinkron sekarang</button></div>
-  <div class="card"><h2>Perangkat</h2>${(S.devices || []).map(d => `<div class="row"><span class="em">${d.platform === 'mac' ? '💻' : '📱'}</span><div class="grow">${esc(d.label || 'Perangkat')}</div>${d.this ? '<span class="badge">ini</span>' : ''}</div>`).join('') || '<div class="empty">Memuat…</div>'}</div>
-  <div class="card stack"><h2>Pasang di layar utama HP</h2><p class="sub" style="white-space:normal">iPhone: Safari → tombol Bagikan → “Tambah ke Layar Utama”. Android: Chrome → menu ⋮ → “Tambahkan ke layar utama”.</p></div>
-  <div class="card"><button class="btn red" id="logout" style="width:100%">Keluar</button><div id="logoutAsk"></div></div>`;
+    ${syncState === 'err' ? `<div class="err">${esc(syncMsg)}</div>` : ''}<button class="btn ghost" data-act="syncNow">Sinkron sekarang</button></div>
+  <div class="card"><h2><span class="em">📱</span>Perangkat</h2>${(S.devices || []).map(d => `<div class="row"><span class="em">${d.platform === 'mac' ? '💻' : '📱'}</span><div class="grow">${esc(d.label || 'Perangkat')}</div>${d.this ? '<span class="badge">ini</span>' : ''}</div>`).join('') || '<div class="empty">Memuat…</div>'}</div>
+  <div class="card stack"><h2><span class="em">📲</span>Pasang di layar utama</h2><p class="sub wrap">iPhone: Safari → tombol Bagikan → “Tambah ke Layar Utama”. Android: Chrome → menu ⋮ → “Tambahkan ke layar utama”.</p></div>
+  <div class="card"><button class="btn red" data-act="logout" style="width:100%">Keluar</button><div id="logoutAsk"></div></div>`;
 }
+const waNum = w => { w = String(w || '').replace(/\D/g, ''); return w.startsWith('0') ? '62' + w.slice(1) : w; };
 function loginView() {
-  return `<div class="login stack"><div class="logo"><span style="font-size:32px">⏰</span></div>
-    <h1>Jaga Pengingat</h1><p class="sub" style="white-space:normal;font-size:15px">Atur jadwal, alarm, waktu sholat dan to-do dari HP. Semuanya muncul di Touch Bar Mac kamu.</p>
+  return `<div class="login stack"><div class="logo"><span style="font-size:32px;filter:drop-shadow(0 0 8px #ffd14d)">⏰</span></div>
+    <h1>Jaga Pengingat</h1><p class="sub wrap" style="font-size:15px">Jadwal, alarm, waktu sholat, sekolah dan to-do dari HP — semuanya muncul di Touch Bar Mac kamu. ✨</p>
     <form id="lform" class="stack"><input id="wa" inputmode="tel" placeholder="Nomor WhatsApp, mis. 0812xxxxxxx" ${otpSent ? 'disabled' : ''} value="${esc(window._wa || '')}">
     ${otpSent ? '<input id="otp" inputmode="numeric" maxlength="6" placeholder="Kode 6 angka dari WhatsApp" autocomplete="one-time-code">' : ''}
-    <button class="btn gold" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : otpSent ? 'Masuk' : 'Kirim kode lewat WhatsApp'}</button>
+    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : otpSent ? 'Masuk' : '📲 Kirim kode lewat WhatsApp'}</button>
     ${otpSent ? '<button class="btn ghost" type="button" id="chg">Ganti nomor</button>' : ''}</form>
-    ${loginErr ? `<div class="err">${esc(loginErr)}</div>` : ''}<p class="sub" style="white-space:normal">Tanpa kata sandi. Akun baru langsung dapat uji coba Pro 14 hari.</p></div>`;
+    ${loginErr ? `<div class="err">${esc(loginErr)}</div>` : ''}<p class="sub wrap">Tanpa kata sandi. Akun baru langsung dapat uji coba Pro 14 hari.</p></div>`;
 }
 function bindLogin() {
   $('#lform').onsubmit = async e => {
@@ -314,6 +458,10 @@ async function loadMe() {
   if (S.demo || !S.key) return;
   try { const r = await rpc('pr_me', { p_key: S.key }); S.account = r.account; S.devices = r.devices; save(); if (tab === 'acc') render(); } catch (e) {}
 }
+async function loadPay() {
+  if (S.demo || payInfo) return;
+  try { payInfo = await rpc('pr_pay_info', {}); if (tab === 'acc') render(); } catch (e) {}
+}
 
 // ---------- lembar edit jadwal ----------
 function openEditor(id) {
@@ -324,7 +472,7 @@ function openEditor(id) {
     <div class="two"><input type="time" id="eTime" value="${pad(r.hour)}:${pad(r.minute)}"><input id="eEmoji" value="${esc(r.emoji)}" maxlength="4" aria-label="Emoji"><input id="eTitle" value="${esc(r.title)}" placeholder="Judul, mis. Meeting tim"></div>
     <input id="eMsg" value="${esc(r.message)}" placeholder="Pesan di Touch Bar"><input id="eNote" value="${esc(r.note)}" placeholder="Catatan (opsional)">
     <div class="days" id="eDays">${DAYS.map((d, i) => `<button type="button" data-d="${i + 1}" class="${days.includes(i + 1) ? 'on' : ''}">${d}</button>`).join('')}</div>
-    <div style="display:flex;gap:8px"><button class="btn ghost" id="eCancel" style="flex:1">Batal</button><button class="btn gold" id="eSave" style="flex:2">Simpan</button></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="eCancel" style="flex:1">Batal</button><button class="btn" id="eSave" style="flex:2">Simpan</button></div>
     ${cur ? '<button class="btn red" id="eDel" style="width:100%">Hapus jadwal</button>' : ''}</div>`;
   $('#sheet').classList.add('open'); $('#eTitle').focus();
   $('#eDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = +b.dataset.d; days = days.includes(d) ? days.filter(x => x !== d) : [...days, d].sort(); b.classList.toggle('on'); };
@@ -341,26 +489,59 @@ function closeSheet() { $('#sheet').classList.remove('open'); }
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
 // ---------- interaksi ----------
-$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); if (tab === 'acc') loadMe(); scrollTo(0, 0); };
-$('#app').addEventListener('click', e => {
-  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],#add,#syncNow,#saveName,#logout,#logoutYes');
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); if (tab === 'acc') { loadMe(); loadPay(); } if (tab === 'school') refreshClasses(); scrollTo(0, 0); };
+$('#app').addEventListener('click', async e => {
+  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-hwdel],[data-plan],#logoutYes');
   if (!t) return;
-  if (t.dataset.toggle) { const r = list('reminder').find(x => x.id === t.dataset.toggle); if (r) change(r.id, 'reminder', Object.assign(r, { enabled: r.enabled === false }), false); }
-  else if (t.dataset.edit) openEditor(t.dataset.edit);
-  else if (t.dataset.check) { const x = list('todo').find(v => v.id === t.dataset.check), tk = todayKey(); if (x) { if (x.daily) x.doneDay = x.doneDay === tk ? '' : tk; else x.done = !x.done; change(x.id, 'todo', x, false); } }
-  else if (t.dataset.del) change(t.dataset.del, 'todo', {}, true);
-  else if (t.id === 'add') openEditor(null);
-  else if (t.id === 'syncNow') sync();
-  else if (t.id === 'saveName') { const n = $('#nm').value.trim(); S.account = Object.assign({}, S.account, { name: n }); save(); if (!S.demo) rpc('pr_set_name', { p_key: S.key, p_name: n }).then(r => { S.account = r.account; save(); }).catch(() => {}); t.textContent = 'Tersimpan ✓'; }
-  else if (t.id === 'logout') $('#logoutAsk').innerHTML = '<p class="sub" style="white-space:normal">Data di HP ini akan dihapus. Jadwal tetap aman di akun dan Mac kamu.</p><button class="btn red" id="logoutYes" style="width:100%">Ya, keluar</button>';
-  else if (t.id === 'logoutYes') { if (!S.demo) rpc('pr_logout', { p_key: S.key }).catch(() => {}); S = { key: '', account: null, cursor: 0, items: {}, pending: {}, lastSync: 0, devices: [] }; try { localStorage.removeItem(LS); } catch (e) {} render(); }
+  const d = t.dataset;
+  if (d.toggle) { const r = list('reminder').find(x => x.id === d.toggle); if (r) change(r.id, 'reminder', Object.assign(r, { enabled: r.enabled === false }), false); }
+  else if (d.edit) openEditor(d.edit);
+  else if (d.check) { const x = list('todo').find(v => v.id === d.check), tk = todayKey(); if (x) { if (x.daily) x.doneDay = x.doneDay === tk ? '' : tk; else x.done = !x.done; change(x.id, 'todo', x, false); } }
+  else if (d.del) change(d.del, 'todo', {}, true);
+  else if (d.prof) { curProf = d.prof; render(); }
+  else if (d.day) { curDay = +d.day; render(); }
+  else if (d.les) lessonEditor(d.les);
+  else if (d.hw) { const x = list('homework').find(v => v.id === d.hw); if (x) change(x.id, 'homework', Object.assign(x, { done: !x.done }), false); }
+  else if (d.hwdel) change(d.hwdel, 'homework', {}, true);
+  else if (d.plan) {
+    payErr = '';
+    if (S.demo) { bill = { code: 'JP-1042', plan_label: (payInfo.plans.find(x => x.plan === d.plan) || {}).label, amount: (payInfo.plans.find(x => x.plan === d.plan) || {}).price }; render(); return; }
+    try { const r = await rpc('pr_pay_request', { p_key: S.key, p_plan: d.plan }); if (!r.ok) throw new Error(r.error); bill = r.payment; payInfo = r.info; } catch (err) { payErr = err.message; }
+    render();
+  }
+  else if (d.act === 'addRem') openEditor(null);
+  else if (d.act === 'newProf' || d.act === 'newGuru') { const id = uuid(), g = d.act === 'newGuru'; curProf = id; change(id, 'school', { id, name: g ? 'Jadwal mengajar' : (list('school').length ? 'Anak ' + (list('school').length + 1) : 'Saya'), emoji: g ? '🧑‍🏫' : '🎒', role: g ? 'guru' : 'murid', enabled: true, remindMinutes: 5, bringReminder: true, bringHour: 19, lessons: [], classCode: '', className: '', shareCode: '' }, false); profEditor(); }
+  else if (d.act === 'addLes') lessonEditor(null);
+  else if (d.act === 'profSet') profEditor();
+  else if (d.act === 'share') {
+    const p = list('school').find(x => x.id === curProf); if (!p) return;
+    if (S.demo) { shareMsg = 'Contoh: kode kelas dibuat ✓'; change(p.id, 'school', Object.assign({}, p, { shareCode: 'K7XQ2M' }), false); return; }
+    try { const r = await rpc('pr_class_save', { p_key: S.key, p_code: p.shareCode || '', p_name: p.name, p_school: ($('#schName') || {}).value || '', p_lessons: p.lessons || [] }); if (!r.ok) throw new Error(r.error); shareMsg = 'Jadwal dibagikan dengan kode ' + r.code + ' ✓'; if (r.code !== p.shareCode) change(p.id, 'school', Object.assign({}, p, { shareCode: r.code }), false); else render(); } catch (err) { shareMsg = err.message; render(); }
+  }
+  else if (d.act === 'syncNow') sync();
+  else if (d.act === 'saveName') { const n = $('#nm').value.trim(); S.account = Object.assign({}, S.account, { name: n }); save(); if (!S.demo) rpc('pr_set_name', { p_key: S.key, p_name: n }).then(r => { S.account = r.account; save(); }).catch(() => {}); t.textContent = 'Tersimpan ✓'; }
+  else if (d.act === 'logout') $('#logoutAsk').innerHTML = '<p class="sub wrap">Data di HP ini akan dihapus. Jadwal tetap aman di akun dan Mac kamu.</p><button class="btn red" id="logoutYes" style="width:100%">Ya, keluar</button>';
+  else if (t.id === 'logoutYes') { if (!S.demo) rpc('pr_logout', { p_key: S.key }).catch(() => {}); S = blank(); try { localStorage.removeItem(LS); } catch (e) {} render(); }
 });
-$('#app').addEventListener('submit', e => {
-  if (e.target.id !== 'tform') return;
+$('#app').addEventListener('submit', async e => {
   e.preventDefault();
-  const v = $('#tnew').value.trim(); if (!v) return;
-  const id = uuid(); change(id, 'todo', { id, title: v, done: false, daily: $('#tdaily').checked, doneDay: '', createdAt: Date.now() }, false);
-  const n = $('#tnew'); if (n) n.focus();
+  if (e.target.id === 'tform') {
+    const v = $('#tnew').value.trim(); if (!v) return;
+    const id = uuid(); change(id, 'todo', { id, title: v, done: false, daily: $('#tdaily').checked, doneDay: '', createdAt: Date.now() }, false);
+    const n = $('#tnew'); if (n) n.focus();
+  } else if (e.target.id === 'hwForm') {
+    const sub = $('#hwSub').value.trim(), ti = $('#hwTitle').value.trim(); if (!sub && !ti) return;
+    const id = uuid(); change(id, 'homework', { id, profileId: curProf, subject: sub, title: ti, kind: $('#hwKind').value, due: $('#hwDue').value, done: false }, false);
+  } else if (e.target.id === 'joinForm') {
+    const code = $('#joinCode').value.trim().toUpperCase(); if (code.length < 4) return;
+    joinErr = '';
+    if (S.demo) { joinErr = 'Di pratinjau, gabung kelas tidak tersambung ke server.'; render(); return; }
+    try {
+      const r = await rpc('pr_class_get', { p_code: code }); if (!r.ok) throw new Error(r.error);
+      const id = uuid(); curProf = id; S.classAt[code] = Date.now();
+      change(id, 'school', { id, name: r.name || 'Kelas ' + code, emoji: '🏫', role: 'murid', enabled: true, remindMinutes: 5, bringReminder: true, bringHour: 19, lessons: r.lessons || [], classCode: code, className: [r.name, r.school].filter(Boolean).join(' · '), shareCode: '' }, false);
+    } catch (err) { joinErr = err.message === 'Failed to fetch' ? 'Tidak ada internet.' : err.message; render(); }
+  }
 });
 
 render(); sync(); loadMe();

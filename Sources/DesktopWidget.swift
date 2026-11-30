@@ -263,19 +263,20 @@ struct PrayerWidgetView: View {
                 Text("Waktu sholat nonaktif").font(.system(size: 13)).foregroundColor(wDim).padding(.top, 8)
             }
             Spacer(minLength: 6)
-            HStack(spacing: 0) {
+            HStack(spacing: 1) {
                 ForEach(Array(list.enumerated()), id: \.offset) { _, item in
                     let isNext = np.map { abs($0.date.timeIntervalSince(item.1)) < 1 } ?? false
                     VStack(spacing: 2) {
-                        Text(shortName(item.0)).font(.system(size: 9, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(f.string(from: item.1)).font(.system(size: 10.5, weight: isNext ? .bold : .regular)).monospacedDigit()
+                        Text(shortName(item.0)).font(.system(size: 9, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(f.string(from: item.1)).font(.system(size: 10, weight: isNext ? .bold : .regular)).monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity)
                     .foregroundColor(isNext ? wGold : .white.opacity(item.1 < now ? 0.4 : 0.85))
                 }
             }
         }
-        .padding(14)
+        .padding(.horizontal, 11).padding(.vertical, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

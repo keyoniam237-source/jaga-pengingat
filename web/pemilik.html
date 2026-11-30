@@ -143,6 +143,7 @@ Object.assign(ICONS, {
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.7-1.2-2-2l1-1-1-2z"/>'
 });
 let tab = 'home', payFilter = 'paid', period = 'all', payQ = '', q = '', accFilter = 'all', accSort = 'new';
+let lastLogin = ''; try { lastLogin = localStorage.getItem('jagakuOwnerLogin') || ''; } catch (e) {}
 let ov = null, ins = null, pays = [], accs = [], msg = '', err = '', busy = false;
 
 // ---------- data contoh (pratinjau) ----------
@@ -393,18 +394,21 @@ function setView() {
 function loginView() {
   return `<div class="login card stack"><img src="${LOGO}" alt="Jagaku" width="56" height="63" style="display:block"><h2 class="brand" style="font-size:24px;margin:0">Portal Pemilik</h2>
     <p class="sub">Jagaku · masuk dengan akun pemilik yang sama seperti Jaga Kasir.</p>
-    <form id="lf" class="stack"><input id="u" placeholder="Nama pengguna pemilik" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="p" type="password" placeholder="Kata sandi" autocomplete="current-password">
+    <form id="lf" class="stack"><input id="u" name="owner_id" placeholder="ID pemilik" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(lastLogin)}"><input id="p" name="owner_pass" type="password" placeholder="Kata sandi pemilik" autocomplete="current-password">
     <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : 'Masuk'}</button></form>${err ? `<div class="err">${esc(err)}</div>` : ''}
-    <div class="hint">Pakai <b>nama pengguna pemilik</b> (bukan nomor WA atau nama akun Jagaku) dan kata sandi pemilik yang sama dengan portal Jaga Kasir.</div></div>`;
+    <div class="hint">Pakai <b>ID pemilik</b> (bukan nomor WA atau nama akun Jagaku) dan kata sandi pemilik yang sama dengan portal Jaga Kasir.</div></div>`;
 }
 function bindLogin() {
   $('#lf').onsubmit = async e => {
-    e.preventDefault(); busy = true; err = ''; render();
+    e.preventDefault();
+    const login = $('#u').value.trim(), pass = $('#p').value;
+    if (!login || !pass) { err = 'Isi nama pengguna pemilik dan kata sandi.'; lastLogin = login; render(); return; }
+    lastLogin = login; busy = true; err = ''; render();
     try {
       const k = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
-      const r = await rpc('jk_owner_login', { p_login: $('#u').value.trim(), p_pass: $('#p').value, p_key: k });
+      const r = await rpc('jk_owner_login', { p_login: login, p_pass: pass, p_key: k });
       if (!r.ok) throw new Error(r.error || 'Gagal masuk.');
-      key = k; try { localStorage.setItem(LSK, k); } catch (x) {}
+      key = k; try { localStorage.setItem(LSK, k); localStorage.setItem('jagakuOwnerLogin', login); } catch (x) {}
       busy = false; await load(); return;
     } catch (x) { err = x.message === 'Failed to fetch' ? 'Tidak ada internet.' : x.message; }
     busy = false; render();

@@ -1477,8 +1477,8 @@ function bindLogin() {
       const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
       const dev = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Browser';
       const r = regMode
-        ? await rpc('pr_register', { p_wa: window._wa, p_name: window._nm || '', p_pass: pw, p_key: key, p_dev: dev, p_platform: 'web' })
-        : await rpc('pr_login_pass', { p_wa: window._wa, p_pass: pw, p_key: key, p_dev: dev, p_platform: 'web' });
+        ? await rpc('pr_register', { p_wa: window._wa, p_name: window._nm || '', p_pass: pw, p_key: key, p_dev: dev, p_platform: window.JagakuAndroid ? 'android' : 'web' })
+        : await rpc('pr_login_pass', { p_wa: window._wa, p_pass: pw, p_key: key, p_dev: dev, p_platform: window.JagakuAndroid ? 'android' : 'web' });
       if (!r.ok) throw new Error(r.error || 'Gagal masuk.');
       S.key = key; S.account = r.account; S.cursor = 0; save(); tab = 'today';
       busy = false; render(); sync(); loadMe(); return;

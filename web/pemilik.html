@@ -73,6 +73,45 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .c-pink b,.c-cyan b,.c-green b,.c-purple b,.c-gold b{color:inherit}
 @media(max-width:700px){.hero{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}
   table{font-size:13px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack-t td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack-t td.num{text-align:start}}
+
+.badge-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--brick);color:#fff;font-size:12px;font-weight:800;margin-left:2px}
+.tab.on .badge-n{background:#fff;color:var(--navy)}
+.todo-list{display:grid;gap:8px}
+.todo-item{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;color:#fff;font:inherit;text-align:left;cursor:pointer;width:100%}
+.todo-item b{font-size:20px;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}
+.todo-item .ic{color:#f2cf7a}
+.trend{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.16)}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.chart{width:100%;height:auto;display:block}
+.tip{font-size:13px;color:var(--mute);min-height:20px;margin-top:4px}
+.hb{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.hb .tr{height:12px;border-radius:0 4px 4px 0;background:light-dark(#eef1f5,#222a38)}
+.hb i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--blue)}
+.hb b{font-variant-numeric:tabular-nums;text-align:right}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.feat div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.feat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.feat span{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}.feat span .ic{width:16px;height:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.paycard{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center}
+.paycard+.paycard{margin-top:10px}
+.paycard .amt{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.paycard .acts{grid-column:1/-1}
+.wait{color:var(--gold);font-weight:700}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.toolbar input{max-width:280px}.toolbar select{width:auto}
+.sum{font-size:14px;color:var(--mute);margin-top:8px}.sum b{color:var(--ink)}
+tr.click{cursor:pointer}tr.click:hover td{background:light-dark(#f7f8fa,#1b2230)}
+.kinds{display:flex;gap:4px;flex-wrap:wrap}.kind{font-size:11.5px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.facts div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}.facts b{display:block;font-size:14px}
+.sheet>div.wide{max-width:640px;max-height:88vh;overflow:auto}
+.list-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.list-row:first-child{border-top:0}
+a.wa{color:var(--green);font-weight:700;text-decoration:none;display:inline-flex;gap:5px;align-items:center}
+@media(max-width:700px){.grid-2{grid-template-columns:1fr}.paycard{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -96,23 +135,44 @@ const ic = (n, c) => `<svg class="ic${c ? ' i-' + c : ''}" viewBox="0 0 24 24" a
 const LSK = 'jagaPengingatOwnerKey';
 let key = ''; try { key = localStorage.getItem(LSK) || ''; } catch (e) {}
 const DEMO = !LIVE;
-let tab = 'pay', payFilter = 'pending', q = '', ov = null, pays = [], accs = [], msg = '', err = '', busy = false;
+Object.assign(ICONS, {
+  download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+  inbox: '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+  wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.7-1.2-2-2l1-1-1-2z"/>'
+});
+let tab = 'home', payFilter = 'paid', period = 'all', payQ = '', q = '', accFilter = 'all', accSort = 'new';
+let ov = null, ins = null, pays = [], accs = [], msg = '', err = '', busy = false;
 
+// ---------- data contoh (pratinjau) ----------
 if (DEMO) {
   key = 'demo';
   const now = Date.now(), ago = h => new Date(now - h * 3600e3).toISOString();
-  ov = { users: 128, new_7d: 23, active_7d: 87, lifetime: 14, pro: 31, trial: 42, free: 41, revenue_total: 3906000, revenue_month: 1185000, paid_count: 52, pending: 3, classes: 6, config: { price_year: '49000', price_life: '99000', pay_info: 'QRIS JAGA atau transfer BCA 123 456 7890 a.n. JAGA Partner', owner_wa: '081234567890' } };
+  ov = { users: 128, new_7d: 23, active_7d: 87, lifetime: 14, pro: 31, trial: 42, free: 41, revenue_total: 3906000, revenue_month: 1185000, paid_count: 52, pending: 3, classes: 6,
+    config: { price_year: '49000', price_life: '99000', pay_info: 'QRIS JAGA atau transfer BCA 123 456 7890 a.n. JAGA Partner', owner_wa: '081234567890' } };
+  const months = [], weeks = [];
+  for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); months.push({ m: d.toISOString().slice(0, 7), total: [0, 0, 49000, 98000, 147000, 196000, 245000, 392000, 441000, 588000, 735000, 1185000][11 - i] || 0, count: 0 }); }
+  for (let i = 11; i >= 0; i--) { const d = new Date(now - i * 7 * 864e5); weeks.push({ w: d.toISOString().slice(0, 10), n: [3, 5, 4, 6, 8, 7, 9, 12, 10, 14, 18, 23][11 - i] }); }
+  ins = { revenue_months: months, revenue_prev_month: 735000, signups_weeks: weeks, paying: 45,
+    platforms: [{ kind: 'iPhone', users: 41, devices: 44 }, { kind: 'Android', users: 33, devices: 35 }, { kind: 'Mac', users: 19, devices: 21 }, { kind: 'Browser', users: 12, devices: 14 }],
+    features: { school: 46, homework: 38, reminder: 71, todo: 55, push: 64, widget: 17, family: 12, classes: 6 },
+    expiring: [{ id: 'a1', wa: '6281311112222', name: 'Rizky', plan: 'trial', plan_until: ago(-30) }, { id: 'a4', wa: '6285711110000', name: '', plan: 'trial', plan_until: ago(10) }, { id: 'a5', wa: '6281533334444', name: 'Pak Hadi', plan: 'pro', plan_until: ago(-100) }] };
   pays = [
-    { id: 'p1', code: 'JP-1042', plan: 'life', plan_label: 'Pro seumur hidup', amount: 99000, status: 'pending', wa: '6281311112222', name: 'Rizky', created_at: ago(1) },
-    { id: 'p2', code: 'JP-2210', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'pending', wa: '6285733334444', name: 'Bu Sari (guru)', created_at: ago(5) },
-    { id: 'p3', code: 'JP-0871', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'pending', wa: '6287855556666', name: '', created_at: ago(26) },
-    { id: 'p4', code: 'JP-5531', plan: 'life', plan_label: 'Pro seumur hidup', amount: 99000, status: 'paid', method: 'QRIS', wa: '6281277778888', name: 'Dimas', created_at: ago(30), paid_at: ago(29) },
-    { id: 'p5', code: 'JP-4410', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'paid', method: 'Transfer', wa: '6289699990000', name: 'Bimbel Cerdas', created_at: ago(50), paid_at: ago(48), source: 'pemilik' }];
+    { id: 'p1', code: 'JP-1042', plan: 'life', plan_label: 'Pro seumur hidup', amount: 99000, status: 'pending', wa: '6281311112222', name: 'Rizky', account_id: 'a1', created_at: ago(1) },
+    { id: 'p2', code: 'JP-2210', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'pending', wa: '6285733334444', name: 'Bu Sari (guru)', account_id: 'a6', created_at: ago(5) },
+    { id: 'p3', code: 'JP-0871', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'pending', wa: '6287855556666', name: '', account_id: 'a7', created_at: ago(26) },
+    { id: 'p4', code: 'JP-5531', plan: 'life', plan_label: 'Pro seumur hidup', amount: 99000, status: 'paid', method: 'QRIS', wa: '6281277778888', name: 'Dimas', account_id: 'a2', created_at: ago(30), paid_at: ago(29) },
+    { id: 'p5', code: 'JP-4410', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'paid', method: 'Transfer', wa: '6289699990000', name: 'Bimbel Cerdas', account_id: 'a3', created_at: ago(50), paid_at: ago(48), source: 'pemilik' },
+    { id: 'p6', code: 'JP-3317', plan: 'year', plan_label: 'Pro 1 tahun', amount: 49000, status: 'cancelled', wa: '6285711110000', name: '', account_id: 'a4', created_at: ago(300), note: 'Belum ada transfer masuk' }];
   accs = [
-    { id: 'a1', wa: '6281311112222', name: 'Rizky', plan: 'trial', plan_until: ago(-200), status: 'active', created_at: ago(40), last_login: ago(1), devices: 2, paid: 0, items: 18 },
-    { id: 'a2', wa: '6281277778888', name: 'Dimas', plan: 'lifetime', plan_until: null, status: 'active', created_at: ago(300), last_login: ago(3), devices: 3, paid: 99000, items: 42 },
-    { id: 'a3', wa: '6289699990000', name: 'Bimbel Cerdas', plan: 'pro', plan_until: ago(-8000), status: 'active', created_at: ago(500), last_login: ago(20), devices: 2, paid: 49000, items: 96 },
-    { id: 'a4', wa: '6285711110000', name: '', plan: 'trial', plan_until: ago(10), status: 'active', created_at: ago(400), last_login: ago(100), devices: 1, paid: 0, items: 4 }];
+    { id: 'a1', wa: '6281311112222', name: 'Rizky', plan: 'trial', plan_until: ago(-30), status: 'active', created_at: ago(40), last_seen: ago(1), devices: 2, kinds: ['iPhone', 'Mac'], paid: 0, pending: 1, items: 18 },
+    { id: 'a2', wa: '6281277778888', name: 'Dimas', plan: 'lifetime', plan_until: null, status: 'active', created_at: ago(300), last_seen: ago(3), devices: 3, kinds: ['Android', 'Mac', 'Browser'], paid: 99000, pending: 0, items: 42 },
+    { id: 'a3', wa: '6289699990000', name: 'Bimbel Cerdas', plan: 'pro', plan_until: ago(-8000), status: 'active', created_at: ago(500), last_seen: ago(20), devices: 2, kinds: ['Browser'], paid: 49000, pending: 0, items: 96 },
+    { id: 'a4', wa: '6285711110000', name: '', plan: 'trial', plan_until: ago(10), status: 'active', created_at: ago(400), last_seen: ago(900), devices: 1, kinds: ['Android'], paid: 0, pending: 0, items: 4 },
+    { id: 'a5', wa: '6281533334444', name: 'Pak Hadi', plan: 'pro', plan_until: ago(-100), status: 'active', created_at: ago(8000), last_seen: ago(30), devices: 1, kinds: ['iPhone'], paid: 49000, pending: 0, items: 23 },
+    { id: 'a6', wa: '6285733334444', name: 'Bu Sari (guru)', plan: 'trial', plan_until: ago(-200), status: 'active', created_at: ago(60), last_seen: ago(5), devices: 1, kinds: ['iPhone'], paid: 0, pending: 1, items: 31 },
+    { id: 'a8', wa: '6281900001111', name: 'Andi', plan: 'free', plan_until: null, status: 'disabled', created_at: ago(2000), last_seen: ago(1900), devices: 0, kinds: [], paid: 0, pending: 0, items: 0 }];
 }
 
 async function rpc(fn, body) {
@@ -124,73 +184,206 @@ async function rpc(fn, body) {
 async function load() {
   if (DEMO || !key) return;
   try {
-    const [o, p, a] = await Promise.all([rpc('pr_owner_overview', { p_key: key }), rpc('pr_owner_payments', { p_key: key, p_status: '' }), rpc('pr_owner_accounts', { p_key: key, p_q: '' })]);
-    ov = o; pays = p.payments || []; accs = a.accounts || []; err = '';
-  } catch (e) { err = e.message; }
+    const [o, p, a, i] = await Promise.all([rpc('pr_owner_overview', { p_key: key }), rpc('pr_owner_payments', { p_key: key, p_status: '' }),
+      rpc('pr_owner_accounts', { p_key: key, p_q: '' }), rpc('pr_owner_insights', { p_key: key })]);
+    ov = o; pays = p.payments || []; accs = a.accounts || []; ins = i; err = '';
+  } catch (e) { err = e.message === 'Failed to fetch' ? 'Tidak ada internet.' : e.message; }
   render();
 }
 function logout() { key = ''; try { localStorage.removeItem(LSK); } catch (e) {} render(); }
 
+// ---------- bantuan ----------
+const isActive = a => a.plan === 'lifetime' || ((a.plan === 'pro' || a.plan === 'trial') && a.plan_until && new Date(a.plan_until) > new Date());
 const planBadge = a => {
-  const active = a.plan === 'lifetime' || ((a.plan === 'pro' || a.plan === 'trial') && a.plan_until && new Date(a.plan_until) > new Date());
+  const active = isActive(a);
   const lbl = a.status === 'disabled' ? 'Nonaktif' : a.plan === 'lifetime' ? 'Seumur hidup' : a.plan === 'pro' ? (active ? 'Pro' : 'Pro habis') : a.plan === 'trial' ? (active ? 'Uji coba' : 'Uji coba habis') : 'Gratis';
   const cls = a.status === 'disabled' ? 'disabled' : active ? a.plan : 'free';
   return `<span class="badge b-${cls}">${lbl}</span>`;
 };
+const planName = p => p === 'lifetime' ? 'Seumur hidup' : p === 'pro' ? 'Pro' : p === 'trial' ? 'Uji coba' : 'Gratis';
+const statusBadge = s => `<span class="badge b-${esc(s)}">${s === 'paid' ? 'Lunas' : s === 'pending' ? 'Menunggu' : 'Ditolak/batal'}</span>`;
+const since = s => {
+  if (!s) return '—';
+  const m = Math.round((Date.now() - new Date(s)) / 60000);
+  if (m < 1) return 'baru saja'; if (m < 60) return m + ' menit lalu';
+  const h = Math.round(m / 60); if (h < 24) return h + ' jam lalu';
+  const d = Math.round(h / 24); if (d < 31) return d + ' hari lalu';
+  return d0(s);
+};
+const daysLeft = s => { const ms = new Date(s) - Date.now(); return ms < 0 ? Math.floor(ms / 864e5) : Math.ceil(ms / 864e5); };
+const stillOn = s => new Date(s) > new Date();
+const shortRp = n => n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString('id-ID') + ' jt' : n >= 1e3 ? Math.round(n / 1e3) + ' rb' : String(n);
+const monthName = m => new Date(m + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'short' });
+const cfg = () => (ov && ov.config) || {};
+const waLink = (w, text) => `https://wa.me/${waNum(w)}?text=${encodeURIComponent(text)}`;
+const who = x => x.name || waShow(x.wa);
+const MSG = {
+  approved: p => `Halo ${p.name || 'Kak'}, pembayaran Jagaku ${p.plan_label} (kode ${p.code}) sudah kami terima. Akun Anda sekarang sudah Pro. Terima kasih! — JAGA`,
+  rejected: (p, why) => `Halo ${p.name || 'Kak'}, pembayaran Jagaku dengan kode ${p.code} belum bisa kami konfirmasi${why ? ': ' + why.toLowerCase() : ''}. Silakan balas pesan ini dengan bukti transfer ya. — JAGA`,
+  check: p => `Halo ${p.name || 'Kak'}, kami sedang mengecek pembayaran Jagaku kode ${p.code} (${rp(p.amount)}). Boleh kirim bukti transfernya di sini? — JAGA`,
+  expiring: a => `Halo ${a.name || 'Kak'}, masa ${planName(a.plan)} Jagaku Anda ${daysLeft(a.plan_until) < 0 ? 'sudah berakhir' : 'berakhir'} ${d0(a.plan_until)}. Perpanjang Pro 1 tahun ${rp(cfg().price_year)} atau seumur hidup ${rp(cfg().price_life)} lewat menu Akun → Upgrade di aplikasi. — JAGA`,
+  hello: a => `Halo ${a.name || 'Kak'}, ini JAGA dari aplikasi Jagaku. `
+};
+const DEV_IC = { Mac: 'laptop', iPhone: 'phone', Android: 'phone', Browser: 'cloud' };
+const USE = [['reminder', 'Jadwal & alarm', 'alarm'], ['school', 'Profil sekolah', 'school'], ['homework', 'PR & tugas', 'book'], ['todo', 'To-do', 'check'], ['setting', 'Pengaturan', 'sliders']];
 
+// ---------- grafik batang sederhana (satu warna, label hanya terakhir & tertinggi) ----------
+function barChart(data, id, fmtVal, fmtLbl) {
+  const W = 560, H = 190, L = 8, R = 8, T = 22, B = 26, n = data.length;
+  const max = Math.max(1, ...data.map(d => d.v)), bw = (W - L - R) / n;
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const iMax = data.reduce((b, d, i) => d.v > data[b].v ? i : b, 0);
+  let s = `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/>`;
+  data.forEach((d, i) => {
+    const x = L + i * bw + 3, w = Math.max(2, bw - 6), top = y(d.v), h = Math.max(0, H - B - top);
+    const last = i === n - 1;
+    if (h > 0) s += `<path d="M${x} ${H - B}V${top + Math.min(4, h)}q0-4 4-4h${w - 8}q4 0 4 4V${H - B}Z" fill="var(--blue)" opacity="${last ? 1 : .78}"/>`;
+    s += `<rect x="${x - 3}" y="${T - 10}" width="${bw}" height="${H - B - T + 10}" fill="transparent" data-bar="${id}:${i}" style="cursor:pointer"><title>${esc(fmtLbl(d, true))}: ${esc(fmtVal(d.v))}</title></rect>`;
+    if ((last || i === iMax) && d.v > 0) s += `<text x="${x + w / 2}" y="${top - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${esc(fmtVal(d.v, true))}</text>`;
+    if (i % 2 === (n - 1) % 2) s += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(fmtLbl(d))}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik batang">${s}</svg>`;
+}
+
+// ---------- tampilan ----------
 function render() {
   const app = $('#app');
   if (!key) { app.innerHTML = loginView(); bindLogin(); return; }
-  const o = ov || {};
+  const pend = pays.filter(p => p.status === 'pending').length;
+  const T = [['home', 'Beranda', 'home'], ['appr', 'Persetujuan', 'inbox'], ['pay', 'Transaksi', 'card'], ['acc', 'Pelanggan', 'users'], ['set', 'Harga & pembayaran', 'sliders']];
   app.innerHTML = `<header><img src="${LOGO}" alt="" width="26" height="29" style="display:block"><span class="brand">Jagaku · Portal Pemilik</span>
       <span style="margin-left:auto" class="row"><button class="btn ghost" data-act="reload">${ic('refresh')}Muat ulang</button><button class="btn ghost" data-act="logout">${ic('logout')}Keluar</button></span></header>
     ${DEMO ? '<div class="demo">Pratinjau dengan data contoh. Versi asli memakai login pemilik yang sama dengan Jaga Kasir.</div>' : ''}
     ${err ? `<div class="card err">${esc(err)}</div>` : ''}
-    <section class="card hero"><div><div class="sub" style="display:flex;gap:8px;align-items:center">${ic('coins','gold')}Pendapatan bulan ini</div><div class="money">${rp(o.revenue_month)}</div>
+    <div class="tabs">${T.map(([k, l, i]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${ic(i)} ${l}${k === 'appr' && pend ? `<span class="badge-n">${pend}</span>` : ''}</button>`).join('')}</div>
+    ${msg ? `<div class="card ok">${msg}</div>` : ''}
+    ${tab === 'home' ? homeView() : tab === 'appr' ? apprView() : tab === 'pay' ? payView() : tab === 'acc' ? accView() : setView()}`;
+}
+
+function homeView() {
+  const o = ov || {}, i = ins || {}, pend = pays.filter(p => p.status === 'pending').length, exp = (i.expiring || []);
+  const prev = i.revenue_prev_month || 0, cur = o.revenue_month || 0;
+  const trend = prev > 0 ? Math.round((cur - prev) / prev * 100) : null;
+  const paying = i.paying || 0, conv = o.users ? Math.round(paying / o.users * 100) : 0;
+  const plats = i.platforms || [], pmax = Math.max(1, ...plats.map(p => p.users));
+  const f = i.features || {};
+  const months = (i.revenue_months || []).map(m => ({ v: m.total, m: m.m }));
+  const weeks = (i.signups_weeks || []).map(w => ({ v: w.n, w: w.w }));
+  return `<section class="card hero"><div><div class="sub" style="display:flex;gap:8px;align-items:center">${ic('coins','gold')}Pendapatan bulan ini</div>
+      <div class="money">${rp(cur)}</div>
+      <div class="sub" style="margin-top:4px">${trend == null ? 'Bulan lalu ' + rp(prev) : `<span class="trend">${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend)}%</span> dibanding bulan lalu (${rp(prev)})`}</div>
       <div class="sub">Total sepanjang waktu ${rp(o.revenue_total)} · ${o.paid_count || 0} transaksi lunas</div></div>
-      <div class="stack"><div class="stat"><b>${ic('hourglass','gold')} ${o.pending || 0}</b><span>menunggu dikonfirmasi</span></div>
-      ${o.pending ? '<button class="btn" data-tab="pay">Cek pembayaran masuk</button>' : '<div class="sub">Tidak ada pembayaran yang menunggu.</div>'}</div></section>
-    <div class="stats">
-      <div class="stat c-cyan"><b>${o.users || 0}</b><span>${ic('users','cyan')} pelanggan · +${o.new_7d || 0} minggu ini</span></div>
-      <div class="stat c-green"><b>${o.active_7d || 0}</b><span>${ic('activity','green')} aktif 7 hari</span></div>
-      <div class="stat c-purple"><b>${o.lifetime || 0}</b><span>${ic('gem','purple')} Pro seumur hidup</span></div>
-      <div class="stat c-cyan"><b>${o.pro || 0}</b><span>${ic('star','cyan')} Pro tahunan aktif</span></div>
-      <div class="stat c-pink"><b>${o.trial || 0}</b><span>${ic('flask','pink')} sedang uji coba</span></div>
-      <div class="stat"><b>${o.free || 0}</b><span>${ic('tag')} gratis / habis</span></div>
-      <div class="stat c-green"><b>${o.classes || 0}</b><span>${ic('school','green')} kode kelas sekolah</span></div>
-    </div>
-    <div class="tabs"><button class="tab ${tab === 'pay' ? 'on' : ''}" data-tab="pay">${ic('card')} Transaksi</button><button class="tab ${tab === 'acc' ? 'on' : ''}" data-tab="acc">${ic('users')} Pelanggan</button><button class="tab ${tab === 'set' ? 'on' : ''}" data-tab="set">${ic('sliders')} Harga & pembayaran</button></div>
-    ${msg ? `<div class="card ok">${esc(msg)}</div>` : ''}
-    ${tab === 'pay' ? payView() : tab === 'acc' ? accView() : setView()}`;
+    <div><div class="sub" style="margin-bottom:8px">Perlu tindakan</div><div class="todo-list">
+      <button class="todo-item" data-tab="appr"><b>${pend}</b><span>${pend ? 'pembayaran menunggu persetujuan' : 'tidak ada pembayaran menunggu'}</span></button>
+      <button class="todo-item" data-goacc="expiring"><b>${exp.length}</b><span>uji coba / Pro habis dalam 7 hari — ingatkan lewat WA</span></button>
+      <button class="todo-item" data-goacc="new"><b>${o.new_7d || 0}</b><span>pelanggan baru minggu ini</span></button>
+    </div></div></section>
+  <div class="stats">
+    <div class="stat"><b>${o.users || 0}</b><span>${ic('users','cyan')} total pelanggan</span></div>
+    <div class="stat"><b>${o.active_7d || 0}</b><span>${ic('activity','green')} aktif 7 hari terakhir</span></div>
+    <div class="stat"><b>${paying}</b><span>${ic('coins','gold')} pernah membayar · ${conv}%</span></div>
+    <div class="stat"><b>${(o.pro || 0) + (o.lifetime || 0)}</b><span>${ic('star','cyan')} Pro aktif (${o.lifetime || 0} seumur hidup)</span></div>
+    <div class="stat"><b>${o.trial || 0}</b><span>${ic('flask','pink')} sedang uji coba</span></div>
+    <div class="stat"><b>${o.free || 0}</b><span>${ic('tag')} gratis / sudah habis</span></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h2>Pendapatan 12 bulan</h2>${barChart(months, 'm', (v, s) => s ? shortRp(v) : rp(v), (d, full) => full ? new Date(d.m + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : monthName(d.m))}<div class="tip" id="tip-m">Arahkan atau ketuk batang untuk melihat angka.</div></div>
+    <div class="card"><h2>Pendaftar baru per minggu</h2>${barChart(weeks, 'w', v => v + ' orang', (d, full) => (full ? 'Minggu mulai ' : '') + new Date(d.w + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }))}<div class="tip" id="tip-w">Arahkan atau ketuk batang untuk melihat angka.</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h2>Perangkat yang dipakai <span class="sub" style="font-weight:500">· 30 hari</span></h2>
+      ${plats.map(p => `<div class="hb"><span style="display:flex;gap:6px;align-items:center">${ic(DEV_IC[p.kind] || 'cloud','cyan')}${esc(p.kind === 'Browser' ? 'Browser / PC' : p.kind)}</span><div class="tr"><i style="width:${Math.max(2, p.users / pmax * 100)}%"></i></div><b>${p.users} orang</b></div>`).join('') || '<div class="empty">Belum ada data perangkat.</div>'}
+      <div class="sub" style="margin-top:6px">Satu orang bisa memakai beberapa perangkat sekaligus.</div></div>
+    <div class="card"><h2>Fitur yang dipakai <span class="sub" style="font-weight:500">· jumlah pelanggan</span></h2><div class="feat">
+      ${[['reminder', 'Jadwal & alarm', 'alarm'], ['school', 'Jadwal sekolah', 'school'], ['homework', 'PR & tugas', 'book'], ['todo', 'To-do', 'check'], ['push', 'Notifikasi HP', 'message'], ['widget', 'Widget iPhone', 'phone'], ['family', 'Pantauan keluarga', 'link'], ['classes', 'Kode kelas', 'teacher']]
+        .map(([k, l, ii]) => `<div><b>${f[k] || 0}</b><span>${ic(ii,'cyan')}${l}</span></div>`).join('')}</div></div>
+  </div>
+  <div class="card"><h2>Masa aktif hampir habis <span class="sub" style="font-weight:500">· 7 hari ke depan & baru habis</span></h2>
+    ${exp.map(a => { const n = daysLeft(a.plan_until); return `<div class="list-row"><div style="flex:1">${esc(who(a))} <span class="sub">· ${planName(a.plan)}</span><div class="sub">${!stillOn(a.plan_until) ? `<span class="err">${n < 0 ? 'Habis ' + (-n) + ' hari lalu' : 'Sudah habis hari ini'}</span>` : n <= 1 ? '<span class="wait">Habis hari ini/besok</span>' : `Habis ${n} hari lagi`} · ${d0(a.plan_until)}</div></div>
+      <a class="wa" href="${waLink(a.wa, MSG.expiring(a))}" target="_blank" rel="noopener">${ic('wa')}Ingatkan</a><button class="btn ghost" data-manage="${esc(a.id)}">Detail</button></div>`; }).join('') || '<div class="empty">Tidak ada yang habis dalam 7 hari. 👍</div>'}
+  </div>`;
+}
+
+function apprView() {
+  const list = pays.filter(p => p.status === 'pending').sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const total = list.reduce((s, p) => s + (p.amount || 0), 0);
+  return `<div class="card"><div class="toolbar"><h2 style="margin:0">Menunggu persetujuan</h2><span class="sub">${list.length} tagihan · ${rp(total)}</span></div>
+    <p class="sub">Cek mutasi QRIS/rekening. Kalau uangnya sudah masuk, tekan <b>Setujui</b>: akun pelanggan langsung jadi Pro. Kalau belum ada, tanyakan lewat WA atau tolak dengan alasan.</p>
+    ${list.map(p => { const a = accs.find(x => x.id === p.account_id) || {}; return `<div class="paycard">
+      <div><div class="row" style="gap:8px"><span class="code">${esc(p.code)}</span>${statusBadge(p.status)}<span class="wait">menunggu ${esc(since(p.created_at).replace(' lalu', ''))}</span></div>
+        <div style="margin-top:4px"><b>${esc(p.name || 'Tanpa nama')}</b> · <a class="wa" href="${waLink(p.wa, MSG.check(p))}" target="_blank" rel="noopener">${ic('wa')}${esc(waShow(p.wa))}</a></div>
+        <div class="sub">${esc(p.plan_label)} · diminta ${dt(p.created_at)}${a.id ? ` · ${planName(a.plan)}${a.paid ? ', sudah pernah bayar ' + rp(a.paid) : ', belum pernah bayar'}` : ''}</div></div>
+      <div class="amt">${rp(p.amount)}</div>
+      <div class="acts"><button class="btn cyan" data-approve="${esc(p.id)}">${ic('check')}Setujui — aktifkan Pro</button><button class="btn red" data-reject="${esc(p.id)}">${ic('x')}Tolak</button>${p.account_id ? `<button class="btn ghost" data-manage="${esc(p.account_id)}">Lihat pelanggan</button>` : ''}</div>
+    </div>`; }).join('') || `<div class="empty" style="text-align:center;padding:24px 0">${ic('check','green')}<div style="margin-top:6px"><b>Semua beres.</b> Tidak ada pembayaran yang menunggu.</div></div>`}</div>`;
+}
+
+function filteredPays() {
+  const now = new Date(), som = new Date(now.getFullYear(), now.getMonth(), 1), spm = new Date(now.getFullYear(), now.getMonth() - 1, 1), s3 = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  const s = payQ.toLowerCase().trim();
+  return pays.filter(p => payFilter === 'all' || p.status === payFilter).filter(p => {
+    const t = new Date(p.paid_at || p.created_at);
+    return period === 'all' || (period === 'month' && t >= som) || (period === 'prev' && t >= spm && t < som) || (period === '3m' && t >= s3);
+  }).filter(p => !s || (p.code || '').toLowerCase().includes(s) || (p.name || '').toLowerCase().includes(s) || (p.wa || '').includes(s.replace(/^0/, '62')));
 }
 function payView() {
-  const list = pays.filter(p => payFilter === 'all' || p.status === payFilter);
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Transaksi</h2>
-    <div class="row">${[['pending', 'Menunggu'], ['paid', 'Lunas'], ['cancelled', 'Batal'], ['all', 'Semua']].map(([k, l]) => `<button class="tab ${payFilter === k ? 'on' : ''}" data-pf="${k}" style="min-height:36px;padding:6px 12px">${l}</button>`).join('')}</div></div>
-    <div class="scroll" style="margin-top:10px"><table class="stack-t"><thead><tr><th>Kode</th><th>Pelanggan</th><th>Paket</th><th style="text-align:right">Jumlah</th><th>Waktu</th><th>Status</th><th></th></tr></thead><tbody>
-    ${list.map(p => `<tr><td data-l="Kode"><span class="code">${esc(p.code)}</span></td>
-      <td data-l="Pelanggan">${esc(p.name || '—')}<div class="sub"><a href="https://wa.me/${esc(waNum(p.wa))}" style="color:var(--cyan)">${esc(waShow(p.wa))}</a></div></td>
+  const list = filteredPays(), paid = list.filter(p => p.status === 'paid'), sum = paid.reduce((t, p) => t + (p.amount || 0), 0);
+  return `<div class="card"><div class="toolbar"><h2 style="margin:0">Transaksi</h2>
+      <div class="row"><input id="payQ" placeholder="Cari kode, nama, atau WA" value="${esc(payQ)}"><button class="btn ghost" data-act="csvPay">${ic('download')}Unduh CSV</button></div></div>
+    <div class="toolbar" style="margin-top:10px"><div class="chips">${[['paid', 'Lunas'], ['pending', 'Menunggu'], ['cancelled', 'Ditolak/batal'], ['all', 'Semua status']].map(([k, l]) => `<button class="chip ${payFilter === k ? 'on' : ''}" data-pf="${k}">${l}</button>`).join('')}</div>
+      <div class="chips">${[['month', 'Bulan ini'], ['prev', 'Bulan lalu'], ['3m', '3 bulan'], ['all', 'Semua waktu']].map(([k, l]) => `<button class="chip ${period === k ? 'on' : ''}" data-period="${k}">${l}</button>`).join('')}</div></div>
+    <div class="sum">${list.length} transaksi · lunas <b>${rp(sum)}</b> (${paid.length})</div>
+    <div class="scroll" style="margin-top:8px"><table class="stack-t"><thead><tr><th>Kode</th><th>Pelanggan</th><th>Paket</th><th style="text-align:right">Jumlah</th><th>Waktu</th><th>Status</th></tr></thead><tbody>
+    ${list.map(p => `<tr class="click" data-manage="${esc(p.account_id || '')}"><td data-l="Kode"><span class="code">${esc(p.code)}</span></td>
+      <td data-l="Pelanggan">${esc(p.name || '—')}<div class="sub">${esc(waShow(p.wa))}</div></td>
       <td data-l="Paket">${esc(p.plan_label)}</td><td class="num" data-l="Jumlah">${rp(p.amount)}</td>
-      <td data-l="Waktu">${dt(p.created_at)}${p.paid_at ? `<div class="sub">lunas ${dt(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.source === 'pemilik' ? ' · dicatat pemilik' : ''}</div>` : ''}</td>
-      <td data-l="Status"><span class="badge b-${esc(p.status)}">${p.status === 'paid' ? 'Lunas' : p.status === 'pending' ? 'Menunggu' : 'Batal'}</span></td>
-      <td data-l="">${p.status === 'pending' ? `<div class="acts"><button class="btn cyan" data-confirm="${esc(p.id)}">✓ Lunas</button><button class="btn red" data-cancel="${esc(p.id)}">Batal</button></div>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Belum ada transaksi di sini.</td></tr>'}
+      <td data-l="Waktu">${dt(p.created_at)}${p.paid_at ? `<div class="sub">lunas ${dt(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.source === 'pemilik' ? ' · dicatat pemilik' : ''}</div>` : ''}${p.status === 'cancelled' && p.note ? `<div class="sub">Alasan: ${esc(p.note)}</div>` : ''}</td>
+      <td data-l="Status">${statusBadge(p.status)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Tidak ada transaksi untuk pilihan ini.</td></tr>'}
     </tbody></table></div></div>`;
+}
+
+const ACC_F = [['all', 'Semua'], ['paying', 'Berbayar'], ['lifetime', 'Seumur hidup'], ['pro', 'Pro'], ['trial', 'Uji coba'], ['expiring', 'Hampir habis'], ['free', 'Gratis/habis'], ['idle', 'Tidak aktif 30 hari'], ['new', 'Baru 7 hari'], ['disabled', 'Nonaktif']];
+function filteredAccs() {
+  const s = q.toLowerCase().trim(), now = Date.now();
+  let list = accs.filter(a => !s || (a.wa || '').includes(s.replace(/^0/, '62')) || (a.name || '').toLowerCase().includes(s));
+  list = list.filter(a => {
+    const act = isActive(a);
+    switch (accFilter) {
+      case 'paying': return a.paid > 0;
+      case 'lifetime': return a.plan === 'lifetime';
+      case 'pro': return a.plan === 'pro' && act;
+      case 'trial': return a.plan === 'trial' && act;
+      case 'expiring': return (a.plan === 'trial' || a.plan === 'pro') && a.plan_until && Math.abs(daysLeft(a.plan_until)) <= 7;
+      case 'free': return !act && a.status !== 'disabled';
+      case 'idle': return !a.last_seen || now - new Date(a.last_seen) > 30 * 864e5;
+      case 'new': return now - new Date(a.created_at) < 7 * 864e5;
+      case 'disabled': return a.status === 'disabled';
+      default: return true;
+    }
+  });
+  const key2 = { new: a => -new Date(a.created_at), seen: a => -new Date(a.last_seen || 0), paid: a => -(a.paid || 0), until: a => a.plan_until ? new Date(a.plan_until) : 9e15 }[accSort];
+  return list.sort((x, y) => key2(x) - key2(y));
 }
 function accView() {
-  const s = q.toLowerCase(), list = accs.filter(a => !s || (a.wa || '').includes(s.replace(/^0/, '62')) || (a.name || '').toLowerCase().includes(s));
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Pelanggan (${accs.length})</h2>
-    <input id="q" placeholder="Cari nama atau nomor WA" value="${esc(q)}" style="max-width:300px"></div>
-    <div class="scroll" style="margin-top:10px"><table class="stack-t"><thead><tr><th>Pelanggan</th><th>Paket</th><th style="text-align:right">Total bayar</th><th>Daftar</th><th>Terakhir aktif</th><th>Data</th><th></th></tr></thead><tbody>
-    ${list.map(a => `<tr><td data-l="Pelanggan">${esc(a.name || '—')}<div class="sub"><a href="https://wa.me/${esc(waNum(a.wa))}" style="color:var(--cyan)">${esc(waShow(a.wa))}</a></div></td>
-      <td data-l="Paket">${planBadge(a)}${a.plan_until && a.plan !== 'lifetime' ? `<div class="sub">s/d ${d0(a.plan_until)}</div>` : ''}</td>
-      <td class="num" data-l="Total bayar">${rp(a.paid)}</td><td data-l="Daftar">${d0(a.created_at)}</td><td data-l="Terakhir aktif">${dt(a.last_login)}</td>
-      <td data-l="Data"><span class="sub">${a.devices} perangkat · ${a.items} data</span></td>
-      <td data-l=""><button class="btn ghost" data-manage="${esc(a.id)}">Kelola</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Tidak ada pelanggan yang cocok.</td></tr>'}
+  const list = filteredAccs();
+  return `<div class="card"><div class="toolbar"><h2 style="margin:0">Pelanggan (${accs.length})</h2>
+      <div class="row"><input id="q" placeholder="Cari nama atau nomor WA" value="${esc(q)}">
+      <select id="accSort"><option value="new" ${accSort === 'new' ? 'selected' : ''}>Terbaru daftar</option><option value="seen" ${accSort === 'seen' ? 'selected' : ''}>Terakhir aktif</option><option value="paid" ${accSort === 'paid' ? 'selected' : ''}>Bayar terbanyak</option><option value="until" ${accSort === 'until' ? 'selected' : ''}>Habis paling cepat</option></select>
+      <button class="btn ghost" data-act="csvAcc">${ic('download')}CSV</button></div></div>
+    <div class="chips" style="margin-top:10px">${ACC_F.map(([k, l]) => `<button class="chip ${accFilter === k ? 'on' : ''}" data-af="${k}">${l}</button>`).join('')}</div>
+    <div class="sum">${list.length} pelanggan ditampilkan · ketuk baris untuk detail</div>
+    <div class="scroll" style="margin-top:8px"><table class="stack-t"><thead><tr><th>Pelanggan</th><th>Paket</th><th>Perangkat</th><th>Terakhir aktif</th><th style="text-align:right">Total bayar</th><th>Daftar</th></tr></thead><tbody>
+    ${list.map(a => `<tr class="click" data-manage="${esc(a.id)}"><td data-l="Pelanggan"><b>${esc(a.name || '—')}</b>${a.pending ? ' <span class="badge b-pending">tagihan menunggu</span>' : ''}<div class="sub">${esc(waShow(a.wa))}</div></td>
+      <td data-l="Paket">${planBadge(a)}${a.plan_until && a.plan !== 'lifetime' && a.plan !== 'free' ? `<div class="sub">${stillOn(a.plan_until) ? 's/d ' : 'habis '}${d0(a.plan_until)}</div>` : ''}</td>
+      <td data-l="Perangkat"><div class="kinds">${(a.kinds || []).map(k => `<span class="kind">${esc(k)}</span>`).join('') || '<span class="sub">—</span>'}</div></td>
+      <td data-l="Terakhir aktif">${esc(since(a.last_seen || a.last_login))}</td>
+      <td class="num" data-l="Total bayar">${a.paid ? rp(a.paid) : '<span class="sub">—</span>'}</td><td data-l="Daftar">${d0(a.created_at)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Tidak ada pelanggan yang cocok.</td></tr>'}
     </tbody></table></div></div>`;
 }
+
 function setView() {
-  const c = (ov && ov.config) || {};
-  return `<div class="card stack"><h2>Harga & cara pembayaran</h2><p class="sub">Tampil di aplikasi Mac dan HP saat pelanggan menekan “Upgrade ke Pro”.</p>
+  const c = cfg();
+  return `<div class="card stack"><h2>Harga & cara pembayaran</h2><p class="sub">Tampil di aplikasi Mac, Android, dan HP saat pelanggan menekan “Upgrade ke Pro”.</p>
     <div class="grid2"><label class="stack"><span class="sub">Pro 1 tahun (Rp)</span><input id="cYear" inputmode="numeric" value="${esc(c.price_year || '')}"></label>
     <label class="stack"><span class="sub">Pro seumur hidup (Rp)</span><input id="cLife" inputmode="numeric" value="${esc(c.price_life || '')}"></label></div>
     <label class="stack"><span class="sub">Cara pembayaran (QRIS, nomor rekening, a.n.)</span><textarea id="cPay" placeholder="Contoh: Scan QRIS JAGA atau transfer BCA 123xxxx a.n. ...">${esc(c.pay_info || '')}</textarea></label>
@@ -216,69 +409,152 @@ function bindLogin() {
     busy = false; render();
   };
 }
-function manage(id) {
-  const a = accs.find(x => x.id === id); if (!a) return;
-  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${esc(a.name || waShow(a.wa))}</h2><div class="sub">${esc(waShow(a.wa))} · ${planBadge(a)}</div>
-    <div class="card stack" style="margin:0"><b>Catat pembayaran manual</b><div class="sub">Untuk pelanggan yang bayar langsung tanpa kode tagihan.</div>
-      <div class="grid2"><select id="mPlan"><option value="year">Pro 1 tahun</option><option value="life">Pro seumur hidup</option></select><input id="mAmt" inputmode="numeric" placeholder="Jumlah (Rp)" value="${esc((ov && ov.config && ov.config.price_year) || '')}"></div>
+
+// ---------- lembar: setujui / tolak ----------
+function openSheet(html, wide) { const b = $('#sheetBody'); b.className = wide ? 'wide' : ''; b.innerHTML = html; $('#sheet').classList.add('open'); }
+function closeSheet() { $('#sheet').classList.remove('open'); }
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+
+function approvePay(id) {
+  const p = pays.find(x => x.id === id); if (!p) return;
+  openSheet(`<div class="stack"><h2 style="margin:0">Setujui pembayaran</h2><div><span class="code">${esc(p.code)}</span> · ${esc(p.plan_label)} · <b>${rp(p.amount)}</b></div>
+    <div class="sub">${esc(p.name || '')} ${esc(waShow(p.wa))}. Pastikan uangnya sudah masuk ke QRIS/rekening sebelum menyetujui.</div>
+    <label class="stack"><span class="sub">Dibayar lewat</span><select id="cm"><option>QRIS</option><option>Transfer</option><option>Tunai</option><option>Lainnya</option></select></label>
+    <div class="row"><button class="btn ghost" id="cx">Batal</button><button class="btn cyan" id="cy" style="flex:1">${ic('check')}Ya, sudah masuk — aktifkan Pro</button></div><div id="cmsg" class="sub"></div></div>`);
+  $('#cx').onclick = closeSheet;
+  $('#cy').onclick = async () => {
+    const done = () => { msg = `${esc(p.code)} disetujui — akun ${esc(who(p))} sudah Pro ✓ <a class="wa" href="${waLink(p.wa, MSG.approved(p))}" target="_blank" rel="noopener">${ic('wa')}Kabari pelanggan lewat WA</a>`; tab = 'appr'; closeSheet(); };
+    if (DEMO) { p.status = 'paid'; p.paid_at = new Date().toISOString(); p.method = $('#cm').value; ov.pending--; ov.revenue_month += p.amount; ov.revenue_total += p.amount; done(); render(); return; }
+    $('#cy').disabled = true;
+    try { const r = await rpc('pr_owner_pay_confirm', { p_key: key, p_id: id, p_method: $('#cm').value }); if (!r.ok) throw new Error(r.error); done(); await load(); }
+    catch (x) { $('#cmsg').textContent = x.message; $('#cy').disabled = false; }
+  };
+}
+function rejectPay(id) {
+  const p = pays.find(x => x.id === id); if (!p) return;
+  const R = ['Belum ada transfer masuk', 'Nominal tidak sesuai', 'Tagihan dobel', 'Dibatalkan pelanggan'];
+  openSheet(`<div class="stack"><h2 style="margin:0">Tolak tagihan ${esc(p.code)}</h2><div class="sub">${esc(who(p))} · ${esc(p.plan_label)} · ${rp(p.amount)}</div>
+    <div class="chips" id="rr">${R.map((r, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-r="${esc(r)}">${r}</button>`).join('')}</div>
+    <input id="rt" placeholder="Alasan lain (opsional)">
+    <div class="row"><button class="btn ghost" id="rx">Batal</button><button class="btn red" id="ry" style="flex:1">${ic('x')}Tolak tagihan</button></div><div id="rmsg" class="sub"></div></div>`);
+  let reason = R[0];
+  $('#rr').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; reason = b.dataset.r; [...$('#rr').children].forEach(c => c.classList.toggle('on', c === b)); };
+  $('#rx').onclick = closeSheet;
+  $('#ry').onclick = async () => {
+    const why = $('#rt').value.trim() || reason;
+    const done = () => { msg = `${esc(p.code)} ditolak (${esc(why)}). <a class="wa" href="${waLink(p.wa, MSG.rejected(p, why))}" target="_blank" rel="noopener">${ic('wa')}Kabari pelanggan lewat WA</a>`; closeSheet(); };
+    if (DEMO) { p.status = 'cancelled'; p.note = why; ov.pending--; done(); render(); return; }
+    $('#ry').disabled = true;
+    try { const r = await rpc('pr_owner_pay_reject', { p_key: key, p_id: id, p_reason: why }); if (!r.ok) throw new Error(r.error); done(); await load(); }
+    catch (x) { $('#rmsg').textContent = x.message; $('#ry').disabled = false; }
+  };
+}
+
+// ---------- lembar: detail pelanggan ----------
+async function manage(id) {
+  if (!id) return;
+  const a0 = accs.find(x => x.id === id) || (ins && (ins.expiring || []).find(x => x.id === id));
+  openSheet(`<div class="stack"><h2 style="margin:0">${esc(a0 ? who(a0) : 'Pelanggan')}</h2><div class="sub">Memuat detail…</div></div>`, true);
+  let d;
+  if (DEMO) {
+    const a = a0 || {};
+    d = { account: Object.assign({ max_devices: 3, has_password: true, last_login: a.last_seen }, a),
+      devices: (a.kinds || []).map((k, i) => ({ label: k === 'Mac' ? 'MacBook Pro' : k === 'iPhone' ? 'iPhone' : k === 'Android' ? 'Samsung A54' : 'Chrome Windows', kind: k, created_at: a.created_at, last_seen: new Date(Date.now() - (i + 1) * 5 * 3600e3).toISOString() })),
+      payments: pays.filter(p => p.account_id === id), usage: { reminder: 6, school: 1, homework: 9, todo: 4, setting: 2 }, push: 1, widget: a.kinds && a.kinds.includes('iPhone'), links: 1, linked_to: 0 };
+  } else {
+    try { d = await rpc('pr_owner_account_detail', { p_key: key, p_account: id }); if (!d.ok) throw new Error(d.error); }
+    catch (x) { openSheet(`<div class="stack"><h2 style="margin:0">Gagal memuat</h2><div class="err">${esc(x.message)}</div><button class="btn ghost" id="mClose">Tutup</button></div>`); $('#mClose').onclick = closeSheet; return; }
+  }
+  const a = d.account, c = cfg(), u = d.usage || {};
+  openSheet(`<div class="stack">
+    <div class="toolbar"><div><h2 style="margin:0">${esc(a.name || 'Tanpa nama')}</h2><div class="sub">${esc(waShow(a.wa))} · ${planBadge(a)}${a.plan_until && a.plan !== 'lifetime' && a.plan !== 'free' ? ` · ${stillOn(a.plan_until) ? 'aktif s/d' : 'habis'} ${d0(a.plan_until)}` : ''}</div></div>
+      <a class="wa" href="${waLink(a.wa, MSG.hello(a))}" target="_blank" rel="noopener">${ic('wa')}Chat WA</a></div>
+    <div class="facts">
+      <div><span class="sub">Daftar</span><b>${d0(a.created_at)}</b></div><div><span class="sub">Terakhir masuk</span><b>${esc(since(a.last_login))}</b></div>
+      <div><span class="sub">Total bayar</span><b>${rp((d.payments || []).filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0))}</b></div><div><span class="sub">Kata sandi</span><b>${a.has_password ? 'Sudah dibuat' : 'Belum ada'}</b></div>
+      <div><span class="sub">Notifikasi HP</span><b>${d.push ? d.push + ' perangkat' : 'Belum aktif'}</b></div><div><span class="sub">Widget iPhone</span><b>${d.widget ? 'Aktif' : '—'}</b></div>
+      <div><span class="sub">Memantau akun lain</span><b>${d.links || 0}</b></div><div><span class="sub">Dipantau oleh</span><b>${d.linked_to || 0}</b></div>
+    </div>
+    <div><b>Perangkat (${(d.devices || []).length} dari maks ${a.max_devices || '—'})</b>
+      ${(d.devices || []).map(v => `<div class="list-row">${ic(DEV_IC[v.kind] || 'cloud','cyan')}<div style="flex:1">${esc(v.label || v.kind)} <span class="kind">${esc(v.kind)}</span><div class="sub">aktif ${esc(since(v.last_seen))} · masuk sejak ${d0(v.created_at)}</div></div></div>`).join('') || '<div class="empty">Belum ada perangkat yang masuk.</div>'}</div>
+    <div><b>Pemakaian</b><div class="feat" style="margin-top:6px">${USE.map(([k, l, ii]) => `<div><b>${u[k] || 0}</b><span>${ic(ii,'cyan')}${l}</span></div>`).join('')}</div></div>
+    <div><b>Riwayat pembayaran</b>
+      ${(d.payments || []).map(p => `<div class="list-row"><span class="code" style="font-size:13px">${esc(p.code)}</span><div style="flex:1">${esc(p.plan_label)} · ${rp(p.amount)}<div class="sub">${dt(p.created_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.note ? ' · ' + esc(p.note) : ''}</div></div>${statusBadge(p.status)}${p.status === 'pending' ? `<button class="btn cyan" data-approve="${esc(p.id)}">Setujui</button>` : ''}</div>`).join('') || '<div class="empty">Belum ada pembayaran.</div>'}</div>
+    <div class="card stack" style="margin:0"><b>Catat pembayaran langsung</b><div class="sub">Untuk pelanggan yang bayar tanpa kode tagihan (tunai, transfer langsung).</div>
+      <div class="grid2"><select id="mPlan"><option value="year">Pro 1 tahun</option><option value="life">Pro seumur hidup</option></select><input id="mAmt" inputmode="numeric" placeholder="Jumlah (Rp)" value="${esc(c.price_year || '')}"></div>
       <div class="grid2"><select id="mMethod"><option>QRIS</option><option>Transfer</option><option>Tunai</option><option>Lainnya</option></select><input id="mNote" placeholder="Catatan (opsional)"></div>
       <button class="btn cyan" id="mPay">Catat lunas & aktifkan</button></div>
-    <div class="card stack" style="margin:0"><b>Ubah paket langsung</b><div class="grid2"><select id="sPlan"><option value="trial">Uji coba</option><option value="pro">Pro</option><option value="lifetime">Seumur hidup</option><option value="free">Gratis</option></select><input id="sDays" inputmode="numeric" value="30" placeholder="Berapa hari"></div>
+    <div class="card stack" style="margin:0"><b>Ubah paket langsung</b><div class="sub">Misalnya memperpanjang uji coba atau memberi Pro gratis.</div>
+      <div class="grid2"><select id="sPlan"><option value="trial">Uji coba</option><option value="pro">Pro</option><option value="lifetime">Seumur hidup</option><option value="free">Gratis</option></select><input id="sDays" inputmode="numeric" value="30" placeholder="Berapa hari"></div>
       <button class="btn ghost" id="sSet">Terapkan</button></div>
     <div class="row"><button class="btn ${a.status === 'disabled' ? 'cyan' : 'red'}" id="mStatus">${a.status === 'disabled' ? 'Aktifkan lagi' : 'Nonaktifkan akun'}</button><button class="btn ghost" id="mClose" style="margin-left:auto">Tutup</button></div>
-    <div id="mMsg" class="sub"></div></div>`;
-  $('#sheet').classList.add('open');
-  $('#mPlan').onchange = () => { const c = (ov && ov.config) || {}; $('#mAmt').value = $('#mPlan').value === 'life' ? c.price_life || '' : c.price_year || ''; };
+    <div id="mMsg" class="sub"></div></div>`, true);
+  $('#mPlan').onchange = () => { $('#mAmt').value = $('#mPlan').value === 'life' ? c.price_life || '' : c.price_year || ''; };
   const act = async (fn, body, ok) => {
     if (DEMO) { $('#mMsg').textContent = 'Pratinjau: tidak tersimpan.'; return; }
     try { const r = await rpc(fn, Object.assign({ p_key: key }, body)); if (r.ok === false) throw new Error(r.error); msg = ok; closeSheet(); await load(); }
     catch (x) { $('#mMsg').textContent = x.message; }
   };
-  $('#mPay').onclick = () => act('pr_owner_pay_manual', { p_account: a.id, p_plan: $('#mPlan').value, p_amount: parseInt($('#mAmt').value || '0', 10), p_method: $('#mMethod').value, p_note: $('#mNote').value }, 'Pembayaran dicatat dan akun diaktifkan ✓');
+  $('#mPay').onclick = () => act('pr_owner_pay_manual', { p_account: a.id, p_plan: $('#mPlan').value, p_amount: parseInt($('#mAmt').value.replace(/\D/g, '') || '0', 10), p_method: $('#mMethod').value, p_note: $('#mNote').value }, 'Pembayaran dicatat dan akun diaktifkan ✓');
   $('#sSet').onclick = () => act('pr_owner_set_plan', { p_account: a.id, p_plan: $('#sPlan').value, p_days: parseInt($('#sDays').value || '30', 10) }, 'Paket diubah ✓');
-  $('#mStatus').onclick = () => act('pr_owner_set_status', { p_account: a.id, p_status: a.status === 'disabled' ? 'active' : 'disabled' }, 'Status akun diubah ✓');
-  $('#mClose').onclick = closeSheet;
-}
-function confirmPay(id) {
-  const p = pays.find(x => x.id === id); if (!p) return;
-  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Konfirmasi lunas</h2><div><span class="code">${esc(p.code)}</span> · ${esc(p.plan_label)} · <b>${rp(p.amount)}</b></div>
-    <div class="sub">${esc(p.name || '')} ${esc(waShow(p.wa))}. Pastikan uang sudah masuk sebelum konfirmasi.</div>
-    <select id="cm"><option>QRIS</option><option>Transfer</option><option>Tunai</option><option>Lainnya</option></select>
-    <div class="row"><button class="btn ghost" id="cx">Batal</button><button class="btn cyan" id="cy" style="flex:1">✓ Ya, sudah lunas — aktifkan Pro</button></div><div id="cmsg" class="sub"></div></div>`;
-  $('#sheet').classList.add('open');
-  $('#cx').onclick = closeSheet;
-  $('#cy').onclick = async () => {
-    if (DEMO) { p.status = 'paid'; p.paid_at = new Date().toISOString(); p.method = $('#cm').value; ov.pending--; ov.revenue_month += p.amount; ov.revenue_total += p.amount; msg = 'Pratinjau: ' + p.code + ' ditandai lunas ✓'; closeSheet(); render(); return; }
-    try { const r = await rpc('pr_owner_pay_confirm', { p_key: key, p_id: id, p_method: $('#cm').value }); if (!r.ok) throw new Error(r.error); msg = p.code + ' lunas — akun pelanggan sudah Pro ✓'; closeSheet(); await load(); }
-    catch (x) { $('#cmsg').textContent = x.message; }
+  $('#mStatus').onclick = () => {
+    const b = $('#mStatus');
+    if (a.status !== 'disabled' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yakin nonaktifkan? Ketuk lagi'; return; }
+    act('pr_owner_set_status', { p_account: a.id, p_status: a.status === 'disabled' ? 'active' : 'disabled' }, 'Status akun diubah ✓');
   };
+  $('#mClose').onclick = closeSheet;
+  $('#sheetBody').querySelectorAll('[data-approve]').forEach(b => b.onclick = () => approvePay(b.dataset.approve));
 }
-function closeSheet() { $('#sheet').classList.remove('open'); }
-$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
+// ---------- unduh CSV ----------
+function csv(name, rows) {
+  const txt = rows.map(r => r.map(v => { v = v == null ? '' : String(v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const iso = s => s ? new Date(s).toLocaleString('sv-SE').slice(0, 16) : '';
+
+// ---------- interaksi ----------
 $('#app').addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-pf],[data-act],[data-confirm],[data-cancel],[data-manage]'); if (!t) return;
-  const d = t.dataset; msg = '';
-  if (d.tab) { tab = d.tab; if (d.tab === 'pay') payFilter = 'pending'; render(); }
+  const bar = e.target.closest('[data-bar]');
+  if (bar) { const [id] = bar.dataset.bar.split(':'); const t = bar.querySelector('title'); const tip = $('#tip-' + id); if (tip && t) tip.textContent = t.textContent; return; }
+  const t = e.target.closest('[data-tab],[data-pf],[data-period],[data-af],[data-goacc],[data-act],[data-approve],[data-reject],[data-manage]'); if (!t) return;
+  if (e.target.closest('a')) return;
+  const d = t.dataset;
+  if (d.tab) { tab = d.tab; msg = ''; render(); scrollTo(0, 0); }
   else if (d.pf) { payFilter = d.pf; render(); }
-  else if (d.confirm) confirmPay(d.confirm);
-  else if (d.manage) manage(d.manage);
-  else if (d.cancel) {
-    if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Yakin batal?'; return; }
-    if (DEMO) { const p = pays.find(x => x.id === d.cancel); p.status = 'cancelled'; ov.pending--; render(); return; }
-    try { await rpc('pr_owner_pay_cancel', { p_key: key, p_id: d.cancel }); await load(); } catch (x) { err = x.message; render(); }
-  }
-  else if (d.act === 'reload') load();
+  else if (d.period) { period = d.period; render(); }
+  else if (d.af) { accFilter = d.af; render(); }
+  else if (d.goacc) { tab = 'acc'; accFilter = d.goacc; msg = ''; render(); scrollTo(0, 0); }
+  else if (d.approve) approvePay(d.approve);
+  else if (d.reject) rejectPay(d.reject);
+  else if (d.manage !== undefined) manage(d.manage);
+  else if (d.act === 'reload') { msg = ''; load(); }
   else if (d.act === 'logout') logout();
+  else if (d.act === 'csvPay') csv('jagaku-transaksi.csv', [['Kode', 'Nama', 'WhatsApp', 'Paket', 'Jumlah', 'Status', 'Dibuat', 'Lunas', 'Metode', 'Catatan']]
+      .concat(filteredPays().map(p => [p.code, p.name, waShow(p.wa), p.plan_label, p.amount, p.status === 'paid' ? 'Lunas' : p.status === 'pending' ? 'Menunggu' : 'Ditolak/batal', iso(p.created_at), iso(p.paid_at), p.method, p.note])));
+  else if (d.act === 'csvAcc') csv('jagaku-pelanggan.csv', [['Nama', 'WhatsApp', 'Paket', 'Aktif s/d', 'Status', 'Perangkat', 'Terakhir aktif', 'Total bayar', 'Daftar']]
+      .concat(filteredAccs().map(a => [a.name, waShow(a.wa), planName(a.plan), a.plan === 'lifetime' ? 'Selamanya' : iso(a.plan_until), a.status === 'disabled' ? 'Nonaktif' : 'Aktif', (a.kinds || []).join(' + '), iso(a.last_seen || a.last_login), a.paid, iso(a.created_at)])));
   else if (d.act === 'saveCfg') {
-    const cfg = { price_year: $('#cYear').value.replace(/\D/g, ''), price_life: $('#cLife').value.replace(/\D/g, ''), pay_info: $('#cPay').value.trim(), owner_wa: $('#cWa').value.trim() };
-    if (DEMO) { Object.assign(ov.config, cfg); msg = 'Pratinjau: pengaturan tersimpan sementara ✓'; render(); return; }
-    try { const r = await rpc('pr_owner_config_set', { p_key: key, p_cfg: cfg }); if (!r.ok) throw new Error(r.error); msg = 'Harga & cara pembayaran tersimpan ✓'; await load(); } catch (x) { err = x.message; render(); }
+    const c = { price_year: $('#cYear').value.replace(/\D/g, ''), price_life: $('#cLife').value.replace(/\D/g, ''), pay_info: $('#cPay').value.trim(), owner_wa: $('#cWa').value.trim() };
+    if (DEMO) { Object.assign(ov.config, c); msg = 'Pratinjau: pengaturan tersimpan sementara ✓'; render(); return; }
+    try { const r = await rpc('pr_owner_config_set', { p_key: key, p_cfg: c }); if (!r.ok) throw new Error(r.error); msg = 'Harga & cara pembayaran tersimpan ✓'; await load(); } catch (x) { err = x.message; render(); }
   }
 });
-$('#app').addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); } });
+$('#app').addEventListener('pointerover', e => {
+  const bar = e.target.closest('[data-bar]'); if (!bar) return;
+  const [id] = bar.dataset.bar.split(':'); const t = bar.querySelector('title'); const tip = $('#tip-' + id); if (tip && t) tip.textContent = t.textContent;
+});
+$('#app').addEventListener('input', e => {
+  const id = e.target.id; if (id !== 'q' && id !== 'payQ') return;
+  if (id === 'q') q = e.target.value; else payQ = e.target.value;
+  const pos = e.target.selectionStart; render(); const n = $('#' + id); n.focus(); n.setSelectionRange(pos, pos);
+});
+$('#app').addEventListener('change', e => { if (e.target.id === 'accSort') { accSort = e.target.value; render(); } });
 
 render(); load();
+setInterval(() => { if (key && !DEMO && document.visibilityState === 'visible' && !$('#sheet').classList.contains('open')) load(); }, 60000);
 }
 </script>
 </body>

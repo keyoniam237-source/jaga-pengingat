@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f7fb">
+<meta name="theme-color" content="#1f3a6b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Pengingat">
@@ -19,7 +19,7 @@
    PICTURE: hitung mundur besar + cincin progres emas lembut di kartu navy.
    COLOUR/TYPE: putih/abu muda (gelap: navy arang), navy JAGA utama, emas lembut aksen; Plus Jakarta Sans.
    LAYOUT: satu kolom ponsel (maks 540px), navigasi bawah 5 tab, lembar edit dari bawah. */
-:root{color-scheme:light;--bg:light-dark(#f4f5f7,#0f141d);--card:light-dark(#ffffff,#171d29);--card2:light-dark(#ffffff,#1b2230);--ink:light-dark(#18202e,#e8ecf3);--mute:light-dark(#5e6878,#98a3b5);--line:light-dark(#e2e6ec,#283244);--navy:#1f3a6b;--blue:light-dark(#2c5ea3,#7fa8e0);--gold:light-dark(#a87a12,#e0b85a);--green:light-dark(#2e7d50,#6cc193);--brick:light-dark(#b5513c,#e39480);--bad:light-dark(#b23a2e,#e57d70);--field:light-dark(#f7f8fa,#121824)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0f141d);--card:light-dark(#ffffff,#171d29);--card2:light-dark(#ffffff,#1b2230);--ink:light-dark(#18202e,#e8ecf3);--mute:light-dark(#5e6878,#98a3b5);--line:light-dark(#e2e6ec,#283244);--navy:#1f3a6b;--blue:light-dark(#2c5ea3,#7fa8e0);--gold:light-dark(#a87a12,#e0b85a);--green:light-dark(#2e7d50,#6cc193);--brick:light-dark(#b5513c,#e39480);--bad:light-dark(#b23a2e,#e57d70);--field:light-dark(#f7f8fa,#121824)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -29,9 +29,9 @@ header b{font-size:18px;color:var(--ink)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:auto}.dot.off{background:var(--gold)}.dot.err{background:var(--bad)}
 .syncl{font-size:13px;color:var(--mute)}
 .demo{background:light-dark(#fff8e6,#2a2414);border:1px solid light-dark(#f0deb0,#4a3f22);color:light-dark(#7a5a10,#e0c27a);border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}
-.hero{background:linear-gradient(140deg,#e6f0fd 0%,#f3f7fd 55%,#fdf3dc 100%);border:1px solid #dbe5f3;color:var(--ink);border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:center;box-shadow:0 6px 18px rgba(31,58,107,.08)}
-.hero small{color:#56627a;font-size:13px}.hero h1{margin:4px 0 2px;font-size:22px;line-height:1.15;color:#a87a12}
-.big{font-size:clamp(34px,10vw,44px);font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:#1f3a6b;line-height:1.05}
+.hero{background:linear-gradient(140deg,#1f3a6b,#2b4f8a);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(16,30,60,.16)}
+.hero small{color:rgba(255,255,255,.78);font-size:13px}.hero h1{margin:4px 0 2px;font-size:22px;line-height:1.15;color:#f2cf7a}
+.big{font-size:clamp(34px,10vw,44px);font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:#fff;line-height:1.05}
 .ring{width:116px;height:116px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
@@ -128,12 +128,12 @@ textarea{resize:vertical;min-height:72px}
 details summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
 .gtab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.gtab td,.gtab th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}.gtab td:last-child,.gtab th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 
-.ticker{grid-column:1/-1;overflow:hidden;border-top:1px solid rgba(31,58,107,.12);padding-top:11px;margin-top:2px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.ticker{grid-column:1/-1;overflow:hidden;border-top:1px solid rgba(255,255,255,.16);padding-top:11px;margin-top:2px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 .tk-track{display:flex;width:max-content;animation:tkroll 32s linear infinite}.ticker:hover .tk-track,.ticker:active .tk-track{animation-play-state:paused}
 .tk-half{display:flex;gap:20px;padding-right:20px}
-.tk-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;color:#3d4a5e;font-variant-numeric:tabular-nums}.tk-i .ic{width:15px;height:15px;color:#a87a12}
-.tk-i b{font-weight:600}.tk-i.past{opacity:.5}.tk-i.nx{color:#1f3a6b;font-weight:700}.tk-i.nx b{font-weight:800}
-.tk-city{color:#7a8699}
+.tk-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;color:rgba(255,255,255,.88);font-variant-numeric:tabular-nums}.tk-i .ic{width:15px;height:15px;color:#f2cf7a}
+.tk-i b{font-weight:600}.tk-i.past{opacity:.5}.tk-i.nx{color:#f2cf7a;font-weight:700}.tk-i.nx b{font-weight:800}
+.tk-city{color:rgba(255,255,255,.65)}
 @keyframes tkroll{to{transform:translateX(-50%)}}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .tile{--c:var(--navy);text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-height:88px}
@@ -596,9 +596,9 @@ function todayView() {
   return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''}</small>
     <h1 id="npName">Sholat berikutnya</h1><div class="big" id="npCount">--</div><small id="npTime"></small></div>
     <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(31,58,107,.1)" stroke-width="10"/>
+    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/>
     <circle id="npRing" cx="60" cy="60" r="50" fill="none" stroke="#e0b85a" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
-    <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#a87a12" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg>
+    <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#f2cf7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg>
     ${prayerTicker()}</section>
   <div class="tiles" id="nowTiles">${nowTiles()}</div>
   ${ctx ? '' : pushCard(true)}

@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ github.ref == 'refs/heads/main' && 'macos-latest' || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,7 +24,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p build/snap
-          xcrun swiftc -O -swift-version 5 -target arm64-apple-macos13 -parse-as-library -module-name Snap \
+          xcrun swiftc -O -swift-version 5 -target $(uname -m)-apple-macos13 -parse-as-library -module-name Snap \
             -import-objc-header Sources/TouchBarPrivate.h \
             $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift \
             -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -o build/snap/snap 2>&1 | tail -30

@@ -31,7 +31,9 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
           if [ -n "$KS_B64" ]; then
-            printf '%s' "$KS_B64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/jagaku.jks"
+            CLEAN="$(printf '%s' "$KS_B64" | tr -cd 'A-Za-z0-9+/=')"
+            echo "Panjang kunci: ${#CLEAN} karakter (seharusnya 2828). Panjang kata sandi: $(printf '%s' "$KS_PASS" | tr -d ' \r\n\t' | wc -c) (seharusnya 32)."
+            printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/jagaku.jks" || { echo "::error::Kunci ANDROID_KEYSTORE_B64 tidak lengkap. Tempel ulang seluruh isi file."; exit 1; }
             if ! keytool -list -keystore "$RUNNER_TEMP/jagaku.jks" -storepass "$(printf '%s' "$KS_PASS" | tr -d ' \r\n\t')" -alias jagaku >/dev/null 2>&1; then
               echo "::error::Kunci atau kata sandi tidak cocok. Periksa ANDROID_KEYSTORE_B64 dan ANDROID_KEYSTORE_PASS."; exit 1
             fi

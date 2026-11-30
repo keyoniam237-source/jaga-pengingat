@@ -62,7 +62,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .err{color:var(--bad)}.ok{color:var(--green)}
 .empty{color:var(--mute);padding:10px 0}
 .demo{background:light-dark(#fff8e6,#2a2414);border:1px solid light-dark(#f0deb0,#4a3f22);color:light-dark(#7a5a10,#e0c27a);border-radius:12px;padding:9px 12px;font-size:13px}
-.login{max-width:420px;margin:12vh auto 0}
+.login{max-width:420px;margin:12vh auto 0;text-align:center}.login>img{margin:0 auto}.login form{text-align:left}.login form .btn{width:100%}.login .hint{font-size:13px;color:var(--mute);text-align:left;background:light-dark(#f4f6f9,#1b2230);border-radius:10px;padding:8px 10px}
 .sheet{position:fixed;inset:0;background:rgba(10,14,22,.45);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
 .sheet.open{display:flex}.sheet>div{background:var(--card2);width:100%;max-width:460px;border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .stack>*+*{margin-top:10px}
@@ -393,8 +393,9 @@ function setView() {
 function loginView() {
   return `<div class="login card stack"><img src="${LOGO}" alt="Jagaku" width="56" height="63" style="display:block"><h2 class="brand" style="font-size:24px;margin:0">Portal Pemilik</h2>
     <p class="sub">Jagaku · masuk dengan akun pemilik yang sama seperti Jaga Kasir.</p>
-    <form id="lf" class="stack"><input id="u" placeholder="Nama pengguna pemilik" autocomplete="username"><input id="p" type="password" placeholder="Kata sandi" autocomplete="current-password">
-    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : 'Masuk'}</button></form>${err ? `<div class="err">${esc(err)}</div>` : ''}</div>`;
+    <form id="lf" class="stack"><input id="u" placeholder="Nama pengguna pemilik" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><input id="p" type="password" placeholder="Kata sandi" autocomplete="current-password">
+    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : 'Masuk'}</button></form>${err ? `<div class="err">${esc(err)}</div>` : ''}
+    <div class="hint">Pakai <b>nama pengguna pemilik</b> (bukan nomor WA atau nama akun Jagaku) dan kata sandi pemilik yang sama dengan portal Jaga Kasir.</div></div>`;
 }
 function bindLogin() {
   $('#lf').onsubmit = async e => {

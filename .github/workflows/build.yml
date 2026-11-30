@@ -29,6 +29,9 @@ jobs:
             $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift \
             -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -o build/snap/snap 2>&1 | tail -30
           ./build/snap/snap
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            for f in build/snapshots/*.png; do b=$(basename "$f" .png); base64 -i "$f" | fold -w 120 | sed "s/^/SNAP:$b:/"; done
+          fi
 
       - name: Simpan pratinjau widget
         uses: actions/upload-artifact@v4

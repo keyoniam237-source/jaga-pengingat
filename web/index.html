@@ -78,7 +78,7 @@ nav button span{display:block;margin-bottom:2px}nav button .ic{width:23px;height
 .two{display:grid;grid-template-columns:110px 70px minmax(0,1fr);gap:8px}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .login{padding-top:8vh}.login h1{font-size:32px;line-height:1.1;margin:14px 0 6px;color:var(--ink)}
-.brand{width:36px;height:36px;display:block;object-fit:contain;padding:4px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px var(--line)}.brandL{width:76px;height:76px;display:block;object-fit:contain;padding:8px;background:#fff;border-radius:20px;box-shadow:0 0 0 1px var(--line),0 6px 16px rgba(16,30,60,.1)}
+.brand{width:32px;height:36px;display:block;object-fit:contain}.brandL{width:68px;height:76px;display:block;object-fit:contain}
 .logo{width:64px;height:64px;border-radius:18px;background:var(--navy);display:grid;place-items:center}
 .logo .ic{width:60%;height:60%}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
@@ -511,7 +511,7 @@ function renderHead() {
   const el = $('#head'); if (!el) return;
   const t = S.demo ? 'Pratinjau' : syncState === 'run' ? 'Menyinkron…' : syncState === 'off' ? 'Offline · tersimpan di HP' : syncState === 'err' ? 'Sinkron tertunda' : 'Tersinkron';
   const cls = syncState === 'off' ? 'off' : syncState === 'err' ? 'err' : '';
-  el.innerHTML = `<img class="brand" src="${LOGO}" alt="" width="36" height="36"><b>Jagaku</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
+  el.innerHTML = `<img class="brand" src="${LOGO}" alt="" width="32" height="36"><b>Jagaku</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
 }
 function render() {
   lesLast = '';
@@ -1063,7 +1063,7 @@ function accView() {
 const waNum = w => { w = String(w || '').replace(/\D/g, ''); return w.startsWith('0') ? '62' + w.slice(1) : w; };
 let regMode = false;
 function loginView() {
-  return `<div class="login stack"><img class="brandL" src="${LOGO}" alt="Jagaku" width="76" height="76">
+  return `<div class="login stack"><img class="brandL" src="${LOGO}" alt="Jagaku" width="68" height="76">
     <h1>Jagaku</h1><p class="sub wrap" style="font-size:15px">Jadwal, alarm, waktu sholat, sekolah dan to-do dari HP — semuanya muncul di Touch Bar Mac kamu.</p>
     <div class="days"><button type="button" data-mode="0" class="${regMode ? '' : 'on'}">Masuk</button><button type="button" data-mode="1" class="${regMode ? 'on' : ''}">Daftar</button></div>
     <form id="lform" class="stack"><input id="wa" inputmode="tel" autocomplete="tel" placeholder="Nomor WhatsApp, mis. 0812xxxxxxx" value="${esc(window._wa || '')}">

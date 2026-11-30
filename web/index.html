@@ -91,6 +91,44 @@ nav button span{display:block;margin-bottom:2px}nav button .ic{width:23px;height
 .ctxbar{display:flex;gap:10px;align-items:center;background:light-dark(#eef3fb,#1a2436);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:14px;padding:10px 12px;margin-bottom:6px}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 2px}.bar span{display:block;height:100%;background:var(--green)}
 @media (prefers-reduced-motion:reduce){.sw::after{transition:none}}
+.lesgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.les{--c:#2c5ea3;position:relative;border-radius:16px;padding:12px 12px 12px 15px;background:color-mix(in srgb,var(--c) 9%,var(--card));border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));min-height:150px;display:flex;flex-direction:column;gap:3px;overflow:hidden;transition:background .4s,box-shadow .4s,transform .4s}
+.les[data-les]{cursor:pointer}
+.les::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.les time{font-size:12.5px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.les .ls{font-weight:800;font-size:16px;line-height:1.2;color:var(--ink);margin-top:2px}
+.les .lg,.les .lr{font-size:13px;color:var(--mute);display:flex;gap:5px;align-items:center}
+.les .lg .ic{width:15px;height:15px}.les .lr{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lhead{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;justify-content:space-between}.lbadge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink)}
+.les.st-soon{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
+.les.st-live{background:var(--c);border-color:var(--c);transform:translateY(-2px);box-shadow:0 10px 22px color-mix(in srgb,var(--c) 38%,transparent)}
+.les.st-live::before{background:rgba(255,255,255,.45)}
+.les.st-live time,.les.st-live .ls,.les.st-live .lg,.les.st-live .lr{color:#fff}
+.les.st-live .lbadge{background:rgba(255,255,255,.22);color:#fff}
+.les.st-done{background:var(--card)}.les.st-done .ls{color:var(--mute)}
+.livedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:5px;vertical-align:1px;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.lbar{height:6px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;margin-top:auto}.lbar span{display:block;height:100%;background:#fff;border-radius:99px}
+.lfocus{font-size:12.5px;font-weight:600;color:#fff}
+.lbtns{display:flex;gap:6px;margin-top:auto}.lbtns button{flex:1;white-space:nowrap;font:inherit;font-size:12px;font-weight:700;border-radius:10px;min-height:38px;padding:4px 3px;cursor:pointer;border:1px solid var(--c);background:var(--c);color:#fff}.lbtns button.o{background:none;color:var(--ink);border-color:var(--line)}
+.lnote{margin-top:auto;font-size:12.5px;color:var(--green);font-weight:700;display:flex;gap:4px;align-items:center}.lnote .ic{width:15px;height:15px}
+.focus{--c:#2c5ea3;display:flex;gap:12px;align-items:center;border-radius:16px;padding:12px;background:var(--c);color:#fff;margin-top:12px}.focus img{width:58px;height:58px;flex:none;background:#fff;border-radius:50%}.focus b{display:block}.focus .sub{color:rgba(255,255,255,.88)}
+.focus.ask{background:color-mix(in srgb,var(--c) 10%,var(--card));color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}.focus.ask .sub{color:var(--mute)}.focus.ask img{background:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:10px}.stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}.stat span{font-size:12px;color:var(--mute)}
+.gchart{width:100%;height:auto;display:block;margin-top:4px;touch-action:manipulation}
+.gtip{font-size:13px;min-height:20px;color:var(--ink)}
+.hbar{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2.4em;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}
+.hbar .tr{height:12px;background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:0 4px 4px 0}.hbar i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--blue)}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+.score{font:inherit;font-weight:800;font-size:14px;padding:4px 10px;min-height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums;cursor:pointer}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kinds button{font:inherit;font-size:13.5px;font-weight:700;min-height:42px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}.kinds button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:-4px}
+textarea{resize:vertical;min-height:72px}
+details summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
+.gtab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.gtab td,.gtab th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}.gtab td:last-child,.gtab th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.livedot{animation:none}.les{transition:none}}
+
 </style>
 </head>
 <body>
@@ -109,7 +147,7 @@ nav button span{display:block;margin-bottom:2px}nav button .ic{width:23px;height
 const SB = 'https://flwajaadllviewenerya.supabase.co';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZsd2FqYWFkbGx2aWV3ZW5lcnlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1ODAwNTQsImV4cCI6MjExMDE1NjA1NH0.4cbRXNNtyLJB22mT3U77Er2_ar1b6Bj33NgjzdyOJdU';
 const LIVE = /(^|\.)jagapatner\.my\.id$|(^|\.)jagakasir\.my\.id$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
-const ICONS = {bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/>',alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M22 6l-3-3"/>',moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',book:'<path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',backpack:'<path d="M5 11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 6V4.5A2.5 2.5 0 0 1 11.5 2h1A2.5 2.5 0 0 1 15 4.5V6M8 15h8v4"/>',teacher:'<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M12 15v4M8 21l4-2 4 2M7 8h6M7 11h4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',flask:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7 15h10"/>',link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',cloud:'<path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19Z"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',laptop:'<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 20h20"/>',star:'<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>',hourglass:'<path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/>',flag:'<path d="M5 22V3M5 4h12l-2 4 2 4H5"/>',message:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5A8.5 8.5 0 1 1 21 11.5Z"/>',sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 3v4M17 5h4"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',wifioff:'<path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 5-2.7M2 8.5A15 15 0 0 1 7 5.7M16.8 10.2A10 10 0 0 1 19 12M13 4.1A15 15 0 0 1 22 8.5"/><circle cx="12" cy="19" r="1"/>',coins:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M10 3 8 9l4 12 4-12-2-6"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',school:'<path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5M12 10h.01"/>',activity:'<path d="M22 12h-4l-3 8L9 4l-3 8H2"/>',refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'};
+const ICONS = {bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/>',alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M22 6l-3-3"/>',moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',book:'<path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',backpack:'<path d="M5 11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 6V4.5A2.5 2.5 0 0 1 11.5 2h1A2.5 2.5 0 0 1 15 4.5V6M8 15h8v4"/>',teacher:'<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M12 15v4M8 21l4-2 4 2M7 8h6M7 11h4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',flask:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7 15h10"/>',link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',cloud:'<path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19Z"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',laptop:'<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 20h20"/>',star:'<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>',hourglass:'<path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/>',flag:'<path d="M5 22V3M5 4h12l-2 4 2 4H5"/>',message:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5A8.5 8.5 0 1 1 21 11.5Z"/>',sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 3v4M17 5h4"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',wifioff:'<path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 5-2.7M2 8.5A15 15 0 0 1 7 5.7M16.8 10.2A10 10 0 0 1 19 12M13 4.1A15 15 0 0 1 22 8.5"/><circle cx="12" cy="19" r="1"/>',coins:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M10 3 8 9l4 12 4-12-2-6"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',school:'<path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5M12 10h.01"/>',activity:'<path d="M22 12h-4l-3 8L9 4l-3 8H2"/>',refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'};
 const ic = (n, c) => `<svg class="ic${c ? ' i-' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const MASKOT = {pr:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjI0OCIgZmlsbD0iI2U4ZWVmOCIvPgo8ZGVmcz48Y2xpcFBhdGggaWQ9ImMiPjxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMjQ4Ii8+PC9jbGlwUGF0aD48L2RlZnM+CjxnIGNsaXAtcGF0aD0idXJsKCNjKSI+CjwhLS0gYmFkYW4gJiBqYXMgLS0+CjxwYXRoIGQ9Ik05NiA1MjBxMC0xNTAgMTYwLTE1MHQxNjAgMTUweiIgZmlsbD0iIzFmM2E2YiIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjgiLz4KPHBhdGggZD0iTTIxNiAzNzJsNDAgNzAgNDAtNzAiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0yNDYgNDAwaDIwbDggOTBoLTM2eiIgZmlsbD0iI2UwYjg1YSIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTIxNiAzNzJsLTI4IDMwIDMyIDMyIDM2LTYwTTI5NiAzNzJsMjggMzAtMzIgMzItMzYtNjAiIGZpbGw9IiMyYjRmOGEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjwhLS0gbGVoZXIgJiBrZXBhbGEgLS0+CjxyZWN0IHg9IjIzMCIgeT0iMzIwIiB3aWR0aD0iNTIiIGhlaWdodD0iNTQiIHJ4PSIxOCIgZmlsbD0iI2UyYTk4MiIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjciLz4KPGVsbGlwc2UgY3g9IjE0OCIgY3k9IjI2MiIgcng9IjIyIiByeT0iMjgiIGZpbGw9IiNmM2M3YTAiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3Ii8+CjxlbGxpcHNlIGN4PSIzNjQiIGN5PSIyNjIiIHJ4PSIyMiIgcnk9IjI4IiBmaWxsPSIjZjNjN2EwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNyIvPgo8cGF0aCBkPSJNMTU2IDI1MHEwLTEwNCAxMDAtMTA0dDEwMCAxMDRxMCA5Ni0xMDAgOTZ0LTEwMC05NnoiIGZpbGw9IiNmM2M3YTAiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI4Ii8+CjwhLS0gcmFtYnV0IGJlbGFoIHNhbXBpbmcgLS0+CjxwYXRoIGQ9Ik0xNTggMjM2cS02LTc4IDcwLTkwcTY2LTggMTA0IDI2cTIyIDIyIDI0IDY0cS0zMC0zNC03NC00MnEtMjQgMTYtNjIgMThxLTM0IDItNjIgMjR6IiBmaWxsPSIjMmIyNDIwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNMTk2IDIxNHEyMi0xMiA0NCAwTTI3MiAyMTRxMjItMTIgNDQgMCIgc3Ryb2tlPSIjMmIyNDIwIiBzdHJva2Utd2lkdGg9IjkiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIyMTgiIGN5PSIyNDYiIHJ4PSIxMSIgcnk9IjE0IiBmaWxsPSIjMWIyMjMwIi8+PGVsbGlwc2UgY3g9IjI5NCIgY3k9IjI0NiIgcng9IjExIiByeT0iMTQiIGZpbGw9IiMxYjIyMzAiLz48Y2lyY2xlIGN4PSIyMjIiIGN5PSIyNDEiIHI9IjQiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIyOTgiIGN5PSIyNDEiIHI9IjQiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxOTYiIGN5PSIyODIiIHI9IjEzIiBmaWxsPSIjZjE5ZDhiIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIzMTYiIGN5PSIyODIiIHI9IjEzIiBmaWxsPSIjZjE5ZDhiIiBvcGFjaXR5PSIuNTUiLz48cGF0aCBkPSJNMjIyIDMwMHEzNCAzMCA2OCAwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iOCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjwhLS0gdG9waSB3aXN1ZGEgLS0+CjxwYXRoIGQ9Ik0yNTYgOTZsMTMyIDQ0LTEzMiA0NC0xMzItNDR6IiBmaWxsPSIjMWYzYTZiIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNMTg2IDE2MnYzMHE3MCAzMCAxNDAgMHYtMzAiIGZpbGw9IiMyYjRmOGEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxjaXJjbGUgY3g9IjI1NiIgY3k9IjE0MCIgcj0iOSIgZmlsbD0iI2UwYjg1YSIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjUiLz4KPHBhdGggZD0iTTI1NiAxNDBxNzAgNCA5NiAyOHY2MCIgc3Ryb2tlPSIjZTBiODVhIiBzdHJva2Utd2lkdGg9IjgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNMzQyIDIyNmwxMCAzNCAxMC0zNHoiIGZpbGw9IiNlMGI4NWEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMwMCAzODApIHJvdGF0ZSgtOCkiPgo8cGF0aCBkPSJNMCAwaDY0cTE0IDAgMjIgMTBxOC0xMCAyMi0xMGg2NHY4NmgtNjRxLTE0IDAtMjIgMTBxLTgtMTAtMjItMTBIMHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik04NiAxMHY4Nk0xNiAyNGg1Mk0xNiA0Mmg1Mk0xNiA2MGg0ME0xMDQgMjRoNTJNMTA0IDQyaDUyIiBzdHJva2U9IiMyYjRmOGEiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTggMzg0KSByb3RhdGUoLTMwKSI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjIyIiBoZWlnaHQ9IjEwNCIgcng9IjQiIGZpbGw9IiNlMGI4NWEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI2Ii8+PHBhdGggZD0iTTAgMTA0bDExIDI2IDExLTI2IiBmaWxsPSIjZjNjN2EwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz4KPC9nPjwvc3ZnPg==',ujian:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjI0OCIgZmlsbD0iI2U4ZWVmOCIvPgo8ZGVmcz48Y2xpcFBhdGggaWQ9ImMiPjxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMjQ4Ii8+PC9jbGlwUGF0aD48L2RlZnM+CjxnIGNsaXAtcGF0aD0idXJsKCNjKSI+CjwhLS0gYmFkYW4gJiBqYXMgLS0+CjxwYXRoIGQ9Ik05NiA1MjBxMC0xNTAgMTYwLTE1MHQxNjAgMTUweiIgZmlsbD0iIzFmM2E2YiIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjgiLz4KPHBhdGggZD0iTTIxNiAzNzJsNDAgNzAgNDAtNzAiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0yNDYgNDAwaDIwbDggOTBoLTM2eiIgZmlsbD0iI2UwYjg1YSIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTIxNiAzNzJsLTI4IDMwIDMyIDMyIDM2LTYwTTI5NiAzNzJsMjggMzAtMzIgMzItMzYtNjAiIGZpbGw9IiMyYjRmOGEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjwhLS0gbGVoZXIgJiBrZXBhbGEgLS0+CjxyZWN0IHg9IjIzMCIgeT0iMzIwIiB3aWR0aD0iNTIiIGhlaWdodD0iNTQiIHJ4PSIxOCIgZmlsbD0iI2UyYTk4MiIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjciLz4KPGVsbGlwc2UgY3g9IjE0OCIgY3k9IjI2MiIgcng9IjIyIiByeT0iMjgiIGZpbGw9IiNmM2M3YTAiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3Ii8+CjxlbGxpcHNlIGN4PSIzNjQiIGN5PSIyNjIiIHJ4PSIyMiIgcnk9IjI4IiBmaWxsPSIjZjNjN2EwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNyIvPgo8cGF0aCBkPSJNMTU2IDI1MHEwLTEwNCAxMDAtMTA0dDEwMCAxMDRxMCA5Ni0xMDAgOTZ0LTEwMC05NnoiIGZpbGw9IiNmM2M3YTAiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI4Ii8+CjwhLS0gcmFtYnV0IGJlbGFoIHNhbXBpbmcgLS0+CjxwYXRoIGQ9Ik0xNTggMjM2cS02LTc4IDcwLTkwcTY2LTggMTA0IDI2cTIyIDIyIDI0IDY0cS0zMC0zNC03NC00MnEtMjQgMTYtNjIgMThxLTM0IDItNjIgMjR6IiBmaWxsPSIjMmIyNDIwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNMTk2IDIwNmw0NCAxMk0zMTYgMjA2bC00NCAxMiIgc3Ryb2tlPSIjMmIyNDIwIiBzdHJva2Utd2lkdGg9IjkiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIyMTgiIGN5PSIyNDgiIHJ4PSIxMCIgcnk9IjEyIiBmaWxsPSIjMWIyMjMwIi8+PGVsbGlwc2UgY3g9IjI5NCIgY3k9IjI0OCIgcng9IjEwIiByeT0iMTIiIGZpbGw9IiMxYjIyMzAiLz48Y2lyY2xlIGN4PSIyMjEiIGN5PSIyNDQiIHI9IjMuNSIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjI5NyIgY3k9IjI0NCIgcj0iMy41IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTk2IiBjeT0iMjgyIiByPSIxMyIgZmlsbD0iI2YxOWQ4YiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMzE2IiBjeT0iMjgyIiByPSIxMyIgZmlsbD0iI2YxOWQ4YiIgb3BhY2l0eT0iLjU1Ii8+PHBhdGggZD0iTTIzMiAzMDJxMjQgMTAgNDggMCIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8IS0tIHRvcGkgd2lzdWRhIC0tPgo8cGF0aCBkPSJNMjU2IDk2bDEzMiA0NC0xMzIgNDQtMTMyLTQ0eiIgZmlsbD0iIzFmM2E2YiIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTE4NiAxNjJ2MzBxNzAgMzAgMTQwIDB2LTMwIiBmaWxsPSIjMmI0ZjhhIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8Y2lyY2xlIGN4PSIyNTYiIGN5PSIxNDAiIHI9IjkiIGZpbGw9IiNlMGI4NWEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI1Ii8+CjxwYXRoIGQ9Ik0yNTYgMTQwcTcwIDQgOTYgMjh2NjAiIHN0cm9rZT0iI2UwYjg1YSIgc3Ryb2tlLXdpZHRoPSI4IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTM0MiAyMjZsMTAgMzQgMTAtMzR6IiBmaWxsPSIjZTBiODVhIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMDAgMzUwKSByb3RhdGUoNikgc2NhbGUoLjkyKSI+CjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMjgiIGhlaWdodD0iMTUwIiByeD0iMTIiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3Ii8+CjxyZWN0IHg9IjM4IiB5PSItMTQiIHdpZHRoPSI1MiIgaGVpZ2h0PSIyNiIgcng9IjgiIGZpbGw9IiNlMGI4NWEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI2Ii8+CjxwYXRoIGQ9Ik0yMiA0NmwxMCAxMCAxOC0yME0yMiA4OGwxMCAxMCAxOC0yMCIgc3Ryb2tlPSIjMmU3ZDUwIiBzdHJva2Utd2lkdGg9IjciIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNNjQgNTJoNDRNNjQgOTRoNDRNMjIgMTI4aDg2IiBzdHJva2U9IiMyYjRmOGEiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPgo8L2c+PC9zdmc+',selesai:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjI0OCIgZmlsbD0iI2U4ZWVmOCIvPgo8ZGVmcz48Y2xpcFBhdGggaWQ9ImMiPjxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMjQ4Ii8+PC9jbGlwUGF0aD48L2RlZnM+CjxnIGNsaXAtcGF0aD0idXJsKCNjKSI+CjwhLS0gYmFkYW4gJiBqYXMgLS0+CjxwYXRoIGQ9Ik05NiA1MjBxMC0xNTAgMTYwLTE1MHQxNjAgMTUweiIgZmlsbD0iIzFmM2E2YiIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjgiLz4KPHBhdGggZD0iTTIxNiAzNzJsNDAgNzAgNDAtNzAiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0yNDYgNDAwaDIwbDggOTBoLTM2eiIgZmlsbD0iI2UwYjg1YSIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTIxNiAzNzJsLTI4IDMwIDMyIDMyIDM2LTYwTTI5NiAzNzJsMjggMzAtMzIgMzItMzYtNjAiIGZpbGw9IiMyYjRmOGEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjwhLS0gbGVoZXIgJiBrZXBhbGEgLS0+CjxyZWN0IHg9IjIzMCIgeT0iMzIwIiB3aWR0aD0iNTIiIGhlaWdodD0iNTQiIHJ4PSIxOCIgZmlsbD0iI2UyYTk4MiIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjciLz4KPGVsbGlwc2UgY3g9IjE0OCIgY3k9IjI2MiIgcng9IjIyIiByeT0iMjgiIGZpbGw9IiNmM2M3YTAiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI3Ii8+CjxlbGxpcHNlIGN4PSIzNjQiIGN5PSIyNjIiIHJ4PSIyMiIgcnk9IjI4IiBmaWxsPSIjZjNjN2EwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNyIvPgo8cGF0aCBkPSJNMTU2IDI1MHEwLTEwNCAxMDAtMTA0dDEwMCAxMDRxMCA5Ni0xMDAgOTZ0LTEwMC05NnoiIGZpbGw9IiNmM2M3YTAiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI4Ii8+CjwhLS0gcmFtYnV0IGJlbGFoIHNhbXBpbmcgLS0+CjxwYXRoIGQ9Ik0xNTggMjM2cS02LTc4IDcwLTkwcTY2LTggMTA0IDI2cTIyIDIyIDI0IDY0cS0zMC0zNC03NC00MnEtMjQgMTYtNjIgMThxLTM0IDItNjIgMjR6IiBmaWxsPSIjMmIyNDIwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNMTk2IDIwNnEyMi0xNiA0NCAwTTI3MiAyMDZxMjItMTYgNDQgMCIgc3Ryb2tlPSIjMmIyNDIwIiBzdHJva2Utd2lkdGg9IjkiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMDQgMjQ4cTE0LTE2IDI4IDBNMjgwIDI0OHExNC0xNiAyOCAwIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iOCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMTk2IiBjeT0iMjgyIiByPSIxMyIgZmlsbD0iI2YxOWQ4YiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMzE2IiBjeT0iMjgyIiByPSIxMyIgZmlsbD0iI2YxOWQ4YiIgb3BhY2l0eT0iLjU1Ii8+PHBhdGggZD0iTTIxNCAyOTBxNDIgNTAgODQgMHoiIGZpbGw9IiMxYjIyMzAiLz48cGF0aCBkPSJNMjMwIDMwNnEyNiAxNiA1MiAwIiBmaWxsPSIjZTg2YTZhIi8+CjwhLS0gdG9waSB3aXN1ZGEgLS0+CjxwYXRoIGQ9Ik0yNTYgOTZsMTMyIDQ0LTEzMiA0NC0xMzItNDR6IiBmaWxsPSIjMWYzYTZiIiBzdHJva2U9IiMxYjIyMzAiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNMTg2IDE2MnYzMHE3MCAzMCAxNDAgMHYtMzAiIGZpbGw9IiMyYjRmOGEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxjaXJjbGUgY3g9IjI1NiIgY3k9IjE0MCIgcj0iOSIgZmlsbD0iI2UwYjg1YSIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjUiLz4KPHBhdGggZD0iTTI1NiAxNDBxNzAgNCA5NiAyOHY2MCIgc3Ryb2tlPSIjZTBiODVhIiBzdHJva2Utd2lkdGg9IjgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNMzQyIDIyNmwxMCAzNCAxMC0zNHoiIGZpbGw9IiNlMGI4NWEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMwMCAzMzApIHNjYWxlKC45KSI+PHBhdGggZD0iTTEwIDYwaDI2djcwSDEwek0zNiA2NmwzNC01NnExNC02IDE4IDEwbC04IDM0aDQwcTE2IDIgMTIgMThsLTEyIDUycS00IDEyLTE4IDEySDM2eiIgZmlsbD0iI2YzYzdhMCIgc3Ryb2tlPSIjMWIyMjMwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+CjxnIGZpbGw9IiNlMGI4NWEiIHN0cm9rZT0iIzFiMjIzMCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KPHBhdGggZD0iTTk2IDEyMGw5IDIwIDIyIDMtMTYgMTUgNCAyMi0xOS0xMS0xOSAxMSA0LTIyLTE2LTE1IDIyLTN6Ii8+PHBhdGggZD0iTTQyMCA5Nmw3IDE1IDE2IDItMTIgMTEgMyAxNi0xNC04LTE0IDggMy0xNi0xMi0xMSAxNi0yeiIvPjwvZz4KPC9nPjwvc3ZnPg=='};
 const DAYS = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
@@ -148,11 +186,20 @@ if (!LIVE && !S.key) {
   put('todo', { title: 'Baca Al-Qur\'an 1 halaman', done: false, daily: true, doneDay: '', createdAt: 2 });
   const L = (day, start, end, subject, teacher, books) => ({ id: uuid(), day, start, end, subject, teacher, room: '', books });
   const les = [];
-  for (const d of [2,3,4,5,6,7,1]) les.push(L(d, '07:00', '07:40', 'Matematika', 'Bu Rina', 'Buku Mat, LKS'), L(d, '07:45', '08:25', 'IPA', 'Pak Dedi', 'Buku IPA'), L(d, '08:30', '09:10', 'Bahasa Indonesia', 'Bu Sari', ''), L(d, '09:30', '10:10', 'Olahraga', 'Pak Andi', 'Baju olahraga'));
+  const wdNow = new Date().getDay() + 1, nm = new Date().getHours() * 60 + new Date().getMinutes(), fm = m => { m = Math.max(0, Math.min(1439, m)); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+  for (const d of [2,3,4,5,6,7,1]) {
+    if (d === wdNow) les.push(L(d, fm(nm - 100), fm(nm - 60), 'Matematika', 'Bu Rina', 'Buku Mat, LKS'), L(d, fm(nm - 55), fm(nm - 15), 'IPA', 'Pak Dedi', 'Buku IPA'), L(d, fm(nm - 12), fm(nm + 28), 'Bahasa Indonesia', 'Bu Sari', 'Kamus'), L(d, fm(nm + 32), fm(nm + 72), 'Bahasa Inggris', 'Ms. Laila', 'Workbook'), L(d, fm(nm + 75), fm(nm + 115), 'Olahraga', 'Pak Andi', 'Baju olahraga'), L(d, fm(nm + 120), fm(nm + 160), 'Seni Budaya', 'Bu Maya', 'Pensil warna'));
+    else les.push(L(d, '07:00', '07:40', 'Matematika', 'Bu Rina', 'Buku Mat, LKS'), L(d, '07:45', '08:25', 'IPA', 'Pak Dedi', 'Buku IPA'), L(d, '08:30', '09:10', 'Bahasa Indonesia', 'Bu Sari', ''), L(d, '09:30', '10:10', 'Bahasa Inggris', 'Ms. Laila', 'Workbook'));
+  }
   const pid = put('school', { name: 'Budi kelas 5A', emoji: '🎒', role: 'murid', enabled: true, remindMinutes: 5, bringReminder: true, bringHour: 19, lessons: les, classCode: '', className: '', shareCode: '' });
   const tm = new Date(Date.now() + 864e5);
   put('homework', { profileId: pid, subject: 'Matematika', title: 'Hal. 45 no 1–10', kind: 'pr', due: dkey(tm), done: false });
   put('homework', { profileId: pid, subject: 'IPA', title: 'Ulangan bab 3', kind: 'ujian', due: dkey(new Date(Date.now() + 3 * 864e5)), done: false });
+  const mat = les.find(l => l.day === wdNow && l.subject === 'Matematika');
+  put('homework', { profileId: pid, subject: 'Matematika', teacher: 'Bu Rina', title: 'Latihan soal pecahan LKS hal. 12 no 1–10', kind: 'latihan', due: dkey(new Date(Date.now() + 2 * 864e5)), dueTime: '07:00', submitVia: 'Dikumpulkan di kelas', lessonId: mat ? mat.id : '', fromDate: dkey(new Date()), done: false });
+  const ago = n => dkey(new Date(Date.now() - n * 864e5));
+  [['Matematika','PR pecahan','pr',40,68],['Bahasa Indonesia','Menulis puisi','tugas',38,82],['IPA','Ulangan bab 1','ujian',35,74],['Bahasa Inggris','Vocabulary quiz','latihan',33,70],['Matematika','Ulangan harian 1','ujian',30,72],['Bahasa Indonesia','Ringkasan cerita','tugas',27,85],['IPA','Laporan percobaan','tugas',24,80],['Matematika','Latihan desimal','latihan',21,78],['Bahasa Inggris','Reading test','ujian',18,76],['Matematika','PR perkalian','pr',14,84],['IPA','Ulangan bab 2','ujian',10,83],['Bahasa Indonesia','Ulangan harian','ujian',7,88],['Bahasa Inggris','Speaking','tugas',5,81],['Matematika','Ulangan harian 2','ujian',3,88]]
+    .forEach(([subject, title, kind, n, score]) => put('homework', { profileId: pid, subject, title, kind, due: ago(n), done: true, score, gradedAt: Date.now() - n * 864e5 }));
   S.devices = [{ label: 'MacBook Pro', platform: 'mac', this: false }, { label: 'iPhone', platform: 'web', this: true }];
   payInfo = { plans: [{ plan: 'year', label: 'Pro 1 tahun', price: 49000 }, { plan: 'life', label: 'Pro seumur hidup', price: 99000 }], pay_info: 'QRIS / transfer bank sesuai info dari JAGA', owner_wa: '' };
 }
@@ -425,6 +472,7 @@ function renderHead() {
   el.innerHTML = `<div class="logo" style="width:36px;height:36px;border-radius:11px">${ic('alarm','gold')}</div><b>Jaga Pengingat</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
 }
 function render() {
+  lesLast = '';
   const app = $('#app');
   $('#nav').style.display = S.key ? '' : 'none';
   if (!S.key) { app.innerHTML = loginView(); bindLogin(); return; }
@@ -443,8 +491,10 @@ function greeting() { const h = new Date().getHours(); return h < 11 ? 'Selamat 
 function todoRow(t, done) { return `<div class="row"><button class="chk ${done ? 'on' : ''}" data-check="${esc(t.id)}" aria-label="Selesai">${done ? '✓' : ''}</button><div class="grow ${done ? 'done' : ''}">${esc(t.title)}${t.daily ? ' <span class="badge warn">harian</span>' : ''}</div></div>`; }
 function hwNudge(hw) {
   const tk = dkey(new Date(Date.now() + 864e5)), uj = hw.find(h => h.kind === 'ujian' && h.due === tk), pr = hw.find(h => h.kind !== 'ujian' && h.due === tk);
+  const td = hw.find(h => h.kind !== 'ujian' && h.due === todayKey());
+  if (td && !uj) return kindLbl(td.kind) + ' ' + (td.subject || '') + ' dikumpulkan hari ini' + (td.dueTime ? ' pukul ' + td.dueTime : '') + '. Jangan lupa dibawa ya.';
   if (uj) return 'Besok ujian ' + (uj.subject || '') + '. Belajar 30 menit malam ini, lalu tidur cukup ya.';
-  if (pr) return 'PR ' + (pr.subject || '') + ' dikumpulkan besok. Yuk kerjakan sekarang.';
+  if (pr) return kindLbl(pr.kind) + ' ' + (pr.subject || '') + ' dikumpulkan besok. Yuk kerjakan sekarang.';
   return 'Cicil sedikit demi sedikit supaya tidak menumpuk.';
 }
 function todayView() {
@@ -461,7 +511,8 @@ function todayView() {
     <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#f2cf7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg></section>
   ${ctx ? '' : pushCard(true)}
   <div class="card"><h2>${ic('calendar','cyan')}${ctx ? 'Agenda ' + esc(ctx.name) + ' hari ini' : 'Hari ini'}</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${ic(it.ic, it.col)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
-  ${hw.length ? `<div class="card"><div class="mascot"><img src="${MASKOT[hw.some(h => h.kind === 'ujian') ? 'ujian' : 'pr']}" alt="Pak Jaga"><div><b>Pak Jaga mengingatkan</b><div class="sub wrap">${esc(hwNudge(hw))}</div></div></div><h2 style="margin-top:12px">${ic('file','cyan')}PR & ujian terdekat</h2>${hw.map(h => `<div class="row">${h.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow">${esc(h.subject)} ${esc(h.title)}<div class="sub">${esc(dueTxt(h.due))}</div></div></div>`).join('')}</div>` : ''}
+  ${hw.length ? `<div class="card"><div class="mascot"><img src="${MASKOT[hw.some(h => h.kind === 'ujian') ? 'ujian' : 'pr']}" alt="Pak Jaga"><div><b>Pak Jaga mengingatkan</b><div class="sub wrap">${esc(hwNudge(hw))}</div></div></div><h2 style="margin-top:12px">${ic('file','cyan')}PR, tugas & ujian terdekat</h2>${hw.map(h => `<div class="row">${ic(kindIc(h.kind), h.kind === 'ujian' ? 'pink' : 'cyan')}<div class="grow"><span class="badge ${h.kind === 'ujian' ? 'warn' : ''}">${kindLbl(h.kind)}</span> ${esc(h.subject)} ${esc(h.title)}<div class="sub">${esc(dueTxt(h.due, h.dueTime))}</div></div></div>`).join('')}</div>` : ''}
+  ${ctx ? gradeMini() : ''}
   <div class="card"><h2>${ic('check','green')}To-do (${todos.filter(t => !isDoneTodo(t, tk)).length} belum)</h2>${todos.slice(0, 6).map(t => todoRow(t, isDoneTodo(t, tk))).join('') || '<div class="empty">Belum ada to-do.</div>'}</div>`;
 }
 function tick() {
@@ -476,10 +527,10 @@ function tick() {
 }
 setInterval(() => { if (tab === 'today' && S.key) tick(); }, 1000);
 function daysTxt(d) { d = d || []; if (d.length === 7) return 'Setiap hari'; if (d.join() === '2,3,4,5,6') return 'Hari kerja'; return d.map(x => DAYS[x - 1]).join(', ') || 'Tidak aktif'; }
-function dueTxt(s) {
+function dueTxt(s, time) {
   if (!s) return '';
   const d = new Date(s + 'T00:00:00'), t = new Date(todayKey() + 'T00:00:00'), n = Math.round((d - t) / 864e5);
-  return 'Tenggat ' + d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) + ' · ' + (n === 0 ? 'hari ini' : n === 1 ? 'besok' : n < 0 ? 'lewat ' + (-n) + ' hari' : n + ' hari lagi');
+  return 'Kumpul ' + d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) + (time ? ' ' + time : '') + ' · ' + (n === 0 ? 'hari ini' : n === 1 ? 'besok' : n < 0 ? 'lewat ' + (-n) + ' hari' : n + ' hari lagi');
 }
 function schedView() {
   const rs = list('reminder').sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
@@ -500,19 +551,21 @@ function schoolView() {
     return h + `<div class="card stack"><h2>${ic('backpack','cyan')}Jadwal sekolah</h2><p class="sub wrap">Buat profil untuk diri sendiri, tiap anak, atau jadwal mengajar sebagai guru.</p>
       <button class="btn" data-act="newProf">${ic('backpack')}Buat jadwal murid</button><button class="btn cyan" data-act="newGuru">${ic('teacher')}Buat jadwal guru</button></div>` + joinCard();
   }
-  const les = (p.lessons || []).filter(l => l.day === curDay).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0));
-  const hw = list('homework').filter(x => (x.profileId || '').toLowerCase() === p.id.toLowerCase()).sort((a, b) => (a.done - b.done) || (a.due || '').localeCompare(b.due || ''));
+  const hwAll = profHw(p), open = hwAll.filter(x => !x.done).sort((a, b) => ((a.due || '') + (a.dueTime || '')).localeCompare((b.due || '') + (b.dueTime || ''))), fin = hwAll.filter(x => x.done).sort((a, b) => (b.due || '').localeCompare(a.due || ''));
+  const hw = open.concat(fin.slice(0, 4));
   h += `<div class="card"><h2>${ic(p.role === 'guru' ? 'teacher' : 'backpack', 'cyan')}${esc(p.name)} <span class="badge" style="margin-left:auto">${p.role === 'guru' ? 'Guru' : 'Murid'}</span></h2>
     ${p.classCode ? `<p class="sub wrap" style="color:var(--cyan)">${ic('link','cyan')} Mengikuti kelas ${esc(p.className || p.classCode)} (kode ${esc(p.classCode)}). Jadwal diatur sekolah/guru.</p>` : ''}
     <div class="days" id="dayPick">${[2,3,4,5,6,7,1].map(d => `<button data-day="${d}" class="${d === curDay ? 'on' : ''}">${DAYS[d - 1]}</button>`).join('')}</div>
-    <ul class="tl" style="margin-top:8px">${les.map(l => `<li ${p.classCode ? '' : `data-les="${esc(l.id)}" style="cursor:pointer"`}><time>${esc(l.start)}</time><span class="e">${ic('book','cyan')}</span><div><div class="t">${esc(l.subject || '(tanpa nama)')}</div><div class="sub">${esc([l.start + '–' + l.end, l.teacher, l.room && 'Ruang ' + l.room, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '))}</div></div></li>`).join('') || `<li class="empty">Belum ada pelajaran hari ${DAYS[curDay - 1]}.</li>`}</ul>
+    <div id="lesLive">${lesLiveHtml(p)}</div>
     ${p.classCode ? '' : '<button class="btn cyan" data-act="addLes" style="width:100%;margin-top:8px">' + ic('plus') + 'Jam pelajaran</button>'}
     <button class="btn ghost" data-act="profSet" style="width:100%;margin-top:8px">${ic('sliders')}Pengaturan profil</button></div>
-  <div class="card stack"><h2>${ic('file','cyan')}PR & ujian</h2>
-    <form id="hwForm" class="stack"><div class="g2"><select id="hwKind"><option value="pr">PR</option><option value="ujian">Ujian</option></select><input id="hwDue" type="date" value="${dkey(new Date(Date.now() + 864e5))}"></div>
-    <input id="hwSub" list="subs" placeholder="Mapel"><datalist id="subs">${[...new Set((p.lessons || []).map(l => l.subject).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist>
-    <input id="hwTitle" placeholder="Keterangan, mis. hal. 45 no 1–10"><button class="btn" type="submit">Tambah</button></form>
-    ${hw.length && hw.every(x => x.done) ? `<div class="mascot"><img src="${MASKOT.selesai}" alt="Pak Jaga"><div><b>Hebat! Semua beres</b><div class="sub wrap">Pak Jaga bangga. Waktunya istirahat.</div></div></div>` : ''}${hw.map(x => `<div class="row"><button class="chk ${x.done ? 'on' : ''}" data-hw="${esc(x.id)}">${x.done ? '✓' : ''}</button>${x.kind === 'ujian' ? ic('flask','pink') : ic('file','cyan')}<div class="grow ${x.done ? 'done' : ''}">${esc(x.subject)} ${esc(x.title)}<div class="sub">${esc(dueTxt(x.due))}${x.fromTeacher ? ' · dari ' + esc(x.fromTeacher) : ''}</div></div><button class="btn ghost" data-hwdel="${esc(x.id)}" style="min-height:36px;padding:6px 10px">✕</button></div>`).join('') || '<div class="empty">Belum ada PR atau ujian.</div>'}</div>`;
+  ${ctx ? gradeCard(p) : ''}
+  <div class="card stack"><h2>${ic('file','cyan')}PR, tugas & ujian</h2>
+    <button class="btn" data-act="newTask">${ic('plus')}Catat tugas / PR / latihan</button>
+    ${hwAll.length && !open.length ? `<div class="mascot"><img src="${MASKOT.selesai}" alt="Pak Jaga"><div><b>Hebat! Semua beres</b><div class="sub wrap">Pak Jaga bangga. Waktunya istirahat.</div></div></div>` : ''}
+    ${hw.map(hwRow).join('') || '<div class="empty">Belum ada PR, tugas, atau ujian.</div>'}
+    ${fin.length > 4 ? `<div class="sub">+ ${fin.length - 4} tugas selesai lainnya (lihat di tabel nilai)</div>` : ''}</div>
+  ${ctx ? '' : gradeCard(p)}`;
   if (!ctx && p.role === 'guru') h += guruTasksCard();
   if (!p.classCode && !ctx) h += `<div class="card stack"><h2>${ic('users','purple')}Bagikan ke murid / orang tua</h2>
     <p class="sub wrap">Untuk guru, sekolah, atau bimbel: jadwal ini jadi kode kelas. Murid cukup memasukkan kodenya.</p>
@@ -545,6 +598,7 @@ function profEditor() {
     <select id="pRem">${[0,5,10,15,30].map(m => `<option value="${m}" ${p.remindMinutes === m ? 'selected' : ''}>Ingatkan ${m} mnt sebelum</option>`).join('')}</select></div>
     <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pBring" style="width:20px;height:20px" ${p.bringReminder !== false ? 'checked' : ''}> Malam sebelumnya ingatkan bawaan & PR, jam</label>
     <select id="pHour">${[17,18,19,20,21].map(h => `<option value="${h}" ${p.bringHour === h ? 'selected' : ''}>${h}:00</option>`).join('')}</select>
+    <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pLes" style="width:20px;height:20px" ${p.lessonPush !== false ? 'checked' : ''}> Notifikasi saat pelajaran mulai (fokus) dan selesai (catat tugas)</label>
     <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pWa" style="width:20px;height:20px" ${p.waReminder ? 'checked' : ''}> Kirim pengingat PR & ujian ke WhatsApp (sore hari, Pro)</label>
     <input id="pWaNum" inputmode="tel" value="${esc(p.waNumber || '')}" placeholder="No. WA murid/orang tua (kosong = nomor akun)">
     ${p.classCode ? '<button class="btn ghost" id="pUnlink" type="button">Lepas dari kode kelas (ubah jadwal sendiri)</button>' : ''}
@@ -552,7 +606,7 @@ function profEditor() {
     <button class="btn red" id="pDel" style="width:100%">Hapus profil</button></div>`;
   $('#sheet').classList.add('open');
   $('#pCancel').onclick = closeSheet;
-  $('#pSave').onclick = () => { change(p.id, 'school', Object.assign({}, p, { name: $('#pName').value.trim() || 'Profil', role: $('#pRole').value, remindMinutes: +$('#pRem').value, bringReminder: $('#pBring').checked, bringHour: +$('#pHour').value, waReminder: $('#pWa').checked, waNumber: $('#pWaNum').value.trim() }), false); closeSheet(); };
+  $('#pSave').onclick = () => { change(p.id, 'school', Object.assign({}, p, { name: $('#pName').value.trim() || 'Profil', role: $('#pRole').value, remindMinutes: +$('#pRem').value, bringReminder: $('#pBring').checked, bringHour: +$('#pHour').value, lessonPush: $('#pLes').checked, waReminder: $('#pWa').checked, waNumber: $('#pWaNum').value.trim() }), false); closeSheet(); };
   const u = $('#pUnlink'); if (u) u.onclick = () => { change(p.id, 'school', Object.assign({}, p, { classCode: '' }), false); closeSheet(); };
   const del = $('#pDel');
   del.onclick = () => { if (del.dataset.sure) { for (const h of list('homework').filter(h => (h.profileId || '').toLowerCase() === p.id.toLowerCase())) change(h.id, 'homework', {}, true); change(p.id, 'school', {}, true); curProf = null; closeSheet(); } else { del.dataset.sure = 1; del.textContent = 'Ketuk sekali lagi untuk menghapus'; } };
@@ -578,6 +632,280 @@ function lessonEditor(lid) {
     change(p.id, 'school', Object.assign({}, p, { lessons }), false); closeSheet();
   };
   const del = $('#lDel'); if (del) del.onclick = () => { change(p.id, 'school', Object.assign({}, p, { lessons: (p.lessons || []).filter(x => x.id !== l.id) }), false); closeSheet(); };
+}
+
+// ---------- Kelas hari ini: kartu pelajaran, catat tugas, nilai ----------
+const SUBJ_COL = ['#2c5ea3', '#1f7a7a', '#2e7d50', '#946a0c', '#b5513c', '#7a4f8a', '#4a5a70', '#5f6d22'];
+const KINDS = [['pr', 'PR', 'file'], ['tugas', 'Tugas', 'pencil'], ['latihan', 'Latihan', 'check'], ['ujian', 'Ujian', 'flask']];
+const kindLbl = k => (KINDS.find(x => x[0] === k) || KINDS[0])[1];
+const kindIc = k => (KINDS.find(x => x[0] === k) || KINDS[0])[2];
+const VIA = ['Dikumpulkan di kelas', 'Foto lewat WhatsApp', 'Google Classroom', 'Dikerjakan di buku', 'Presentasi di kelas', 'Lainnya'];
+const BULAN = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+const longDate = d => d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dOf = k => new Date(k + 'T00:00:00');
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+const fmt1 = v => (Math.round(v * 10) / 10).toLocaleString('id-ID');
+const profHw = p => list('homework').filter(x => (x.profileId || '').toLowerCase() === String(p.id).toLowerCase());
+const isScore = h => typeof h.score === 'number' && isFinite(h.score);
+let lesLast = '', lesLiveId = null, gradeSubj = '', gPts = [];
+
+function subjColors(p) {
+  const names = [...new Set((p.lessons || []).map(l => (l.subject || '').trim().toLowerCase()).filter(Boolean))].sort();
+  const used = new Set(), out = {};
+  for (const n of names) {
+    let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    let i = h % SUBJ_COL.length, k = 0;
+    while (used.has(i) && k < SUBJ_COL.length) { i = (i + 1) % SUBJ_COL.length; k++; }
+    used.add(i); out[n] = SUBJ_COL[i];
+  }
+  return out;
+}
+const colOf = (cols, s) => cols[(s || '').trim().toLowerCase()] || '#4a5a70';
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+const isTodaySel = () => curDay === new Date().getDay() + 1;
+function lesState(l, remind) {
+  const s = mins(l.start), e = mins(l.end), n = nowMin();
+  if (s == null || e == null) return 'next';
+  if (n >= e) return 'done'; if (n >= s) return 'live';
+  if (n >= s - Math.max(5, remind || 5)) return 'soon';
+  return 'next';
+}
+
+function lesLiveHtml(p) {
+  const les = (p.lessons || []).filter(l => l.day === curDay).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0));
+  if (!les.length) return `<div class="empty" style="margin-top:10px">Belum ada pelajaran hari ${DAYS[curDay - 1]}.</div>`;
+  const cols = subjColors(p), live = isTodaySel(), tk = todayKey(), hw = profHw(p), notes = S.lesNote || {}, n = nowMin();
+  let banner = '', ask = null;
+  const cards = les.map(l => {
+    const st = live ? lesState(l, p.remindMinutes) : 'plain', c = colOf(cols, l.subject), s = mins(l.start), e = mins(l.end);
+    const rec = hw.filter(h => h.lessonId === l.id && h.fromDate === tk);
+    let badge = '', extra = '';
+    if (st === 'live') {
+      const pct = Math.round(100 * (n - s) / Math.max(1, e - s)), left = Math.max(1, Math.ceil(e - n));
+      badge = '<span class="livedot"></span>Berlangsung';
+      extra = `<div class="lbar"><span style="width:${pct}%"></span></div><div class="lfocus">Fokus ya · ${left} menit lagi</div>`;
+      if (!banner) banner = `<div class="focus" style="--c:${c}"><img src="${MASKOT.pr}" alt="Pak Jaga"><div><b>${esc(l.subject || 'Pelajaran')} sedang berlangsung</b><div class="sub wrap">Simpan HP dulu dan dengarkan ${esc(l.teacher || 'guru')}. Pak Jaga ingatkan lagi saat pelajaran selesai.</div></div></div>`;
+    } else if (st === 'soon') badge = 'Mulai ' + Math.max(1, Math.ceil(s - n)) + ' mnt';
+    else if (st === 'done') {
+      badge = 'Selesai';
+      if (rec.length) extra = `<div class="lnote">${ic('check')} ${rec.length} tugas dicatat</div>`;
+      else if (notes[tk + '|' + l.id] === 'none') extra = '<div class="lnote" style="color:var(--mute)">Tidak ada tugas</div>';
+      else { extra = `<div class="lbtns"><button data-lestask="${esc(l.id)}">+ Tugas</button><button class="o" data-lesnone="${esc(l.id)}">Tidak ada</button></div>`; if (n - e <= 90) ask = { l, c }; }
+    }
+    return `<article class="les st-${st}" style="--c:${c}" ${p.classCode ? '' : `data-les="${esc(l.id)}"`}><div class="lhead"><time>${esc(l.start)}–${esc(l.end)}</time>${badge ? `<span class="lbadge">${badge}</span>` : ''}</div>
+      <div class="ls">${esc(l.subject || '(tanpa nama)')}</div>${l.teacher ? `<div class="lg">${ic('teacher')}${esc(l.teacher)}</div>` : ''}
+      ${l.room || l.books ? `<div class="lr">${esc([l.room && 'Ruang ' + l.room, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '))}</div>` : ''}${extra}</article>`;
+  });
+  if (!banner && ask) banner = `<div class="focus ask" style="--c:${ask.c}"><img src="${MASKOT.pr}" alt="Pak Jaga"><div class="grow"><b>${esc(ask.l.subject || 'Pelajaran')} sudah selesai</b><div class="sub wrap">Ada PR, tugas, atau latihan dari ${esc(ask.l.teacher || 'guru')}? Catat sekarang supaya tidak lupa.</div>
+    <div class="lbtns" style="margin-top:8px;--c:${ask.c}"><button data-lestask="${esc(ask.l.id)}">+ Catat tugas</button><button class="o" data-lesnone="${esc(ask.l.id)}">Tidak ada</button></div></div></div>`;
+  return banner + `<div class="lesgrid">${cards.join('')}</div>`;
+}
+function lesTick(force) {
+  if (tab !== 'school' || !S.key) return;
+  const el = document.getElementById('lesLive'); if (!el) return;
+  const p = list('school').find(x => x.id === curProf); if (!p) return;
+  const h = lesLiveHtml(p);
+  if (force || h !== lesLast) { el.innerHTML = h; lesLast = h; }
+  const lv = isTodaySel() && (p.lessons || []).find(l => l.day === curDay && lesState(l, p.remindMinutes) === 'live');
+  const id = lv ? lv.id : '';
+  if (lesLiveId !== null && id && id !== lesLiveId && navigator.vibrate) navigator.vibrate([180, 90, 180]);
+  lesLiveId = id;
+}
+setInterval(lesTick, 15000);
+
+// Pertemuan berikutnya untuk mapel yang sama (dari jadwal)
+function nextMeet(p, subject, from) {
+  const sj = (subject || '').trim().toLowerCase(); if (!sj) return null;
+  for (let k = 1; k <= 14; k++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k), wd = d.getDay() + 1;
+    const l = (p.lessons || []).filter(x => x.day === wd && (x.subject || '').trim().toLowerCase() === sj).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0))[0];
+    if (l) return { date: d, time: l.start };
+  }
+  return null;
+}
+// Baca tanggal/jam dari kalimat: "kumpul Kamis jam 10", "besok", "tgl 5 Des", "minggu depan", "pukul 1 siang"
+function parseDue(text, base) {
+  let t = ' ' + String(text || '').toLowerCase().replace(/[’'`]/g, '') + ' ';
+  const d0 = new Date(base.getFullYear(), base.getMonth(), base.getDate()), plus = n => new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + n);
+  let date = null, time = null, m;
+  if ((m = /(?:tanggal|tgl\.?)\s*(\d{1,2})(?:\s*[-/ ]\s*(\d{1,2}|[a-z]{3,}))?/.exec(t))) {
+    const dd = +m[1]; let mo = null, y = d0.getFullYear();
+    if (m[2]) { if (/^\d+$/.test(m[2])) mo = +m[2] - 1; else { const i = BULAN.findIndex(b => b.startsWith(m[2].slice(0, 3))); if (i >= 0) mo = i; } }
+    if (mo == null) { mo = d0.getMonth(); if (dd < d0.getDate()) mo++; } else if (new Date(y, mo, dd) < d0) y++;
+    if (dd >= 1 && dd <= 31) date = new Date(y, mo, dd);
+  }
+  const weekNext = /(minggu|pekan)\s+depan/.test(t); t = t.replace(/(minggu|pekan)\s+depan/g, ' ');
+  if (!date) {
+    const HR = [['senin', 2], ['selasa', 3], ['rabu', 4], ['kamis', 5], ['jumat', 6], ['sabtu', 7], ['minggu', 1], ['ahad', 1]];
+    for (const [nm, wd] of HR) if (new RegExp('[^a-z]' + nm + '[^a-z]').test(t)) { for (let k = 1; k <= 7; k++) { const d = plus(k); if (d.getDay() + 1 === wd) { date = weekNext && k < 7 ? plus(k + 7) : d; break; } } break; }
+  }
+  if (!date) { if (/[^a-z]lusa[^a-z]/.test(t)) date = plus(2); else if (/[^a-z]besok[^a-z]/.test(t)) date = plus(1); else if (/hari ini/.test(t)) date = plus(0); else if (weekNext) date = plus(7); }
+  if ((m = /(?:jam|pukul|pkl\.?)\s*(\d{1,2})(?:[.:](\d{2}))?(?:\s*(pagi|siang|sore|malam))?/.exec(t))) {
+    let h = +m[1]; const mi = m[2] ? +m[2] : 0, part = m[3];
+    if (part === 'siang' && h < 11) h += 12; else if ((part === 'sore' || part === 'malam') && h < 12) h += 12;
+    if (h <= 23 && mi <= 59) time = pad(h) + ':' + pad(mi);
+  }
+  return { date, time };
+}
+function guessKind(txt) {
+  if (/ulangan|ujian|kuis|quiz|\buts\b|\buas\b|\bpts\b|\bpas\b|\buh\b/i.test(txt)) return 'ujian';
+  if (/latihan|soal/i.test(txt)) return 'latihan';
+  if (/\bpr\b/i.test(txt)) return 'pr';
+  if (/tugas|proyek|projek|laporan|makalah|presentasi|kliping|prakarya/i.test(txt)) return 'tugas';
+  return '';
+}
+
+function taskSheet(o) {
+  const p = list('school').find(x => x.id === curProf); if (!p) return;
+  const cur = o.hwId ? list('homework').find(h => h.id === o.hwId) : null;
+  const base = new Date(), d0 = new Date(base.getFullYear(), base.getMonth(), base.getDate()), plus = n => dkey(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + n));
+  let kind = cur ? cur.kind || 'pr' : 'pr', kindTouched = !!cur, parsedNote = '';
+  const subj0 = cur ? cur.subject || '' : (o.subject || ''), meet0 = cur ? null : nextMeet(p, subj0, base);
+  const subs = [...new Set((p.lessons || []).map(l => l.subject).filter(Boolean))];
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${cur ? 'Ubah tugas' : 'Catat tugas'}${subj0 ? ' · ' + esc(subj0) : ''}</h2>
+    <div class="kinds" id="tsKinds">${KINDS.map(k => `<button type="button" data-k="${k[0]}" class="${k[0] === kind ? 'on' : ''}">${k[1]}</button>`).join('')}</div>
+    <div class="g2"><input id="tsSub" list="tsSubs" value="${esc(subj0)}" placeholder="Mapel"><input id="tsTeacher" value="${esc(cur ? cur.teacher || cur.fromTeacher || '' : o.teacher || '')}" placeholder="Guru"></div>
+    <datalist id="tsSubs">${subs.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <textarea id="tsDesc" placeholder="Apa tugasnya? Mis. LKS hal. 12 no 1–10, kumpul Kamis jam 10">${esc(cur ? cur.title || '' : '')}</textarea>
+    <div class="lbl">Dikumpulkan</div><div class="chips" id="tsQuick"></div>
+    <div class="g2"><input id="tsDate" type="date" value="${esc(cur ? cur.due || '' : (meet0 ? dkey(meet0.date) : plus(1)))}"><input id="tsTime" type="time" value="${esc(cur ? cur.dueTime || '' : (meet0 ? meet0.time : '07:00'))}"></div>
+    <select id="tsVia">${VIA.map(v => `<option ${v === ((cur && cur.submitVia) || VIA[0]) ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <div class="bill" id="tsPrev"></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="tsCancel" style="flex:1">Batal</button><button class="btn" id="tsSave" style="flex:2">Simpan</button></div>
+    ${cur ? '<button class="btn red" id="tsDel" style="width:100%">Hapus tugas</button>' : ''}</div>`;
+  $('#sheet').classList.add('open');
+  const quick = () => {
+    const m = nextMeet(p, $('#tsSub').value, base), q = [];
+    if (m) q.push(['Pertemuan berikutnya · ' + DAYS[m.date.getDay()] + ' ' + m.time, dkey(m.date), m.time]);
+    q.push(['Besok', plus(1), ''], ['Lusa', plus(2), ''], ['Minggu depan', plus(7), '']);
+    $('#tsQuick').innerHTML = q.map(x => `<button type="button" class="chip ${$('#tsDate').value === x[1] && (!x[2] || $('#tsTime').value === x[2]) ? 'on' : ''}" data-d="${x[1]}" data-t="${x[2]}">${esc(x[0])}</button>`).join('');
+  };
+  const prev = () => {
+    const d = $('#tsDate').value, t = $('#tsTime').value, n = d ? Math.round((dOf(d) - d0) / 864e5) : null;
+    $('#tsVia').style.display = kind === 'ujian' ? 'none' : '';
+    $('#tsPrev').innerHTML = `<div class="sub">Format yang tersimpan</div>
+      <div><span class="badge ${kind === 'ujian' ? 'warn' : ''}">${kindLbl(kind)}</span> <b>${esc($('#tsSub').value || 'Mapel')}</b>${$('#tsTeacher').value ? ' · ' + esc($('#tsTeacher').value) : ''}</div>
+      <div class="wrap">${esc($('#tsDesc').value || '(belum ada keterangan)')}</div>
+      <div class="wrap" style="margin-top:4px">${ic('calendar', 'cyan')} ${kind === 'ujian' ? 'Ujian ' : 'Kumpul '}${d ? esc(longDate(dOf(d))) + (t ? ' · pukul ' + esc(t) : '') : 'tanggal belum diisi'}${kind !== 'ujian' ? ' · ' + esc($('#tsVia').value) : ''}${n != null ? ` <span class="badge ${n <= 1 ? 'warn' : ''}">${n < 0 ? 'sudah lewat' : n === 0 ? 'hari ini' : n === 1 ? 'besok' : n + ' hari lagi'}</span>` : ''}</div>
+      ${parsedNote ? `<div class="sub wrap" style="color:var(--green)">${esc(parsedNote)}</div>` : ''}`;
+    quick();
+  };
+  $('#tsKinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; kindTouched = true; [...$('#tsKinds').children].forEach(x => x.classList.toggle('on', x === b)); prev(); };
+  $('#tsQuick').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; $('#tsDate').value = b.dataset.d; if (b.dataset.t) $('#tsTime').value = b.dataset.t; parsedNote = ''; prev(); };
+  $('#tsDesc').oninput = () => {
+    const txt = $('#tsDesc').value, r = parseDue(txt, base); parsedNote = '';
+    if (r.date) $('#tsDate').value = dkey(r.date);
+    if (r.time) $('#tsTime').value = r.time;
+    if (r.date || r.time) parsedNote = (r.date && r.time ? 'Tanggal & jam' : r.date ? 'Tanggal' : 'Jam') + ' terbaca dari keterangan ✓';
+    const g = guessKind(txt);
+    if (g && !kindTouched && g !== kind) { kind = g; [...$('#tsKinds').children].forEach(x => x.classList.toggle('on', x.dataset.k === g)); }
+    prev();
+  };
+  $('#tsSub').onchange = () => {
+    const l = (p.lessons || []).find(x => (x.subject || '').toLowerCase() === $('#tsSub').value.trim().toLowerCase());
+    if (l && !$('#tsTeacher').value) $('#tsTeacher').value = l.teacher || '';
+    if (!cur) { const m = nextMeet(p, $('#tsSub').value, base); if (m) { $('#tsDate').value = dkey(m.date); $('#tsTime').value = m.time; } }
+    prev();
+  };
+  for (const i of ['tsSub', 'tsTeacher', 'tsDate', 'tsTime', 'tsVia']) { $('#' + i).addEventListener('input', prev); $('#' + i).addEventListener('change', prev); }
+  $('#tsCancel').onclick = closeSheet;
+  $('#tsSave').onclick = () => {
+    const sub = $('#tsSub').value.trim(), ti = $('#tsDesc').value.trim(); if (!sub && !ti) { $('#tsDesc').focus(); return; }
+    const id = cur ? cur.id : uuid();
+    change(id, 'homework', Object.assign({}, cur || { id, profileId: p.id, done: false, fromDate: todayKey(), lessonId: o.lessonId || '' },
+      { subject: sub, teacher: $('#tsTeacher').value.trim(), title: ti, kind, due: $('#tsDate').value, dueTime: $('#tsTime').value, submitVia: kind === 'ujian' ? '' : $('#tsVia').value }), false);
+    closeSheet();
+  };
+  const del = $('#tsDel'); if (del) del.onclick = () => { if (del.dataset.sure) { change(cur.id, 'homework', {}, true); closeSheet(); } else { del.dataset.sure = 1; del.textContent = 'Ketuk sekali lagi untuk menghapus'; } };
+  prev(); if (!cur) $('#tsDesc').focus();
+}
+
+function gradeSheet(hwId) {
+  const p = list('school').find(x => x.id === curProf); if (!p) return;
+  const cur = hwId ? list('homework').find(h => h.id === hwId) : null;
+  let kind = cur ? cur.kind || 'pr' : 'ujian';
+  const subs = [...new Set((p.lessons || []).map(l => l.subject).filter(Boolean))];
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${cur ? 'Nilai · ' + esc(cur.subject || kindLbl(cur.kind)) : 'Tambah nilai'}</h2>
+    ${cur ? `<div class="sub wrap">${kindLbl(cur.kind)} · ${esc(cur.title || '')}</div>` : `<div class="kinds" id="gKinds">${KINDS.map(k => `<button type="button" data-k="${k[0]}" class="${k[0] === kind ? 'on' : ''}">${k[1]}</button>`).join('')}</div>
+    <div class="g2"><input id="gSub" list="gSubs" placeholder="Mapel"><input id="gDate" type="date" value="${todayKey()}"></div><datalist id="gSubs">${subs.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <input id="gTitle" placeholder="Keterangan, mis. Ulangan harian bab 2">`}
+    <div class="lbl">Nilai (0–100)</div>
+    <input id="gScore" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${cur && isScore(cur) ? cur.score : ''}" placeholder="mis. 85" style="font-size:30px;font-weight:800;text-align:center">
+    <input id="gNote" value="${esc(cur ? cur.scoreNote || '' : '')}" placeholder="Catatan guru (opsional)">
+    ${ctx ? `<div class="sub wrap">Nilai dicatat atas nama ${esc((S.account && S.account.name) || 'pemantau')} dan langsung terlihat di HP ${esc(ctx.name)}.</div>` : ''}
+    <div id="gErr" class="err"></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="gCancel" style="flex:1">Batal</button><button class="btn" id="gSave" style="flex:2">Simpan nilai</button></div>
+    ${cur && isScore(cur) ? '<button class="btn red" id="gDel" style="width:100%">Hapus nilai</button>' : ''}</div>`;
+  $('#sheet').classList.add('open'); $('#gScore').focus();
+  const gk = $('#gKinds'); if (gk) gk.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; [...gk.children].forEach(x => x.classList.toggle('on', x === b)); };
+  $('#gCancel').onclick = closeSheet;
+  $('#gSave').onclick = () => {
+    const v = parseFloat(String($('#gScore').value).replace(',', '.'));
+    if (!isFinite(v) || v < 0 || v > 100) { $('#gErr').textContent = 'Isi nilai antara 0 dan 100.'; return; }
+    if (!cur && !$('#gSub').value.trim()) { $('#gErr').textContent = 'Isi mapelnya dulu.'; $('#gSub').focus(); return; }
+    const id = cur ? cur.id : uuid();
+    change(id, 'homework', Object.assign({}, cur || { id, profileId: p.id, subject: $('#gSub').value.trim(), title: $('#gTitle').value.trim(), kind, due: $('#gDate').value || todayKey(), fromDate: todayKey(), lessonId: '' },
+      { score: Math.round(v * 10) / 10, scoreNote: $('#gNote').value.trim(), gradedAt: Date.now(), gradedBy: ctx ? ((S.account && S.account.name) || 'Pemantau') : '', done: true }), false);
+    closeSheet();
+  };
+  const del = $('#gDel'); if (del) del.onclick = () => { change(cur.id, 'homework', Object.assign({}, cur, { score: null, scoreNote: '', gradedAt: 0, gradedBy: '' }), false); closeSheet(); };
+}
+
+function hwRow(x) {
+  const sc = isScore(x);
+  return `<div class="row" style="align-items:flex-start"><button class="chk ${x.done ? 'on' : ''}" data-hw="${esc(x.id)}" aria-label="Selesai">${x.done ? '✓' : ''}</button>${ic(kindIc(x.kind), x.kind === 'ujian' ? 'pink' : 'cyan')}
+    <div class="grow ${x.done && !sc ? 'done' : ''}" data-hwedit="${esc(x.id)}" style="cursor:pointer"><span class="badge ${x.kind === 'ujian' ? 'warn' : ''}">${kindLbl(x.kind)}</span> <b>${esc(x.subject)}</b> ${esc(x.title)}
+    <div class="sub wrap">${esc([x.done ? '' : dueTxt(x.due, x.dueTime), !x.done && x.submitVia, x.teacher || x.fromTeacher ? 'dari ' + (x.teacher || x.fromTeacher) : '', x.gradedBy && 'dinilai ' + x.gradedBy, x.scoreNote].filter(Boolean).join(' · ') || (x.done ? 'Selesai' : ''))}</div></div>
+    ${sc ? `<button class="score" data-grade="${esc(x.id)}" aria-label="Ubah nilai">${fmt1(x.score)}</button>` : x.done ? `<button class="btn ghost" data-grade="${esc(x.id)}" style="min-height:34px;padding:4px 10px">Nilai</button>` : ''}</div>`;
+}
+
+function gradedOf(p) { return profHw(p).filter(isScore).sort((a, b) => (a.due || '').localeCompare(b.due || '') || (a.gradedAt || 0) - (b.gradedAt || 0)); }
+function lineChart(g) {
+  g = g.slice(-30); gPts = g;
+  const W = 320, H = 180, L = 30, R = 12, T = 14, B = 28, n = g.length, v = g.map(h => h.score);
+  const lo = Math.max(0, Math.min(50, Math.floor((Math.min(...v) - 5) / 10) * 10)), hi = 100;
+  const x = i => n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1), y = val => T + (hi - val) / (hi - lo) * (H - T - B);
+  const step = hi - lo <= 50 ? 10 : 25, r1 = z => Math.round(z * 10) / 10;
+  let o = '';
+  for (let t = lo; t <= hi; t += step) o += `<line x1="${L}" x2="${W - R}" y1="${r1(y(t))}" y2="${r1(y(t))}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${r1(y(t) + 3.5)}" text-anchor="end" font-size="10.5" fill="var(--mute)">${t}</text>`;
+  if (lo < 75) o += `<line x1="${L}" x2="${W - R}" y1="${r1(y(75))}" y2="${r1(y(75))}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${W - R}" y="${r1(y(75) - 5)}" text-anchor="end" font-size="10.5" fill="var(--mute)">Target 75</text>`;
+  if (n > 1) o += `<path d="${g.map((h, i) => (i ? 'L' : 'M') + r1(x(i)) + ' ' + r1(y(h.score))).join('')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  o += g.map((h, i) => `<circle cx="${r1(x(i))}" cy="${r1(y(h.score))}" r="4.5" fill="var(--blue)" stroke="var(--card)" stroke-width="2"/>`).join('');
+  o += g.map((h, i) => `<circle cx="${r1(x(i))}" cy="${r1(y(h.score))}" r="14" fill="transparent" data-gp="${i}" style="cursor:pointer"><title>${esc(h.subject + ' ' + fmt1(h.score))}</title></circle>`).join('');
+  const dl = h => h.due ? dOf(h.due).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
+  o += `<text x="${L}" y="${H - 8}" font-size="10.5" fill="var(--mute)">${esc(dl(g[0]))}</text>`;
+  if (n > 1) o += `<text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="10.5" fill="var(--mute)">${esc(dl(g[n - 1]))}</text>`;
+  return `<svg class="gchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik ${n} nilai, rata-rata ${fmt1(avg(v))}">${o}</svg>`;
+}
+function showTip(i) {
+  const h = gPts[i], el = document.getElementById('gTip'); if (!h || !el) return;
+  el.innerHTML = `<b>${fmt1(h.score)}</b> · ${kindLbl(h.kind)} ${esc(h.subject || '')} ${esc(h.title || '')}${h.due ? ' · ' + esc(dOf(h.due).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })) : ''}`;
+}
+function gradeCard(p) {
+  const all = gradedOf(p), subs = [...new Set(all.map(h => h.subject || 'Lainnya'))];
+  if (gradeSubj && !subs.includes(gradeSubj)) gradeSubj = '';
+  const g = gradeSubj ? all.filter(h => (h.subject || 'Lainnya') === gradeSubj) : all;
+  const head = `<h2>${ic('chart', 'cyan')}Perkembangan nilai${ctx ? ' ' + esc(ctx.name) : ''}</h2>`;
+  if (!all.length) return `<div class="card stack" id="gradeCard">${head}<div class="mascot"><img src="${MASKOT.pr}" alt="Pak Jaga"><div><b>Belum ada nilai</b><div class="sub wrap">Saat tugas atau ujian sudah dinilai, ketuk <b>Nilai</b> di daftar tugas. Grafiknya muncul di sini${ctx ? '' : ' dan bisa dilihat orang tua atau guru'}.</div></div></div><button class="btn ghost" data-act="newGrade">${ic('plus')}Tambah nilai</button></div>`;
+  const vals = g.map(h => h.score), a = avg(vals), k = Math.min(3, Math.floor(vals.length / 2));
+  let trend = '–', tl = 'tren (min. 4 nilai)';
+  if (k >= 2) { const d = avg(vals.slice(-k)) - avg(vals.slice(-2 * k, -k)); trend = Math.abs(d) < 1 ? 'Stabil' : (d > 0 ? '↑ ' : '↓ ') + fmt1(Math.abs(d)); tl = Math.abs(d) < 1 ? 'tren nilai' : d > 0 ? 'poin naik' : 'poin turun'; }
+  const hwA = profHw(p).filter(h => h.due && h.due <= todayKey() && (!gradeSubj || (h.subject || 'Lainnya') === gradeSubj)), doneN = hwA.filter(h => h.done).length;
+  const per = subs.map(s => { const v = all.filter(h => (h.subject || 'Lainnya') === s).map(h => h.score); return { s, a: avg(v), n: v.length }; }).sort((x, y) => y.a - x.a);
+  const low = per.filter(x => x.a < 75);
+  return `<div class="card stack" id="gradeCard">${head}
+    <div class="stats"><div class="stat"><b>${fmt1(a)}</b><span>rata-rata · ${vals.length} nilai</span></div><div class="stat"><b>${trend}</b><span>${tl}</span></div><div class="stat"><b>${doneN}/${hwA.length}</b><span>tugas selesai</span></div></div>
+    <div class="chips"><button class="chip ${gradeSubj ? '' : 'on'}" data-gsub="">Semua</button>${subs.map(s => `<button class="chip ${s === gradeSubj ? 'on' : ''}" data-gsub="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    <div>${lineChart(g)}<div class="gtip" id="gTip"><span class="sub">Ketuk titik untuk melihat detail nilai.</span></div></div>
+    ${!gradeSubj && per.length > 1 ? `<div><div class="lbl" style="margin-bottom:4px">Rata-rata per mapel</div>${per.map(x => `<div class="hbar"><span class="sub" style="color:var(--ink)">${esc(x.s)}</span><div class="tr"><i style="width:${Math.max(2, x.a)}%"></i></div><b>${fmt1(x.a)}</b></div>`).join('')}</div>` : ''}
+    ${!gradeSubj && low.length ? `<div class="row" style="border:0;padding:0">${ic('flag', 'gold')}<div class="grow sub wrap" style="color:var(--ink)">Perlu perhatian: ${low.map(x => esc(x.s) + ' (' + fmt1(x.a) + ')').join(', ')} masih di bawah target 75.</div></div>` : ''}
+    <details><summary>Lihat tabel nilai</summary><table class="gtab"><tr><th>Tanggal</th><th>Tugas</th><th>Nilai</th></tr>${g.slice().reverse().map(h => `<tr><td>${esc(h.due ? dOf(h.due).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '')}</td><td>${kindLbl(h.kind)} ${esc(h.subject || '')} <span class="sub">${esc(h.title || '')}</span></td><td><b>${fmt1(h.score)}</b></td></tr>`).join('')}</table></details>
+    <button class="btn ghost" data-act="newGrade">${ic('plus')}Tambah nilai</button></div>`;
+}
+function gradeMini() {
+  const all = list('homework').filter(isScore).sort((a, b) => (a.due || '').localeCompare(b.due || '')); if (!all.length) return '';
+  const last = all[all.length - 1];
+  return `<div class="card stack"><h2>${ic('chart', 'cyan')}Nilai ${esc(ctx.name)}</h2><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${fmt1(avg(all.map(h => h.score)))}</b><span>rata-rata · ${all.length} nilai</span></div><div class="stat"><b>${fmt1(last.score)}</b><span>terakhir · ${esc(last.subject || '')}</span></div></div><button class="btn cyan" data-act="toGrades">Lihat grafik nilai</button></div>`;
 }
 
 function todoView() {
@@ -707,7 +1035,7 @@ $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 // ---------- interaksi ----------
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); if (tab === 'acc' && !ctx) { loadMe(); loadPay(); loadFam(); } if (tab === 'school') refreshClasses(); scrollTo(0, 0); };
 $('#app').addEventListener('click', async e => {
-  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-hwdel],[data-plan],[data-member],[data-unlink],[data-invite],#logoutYes');
+  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-hwdel],[data-hwedit],[data-grade],[data-lestask],[data-lesnone],[data-gsub],[data-gp],[data-plan],[data-member],[data-unlink],[data-invite],#logoutYes');
   if (!t) return;
   const d = t.dataset;
   if (d.toggle) { const r = list('reminder').find(x => x.id === d.toggle); if (r) change(r.id, 'reminder', Object.assign(r, { enabled: r.enabled === false }), false); }
@@ -719,6 +1047,15 @@ $('#app').addEventListener('click', async e => {
   else if (d.les) lessonEditor(d.les);
   else if (d.hw) { const x = list('homework').find(v => v.id === d.hw); if (x) change(x.id, 'homework', Object.assign(x, { done: !x.done }), false); }
   else if (d.hwdel) change(d.hwdel, 'homework', {}, true);
+  else if (d.hwedit) taskSheet({ hwId: d.hwedit });
+  else if (d.grade) gradeSheet(d.grade);
+  else if (d.lestask) { const p = list('school').find(x => x.id === curProf), l = p && (p.lessons || []).find(x => x.id === d.lestask); if (l) taskSheet({ subject: l.subject, teacher: l.teacher, lessonId: l.id }); }
+  else if (d.lesnone) { S.lesNote = S.lesNote || {}; S.lesNote[todayKey() + '|' + d.lesnone] = 'none'; save(); lesTick(true); }
+  else if (d.gsub !== undefined) { gradeSubj = d.gsub; render(); }
+  else if (d.gp !== undefined) showTip(+d.gp);
+  else if (d.act === 'newTask') taskSheet({});
+  else if (d.act === 'newGrade') gradeSheet(null);
+  else if (d.act === 'toGrades') { tab = 'school'; render(); setTimeout(() => { const g = $('#gradeCard'); if (g) g.scrollIntoView({ behavior: 'smooth' }); }, 50); }
   else if (d.plan) {
     payErr = '';
     if (S.demo) { bill = { code: 'JP-1042', plan_label: (payInfo.plans.find(x => x.plan === d.plan) || {}).label, amount: (payInfo.plans.find(x => x.plan === d.plan) || {}).price }; render(); return; }
@@ -766,6 +1103,7 @@ $('#app').addEventListener('click', async e => {
   else if (d.act === 'logout') $('#logoutAsk').innerHTML = '<p class="sub wrap">Data di HP ini akan dihapus. Jadwal tetap aman di akun dan Mac kamu.</p><button class="btn red" id="logoutYes" style="width:100%">Ya, keluar</button>';
   else if (t.id === 'logoutYes') { if (!S.demo) { await disablePush().catch(() => {}); rpc('pr_logout', { p_key: S.key }).catch(() => {}); } S = blank(); ctx = null; fam = null; try { localStorage.removeItem(LS); } catch (e) {} render(); }
 });
+$('#app').addEventListener('pointerover', e => { const g = e.target.closest('[data-gp]'); if (g) showTip(+g.dataset.gp); });
 $('#app').addEventListener('submit', async e => {
   e.preventDefault();
   if (e.target.id === 'tform') {

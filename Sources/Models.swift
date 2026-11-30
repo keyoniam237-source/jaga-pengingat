@@ -164,24 +164,41 @@ struct Homework: Syncable, Identifiable {
     var profileId = ""
     var subject = ""
     var title = ""
-    /// pr | ujian
+    /// pr | tugas | latihan | ujian
     var kind = "pr"
     /// yyyy-MM-dd
     var due = ""
     var done = false
     /// nama guru bila tugas dikirim guru ke semua murid
     var fromTeacher = ""
+    // Dari versi HP: guru mapel, jam & cara kumpul, asal pelajaran, nilai.
+    var teacher = ""
+    var dueTime = ""
+    var submitVia = ""
+    var lessonId = ""
+    var fromDate = ""
+    var score: Double? = nil
+    var scoreNote = ""
+    var gradedAt: Int64 = 0
+    var gradedBy = ""
     var updatedAt: Int64 = 0
+
+    /// Label jenis untuk tampilan
+    var kindLabel: String { ["pr": "PR", "tugas": "Tugas", "latihan": "Latihan", "ujian": "Ujian"][kind] ?? "PR" }
 
     init(profileId: String, subject: String, title: String, kind: String, due: String) {
         self.profileId = profileId; self.subject = subject; self.title = title; self.kind = kind; self.due = due
     }
-    enum CodingKeys: String, CodingKey { case id, profileId, subject, title, kind, due, done, fromTeacher, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, profileId, subject, title, kind, due, done, fromTeacher, teacher, dueTime, submitVia, lessonId, fromDate, score, scoreNote, gradedAt, gradedBy, updatedAt }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = c.v(.id, UUID()); profileId = c.v(.profileId, ""); subject = c.v(.subject, ""); title = c.v(.title, "")
         kind = c.v(.kind, "pr"); due = c.v(.due, ""); done = c.v(.done, false)
         fromTeacher = c.v(.fromTeacher, ""); updatedAt = c.v(.updatedAt, 0)
+        teacher = c.v(.teacher, ""); dueTime = c.v(.dueTime, ""); submitVia = c.v(.submitVia, "")
+        lessonId = c.v(.lessonId, ""); fromDate = c.v(.fromDate, "")
+        score = (try? c.decodeIfPresent(Double.self, forKey: .score)) ?? nil
+        scoreNote = c.v(.scoreNote, ""); gradedAt = c.v(.gradedAt, 0); gradedBy = c.v(.gradedBy, "")
     }
 }
 

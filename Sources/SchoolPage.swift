@@ -289,11 +289,18 @@ struct SchoolPage: View {
                         .foregroundColor(h.kind == "ujian" ? .neonPink : .neonCyan)
                         .neonGlow(h.kind == "ujian" ? .neonPink : .neonCyan, radius: 5)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("\(h.subject) \(h.title)".trimmingCharacters(in: .whitespaces)).strikethrough(h.done)
-                        Text(dueText(h.due) + (h.fromTeacher.isEmpty ? "" : " · dari \(h.fromTeacher)"))
+                        Text("\(h.kindLabel) · \(h.subject) \(h.title)".trimmingCharacters(in: .whitespaces)).strikethrough(h.done && h.score == nil)
+                        Text(dueText(h.due) + (h.dueTime.isEmpty ? "" : " \(h.dueTime)") + (h.fromTeacher.isEmpty ? "" : " · dari \(h.fromTeacher)"))
                             .font(.caption).foregroundColor(dueColor(h))
                     }
                     Spacer()
+                    if let sc = h.score {
+                        Text(sc == sc.rounded() ? String(Int(sc)) : String(format: "%.1f", sc))
+                            .font(.headline.monospacedDigit())
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
+                            .help("Nilai")
+                    }
                     Button(role: .destructive) {
                         let id = h.id
                         DispatchQueue.main.async { store.config.homework.removeAll { $0.id == id } }

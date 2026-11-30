@@ -195,9 +195,14 @@ private func minutesOf(_ s: String) -> Int? {
 
 /// Warna mapel — sama dengan versi HP (urutan tetap per nama mapel).
 enum SubjectColor {
-    static let palette: [Color] = [0x2c5ea3, 0x1f7a7a, 0x2e7d50, 0x946a0c, 0xb5513c, 0x7a4f8a, 0x4a5a70, 0x5f6d22].map {
-        Color(red: Double(($0 >> 16) & 0xff) / 255, green: Double(($0 >> 8) & 0xff) / 255, blue: Double($0 & 0xff) / 255)
+    private static func hex(_ v: Int) -> Color {
+        let r = Double((v >> 16) & 0xff) / 255.0
+        let g = Double((v >> 8) & 0xff) / 255.0
+        let b = Double(v & 0xff) / 255.0
+        return Color(red: r, green: g, blue: b)
     }
+    static let palette: [Color] = [hex(0x2c5ea3), hex(0x1f7a7a), hex(0x2e7d50), hex(0x946a0c),
+                                   hex(0xb5513c), hex(0x7a4f8a), hex(0x4a5a70), hex(0x5f6d22)]
     static func map(_ p: SchoolProfile) -> [String: Color] {
         let names = Array(Set(p.lessons.map { $0.subject.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty })).sorted()
         var used = Set<Int>(), out: [String: Color] = [:]

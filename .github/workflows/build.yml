@@ -3,10 +3,15 @@ name: Build Jagaku (DMG)
 on:
   push:
     branches: [main, 'fitur-*']
+    paths-ignore: ['android/**', 'web/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -52,8 +57,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete latest --cleanup-tag -y || true
-          gh release create latest build/JagaPengingat.dmg \
-            --target "$GITHUB_SHA" \
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest build/JagaPengingat.dmg --clobber
+          else
+            gh release create latest build/JagaPengingat.dmg \
             --title "Jagaku (terbaru)" \
             --notes "Cara termudah: buka Terminal, tempel perintah ini, tekan Enter: curl -fsSL https://raw.githubusercontent.com/keyoniam237-source/jaga-pengingat/main/install.sh | bash  —  Mendukung Mac Intel dan Apple Silicon (macOS 12 ke atas)."
+          fi

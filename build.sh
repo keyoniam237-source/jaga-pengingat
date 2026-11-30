@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build "Jaga Pengingat.app"
+# Build "Jagaku.app"
 #   bash build.sh           -> build untuk Mac ini (folder build/)
 #   bash build.sh install   -> build + pasang ke /Applications + jalankan
 #   bash build.sh dmg       -> build universal (Intel + Apple Silicon) + JagaPengingat.dmg
@@ -12,7 +12,7 @@ if ! xcrun --find swiftc >/dev/null 2>&1; then
 fi
 
 MODE="${1:-}"
-NAME="Jaga Pengingat"
+NAME="Jagaku"
 APP="build/$NAME.app"
 BIN="$APP/Contents/MacOS/JagaTouchBar"
 
@@ -46,7 +46,7 @@ else
 fi
 
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/maskot-*.png "$APP/Contents/Resources/" 2>/dev/null || true
+cp Resources/maskot-*.png Resources/MenuIcon*.png "$APP/Contents/Resources/" 2>/dev/null || true
 
 # Ikon aplikasi
 if [[ -f Resources/AppIcon.png ]]; then
@@ -80,11 +80,11 @@ if [[ "$MODE" == "dmg" ]]; then
   cat > "$STAGE/Cara memasang.txt" <<'TXT'
 CARA MEMASANG JAGA PENGINGAT
 
-1. Seret ikon "Jaga Pengingat" ke folder "Applications".
-2. Buka Launchpad atau folder Aplikasi, lalu klik dua kali "Jaga Pengingat".
+1. Seret ikon "Jagaku" ke folder "Applications".
+2. Buka Launchpad atau folder Aplikasi, lalu klik dua kali "Jagaku".
 3. Kalau muncul peringatan "tidak dapat dibuka":
    buka Pengaturan Sistem → Privasi & Keamanan → gulir ke bawah →
-   klik "Buka Saja" (Open Anyway) di samping Jaga Pengingat.
+   klik "Buka Saja" (Open Anyway) di samping Jagaku.
    Ini hanya sekali saja.
 
 Bantuan: jagapatner.my.id

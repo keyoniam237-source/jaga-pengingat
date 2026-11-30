@@ -462,7 +462,7 @@ struct NotifPage: View {
         case .noAccess(let msg):
             VStack(alignment: .leading, spacing: 6) {
                 Label("Butuh izin Akses Disk Penuh", systemImage: "exclamationmark.triangle.fill").foregroundColor(.orange)
-                Text("Tambahkan “Jaga Pengingat” di Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, lalu buka ulang aplikasinya.")
+                Text("Tambahkan “Jagaku” di Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, lalu buka ulang aplikasinya.")
                 Text(msg).font(.caption).foregroundColor(.secondary)
                 Button("Buka Akses Disk Penuh") {
                     openURL("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
@@ -587,7 +587,7 @@ struct AccountPage: View {
                     Text(c).font(.system(size: 26, weight: .bold, design: .monospaced))
                     VStack(alignment: .leading) {
                         Text(inviteRole == "guru" ? "Untuk murid · berlaku 30 hari, bisa banyak murid" : "Untuk anak · sekali pakai, berlaku 7 hari")
-                        Text("Di HP/Mac mereka: Jaga Pengingat → Akun → masukkan kode ini.").font(.caption).foregroundColor(.secondary)
+                        Text("Di HP/Mac mereka: Jagaku → Akun → masukkan kode ini.").font(.caption).foregroundColor(.secondary)
                     }
                     Button("Salin") {
                         NSPasteboard.general.clearContents()
@@ -763,7 +763,7 @@ struct AccountPage: View {
                     HStack {
                         if !info.ownerWA.isEmpty {
                             Button("Kirim bukti lewat WhatsApp") {
-                                let msg = "Halo JAGA, saya sudah bayar Jaga Pengingat \(b.planLabel). Kode: \(b.code), WA akun: \(sync.account?.waDisplay ?? "")"
+                                let msg = "Halo JAGA, saya sudah bayar Jagaku \(b.planLabel). Kode: \(b.code), WA akun: \(sync.account?.waDisplay ?? "")"
                                 let wa = info.ownerWA.filter(\.isNumber)
                                 let num = wa.hasPrefix("0") ? "62" + wa.dropFirst() : wa
                                 openURL("https://wa.me/\(num)?text=" + (msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""))

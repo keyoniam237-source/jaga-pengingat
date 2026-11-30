@@ -262,7 +262,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "alarm", accessibilityDescription: "Jaga Pengingat")
+        if let p = Bundle.main.path(forResource: "MenuIcon", ofType: "png"), let img = NSImage(contentsOfFile: p) {
+            img.isTemplate = true
+            img.size = NSSize(width: 16, height: 18)
+            img.accessibilityDescription = "Jagaku"
+            statusItem.button?.image = img
+        } else {
+            statusItem.button?.image = NSImage(systemSymbolName: "checkmark.shield", accessibilityDescription: "Jagaku")
+        }
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu

@@ -5,9 +5,9 @@
     <key>CFBundleIdentifier</key>
     <string>id.jaga.touchbar</string>
     <key>CFBundleName</key>
-    <string>Jaga Pengingat</string>
+    <string>Jagaku</string>
     <key>CFBundleDisplayName</key>
-    <string>Jaga Pengingat</string>
+    <string>Jagaku</string>
     <key>CFBundleExecutable</key>
     <string>JagaTouchBar</string>
     <key>CFBundleIconFile</key>
@@ -25,9 +25,9 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocationUsageDescription</key>
-    <string>Jaga Pengingat memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
+    <string>Jagaku memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Jaga Pengingat memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
+    <string>Jagaku memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
     <key>NSHumanReadableCopyright</key>
     <string>© 2026 JAGA · jagapatner.my.id</string>
 </dict>

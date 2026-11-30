@@ -42,7 +42,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
             status = "Meminta izin lokasi…"
             manager.requestWhenInUseAuthorization()
         case .denied, .restricted:
-            status = "Izin lokasi ditolak. Izinkan Jaga Pengingat di Pengaturan Sistem → Privasi & Keamanan → Layanan Lokasi."
+            status = "Izin lokasi ditolak. Izinkan Jagaku di Pengaturan Sistem → Privasi & Keamanan → Layanan Lokasi."
         default:
             status = "Mencari lokasi…"
             manager.requestLocation()
@@ -54,7 +54,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         if s != .notDetermined && s != .denied && s != .restricted && store.config.prayer.autoLocation {
             manager.requestLocation()
         } else if s == .denied || s == .restricted {
-            status = "Izin lokasi ditolak. Izinkan Jaga Pengingat di Pengaturan Sistem → Privasi & Keamanan → Layanan Lokasi."
+            status = "Izin lokasi ditolak. Izinkan Jagaku di Pengaturan Sistem → Privasi & Keamanan → Layanan Lokasi."
         }
     }
 

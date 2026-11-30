@@ -1,4 +1,4 @@
-// Jaga Pengingat — service worker: notifikasi push & bisa dibuka saat offline.
+// Jagaku — service worker: notifikasi push & bisa dibuka saat offline.
 const CACHE = 'jaga-pengingat-v1';
 const HOME = '/pengingat/';
 
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Jaga Pengingat', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Jagaku', {
     body: d.body || '',
     icon: d.icon || HOME + 'icon-192.png',
     badge: d.badge || HOME + 'badge-72.png',

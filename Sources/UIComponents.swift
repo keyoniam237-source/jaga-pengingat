@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 enum JagaInfo {
-    static let appName = "Jaga Pengingat"
+    static let appName = "Jagaku"
     static let version = "2.0"
     /// Nomor WhatsApp JAGA untuk upgrade Pro (format 62…). Kosong = tombol membuka website.
     static let supportWA = ""
@@ -11,7 +11,7 @@ enum JagaInfo {
     static func openUpgrade() {
         let s = supportWA.isEmpty
             ? website
-            : "https://wa.me/\(supportWA)?text=" + ("Halo JAGA, saya mau upgrade Jaga Pengingat ke Pro."
+            : "https://wa.me/\(supportWA)?text=" + ("Halo JAGA, saya mau upgrade Jagaku ke Pro."
                 .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")
         if let u = URL(string: s) { NSWorkspace.shared.open(u) }
     }

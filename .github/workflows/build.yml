@@ -1,4 +1,4 @@
-name: Build Jaga Pengingat (DMG)
+name: Build Jagaku (DMG)
 
 on:
   push:
@@ -34,5 +34,5 @@ jobs:
           gh release delete latest --cleanup-tag -y || true
           gh release create latest build/JagaPengingat.dmg \
             --target "$GITHUB_SHA" \
-            --title "Jaga Pengingat (terbaru)" \
+            --title "Jagaku (terbaru)" \
             --notes "Cara termudah: buka Terminal, tempel perintah ini, tekan Enter: curl -fsSL https://raw.githubusercontent.com/keyoniam237-source/jaga-pengingat/main/install.sh | bash  —  Mendukung Mac Intel dan Apple Silicon (macOS 12 ke atas)."

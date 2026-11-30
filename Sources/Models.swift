@@ -379,11 +379,16 @@ struct GeneralSettings: Codable, Equatable {
     /// widget di desktop (seperti widget Kalender/Cuaca)
     var widgetPrayer = true
     var widgetToday = true
+    /// auto | jaga | hijau | ungu | bata | kaca
+    var widgetTheme = "auto"
+    var widgetPrayerScale: Double = 1.0
+    var widgetTodayScale: Double = 1.0
+    var widgetAnimate = true
 
     init() {}
     enum CodingKeys: String, CodingKey {
         case showInDock, openWindowOnLaunch, screenBanner, bannerWidth, alarmSeconds, focusMinutes, breakMinutes, tasbihFree
-        case widgetPrayer, widgetToday
+        case widgetPrayer, widgetToday, widgetTheme, widgetPrayerScale, widgetTodayScale, widgetAnimate
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -393,6 +398,8 @@ struct GeneralSettings: Codable, Equatable {
         alarmSeconds = c.v(.alarmSeconds, x.alarmSeconds); focusMinutes = c.v(.focusMinutes, x.focusMinutes)
         breakMinutes = c.v(.breakMinutes, x.breakMinutes); tasbihFree = c.v(.tasbihFree, x.tasbihFree)
         widgetPrayer = c.v(.widgetPrayer, x.widgetPrayer); widgetToday = c.v(.widgetToday, x.widgetToday)
+        widgetTheme = c.v(.widgetTheme, x.widgetTheme); widgetAnimate = c.v(.widgetAnimate, x.widgetAnimate)
+        widgetPrayerScale = c.v(.widgetPrayerScale, x.widgetPrayerScale); widgetTodayScale = c.v(.widgetTodayScale, x.widgetTodayScale)
     }
 }
 

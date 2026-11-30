@@ -29,15 +29,14 @@ func run() {
     store.config = cfg
     let sched = Scheduler(store: store)
 
-    func render<V: View>(_ v: V, _ size: NSSize, _ name: String) {
+    func render<V: View>(_ v: V, _ size: NSSize, _ scale: CGFloat, _ name: String) {
+        let w = size.width * scale, h = size.height * scale
         let card = ZStack {
-            LinearGradient(colors: [Color(red: 0.78, green: 0.70, blue: 0.62), Color(red: 0.42, green: 0.45, blue: 0.50)], startPoint: .top, endPoint: .bottom)
-            RoundedRectangle(cornerRadius: 22).fill(Color(white: 0.12, opacity: 0.78))
-                .frame(width: size.width, height: size.height)
-            v.frame(width: size.width, height: size.height)
+            LinearGradient(colors: [Color(red: 0.86, green: 0.78, blue: 0.70), Color(red: 0.45, green: 0.47, blue: 0.50)], startPoint: .top, endPoint: .bottom)
+            v.frame(width: size.width, height: size.height).scaleEffect(scale).frame(width: w, height: h)
+                .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
         }
-        .frame(width: size.width + 40, height: size.height + 40)
-        .environment(\.colorScheme, .dark)
+        .frame(width: w + 40, height: h + 40)
         let r = ImageRenderer(content: card)
         r.scale = 2
         guard let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
@@ -46,8 +45,18 @@ func run() {
         try? png.write(to: URL(fileURLWithPath: "build/snapshots/\(name).png"))
         print("ok", name)
     }
-    render(PrayerWidgetView(store: store, scheduler: sched), DesktopWidgets.prayerSize, "widget-sholat")
-    render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, "widget-hari-ini")
+    func theme(_ t: String) { store.config.general.widgetTheme = t }
+    theme("auto")
+    render(PrayerWidgetView(store: store, scheduler: sched), DesktopWidgets.prayerSize, 1, "1-sholat-otomatis")
+    render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 1, "2-hari-ini-otomatis")
+    theme("jaga")
+    render(PrayerWidgetView(store: store, scheduler: sched), DesktopWidgets.prayerSize, 1.25, "3-sholat-biru-besar")
+    theme("ungu")
+    render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 0.85, "4-hari-ini-ungu-kecil")
+    theme("hijau")
+    render(PrayerWidgetView(store: store, scheduler: sched), DesktopWidgets.prayerSize, 0.85, "5-sholat-hijau-kecil")
+    theme("bata")
+    render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 1, "6-hari-ini-bata")
 }
 
 @main

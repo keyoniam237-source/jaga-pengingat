@@ -840,6 +840,16 @@ struct SettingsPage: View {
             Card("Widget desktop", icon: "square.grid.2x2") {
                 Toggle("Widget waktu sholat", isOn: g.widgetPrayer)
                 Toggle("Widget hari ini (jadwal & tugas)", isOn: g.widgetToday)
+                Picker("Warna", selection: g.widgetTheme) {
+                    ForEach(WidgetTheme.allCases, id: \.rawValue) { t in Text(t.label).tag(t.rawValue) }
+                }.frame(maxWidth: 360)
+                Picker("Ukuran widget sholat", selection: g.widgetPrayerScale) {
+                    ForEach(WidgetSizes.all, id: \.value) { s in Text(s.label).tag(s.value) }
+                }.pickerStyle(.segmented).frame(maxWidth: 420)
+                Picker("Ukuran widget hari ini", selection: g.widgetTodayScale) {
+                    ForEach(WidgetSizes.all, id: \.value) { s in Text(s.label).tag(s.value) }
+                }.pickerStyle(.segmented).frame(maxWidth: 420)
+                Toggle("Animasi halus (latar bergerak, ikon mengambang)", isOn: g.widgetAnimate)
                 Text("Widget menempel di desktop seperti widget Kalender. Geser untuk memindahkan, klik untuk membuka Jagaku, klik kanan untuk menyembunyikan.")
                     .font(.caption).foregroundColor(.secondary)
             }

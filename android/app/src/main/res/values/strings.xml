@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Jagaku</string>
+    <string name="w_prayer_desc">Waktu sholat berikutnya, hitung mundur, dan jadwal sholat hari ini</string>
+    <string name="w_today_desc">Pelajaran yang sedang berlangsung, jadwal berikutnya, dan PR &amp; tugas</string>
+</resources>

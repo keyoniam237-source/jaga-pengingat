@@ -1,0 +1,58 @@
+name: Build Jagaku Android (APK)
+
+on:
+  push:
+    branches: [main, 'fitur-*']
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Kunci tanda tangan
+        id: ks
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/jagaku.jks"
+            echo "path=$RUNNER_TEMP/jagaku.jks" >> "$GITHUB_OUTPUT"
+            echo "signed=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Kunci belum diatur: APK hanya untuk uji build (tidak diterbitkan)."
+            echo "signed=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          KS_PATH: ${{ steps.ks.outputs.path }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../Jagaku.apk
+          ls -la ../Jagaku.apk
+
+      - name: Terbitkan APK (rilis "android")
+        if: github.ref == 'refs/heads/main' && steps.ks.outputs.signed == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "Jagaku untuk Android" --notes "Aplikasi & widget Jagaku untuk Android."
+          gh release upload android Jagaku.apk --clobber

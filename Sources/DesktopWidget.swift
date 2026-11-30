@@ -145,9 +145,9 @@ struct WidgetBackground: View {
                                    startPoint: phase ? .topLeading : .top,
                                    endPoint: phase ? .bottomTrailing : .bottom)
                     Circle()
-                        .fill(pal.glow.opacity(0.45))
-                        .frame(width: g.size.height * 0.9, height: g.size.height * 0.9)
-                        .blur(radius: g.size.height * 0.28)
+                        .fill(RadialGradient(colors: [pal.glow.opacity(0.5), pal.glow.opacity(0)],
+                                             center: .center, startRadius: 0, endRadius: g.size.height * 0.6))
+                        .frame(width: g.size.height * 1.2, height: g.size.height * 1.2)
                         .offset(x: phase ? g.size.width * 0.32 : -g.size.width * 0.18,
                                 y: phase ? -g.size.height * 0.30 : g.size.height * 0.05)
                 }

@@ -127,6 +127,39 @@ nav button span{display:block;margin-bottom:2px}nav button .ic{width:23px;height
 textarea{resize:vertical;min-height:72px}
 details summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
 .gtab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.gtab td,.gtab th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}.gtab td:last-child,.gtab th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+
+.ticker{grid-column:1/-1;overflow:hidden;border-top:1px solid rgba(255,255,255,.16);padding-top:11px;margin-top:2px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.tk-track{display:flex;width:max-content;animation:tkroll 32s linear infinite}.ticker:hover .tk-track,.ticker:active .tk-track{animation-play-state:paused}
+.tk-half{display:flex;gap:20px;padding-right:20px}
+.tk-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;color:rgba(255,255,255,.88);font-variant-numeric:tabular-nums}.tk-i .ic{width:15px;height:15px;color:#f2cf7a}
+.tk-i b{font-weight:600}.tk-i.past{opacity:.5}.tk-i.nx{color:#f2cf7a;font-weight:700}.tk-i.nx b{font-weight:800}
+.tk-city{color:rgba(255,255,255,.65)}
+@keyframes tkroll{to{transform:translateX(-50%)}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.tile{--c:var(--navy);text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-height:104px}
+.tile b{font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tl-k{font-size:12px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:.3px}.tl-k .ic{width:15px;height:15px}
+.tile.live{background:var(--c);border-color:var(--c);color:#fff}.tile.live .tl-k,.tile.live .sub{color:rgba(255,255,255,.88)}.tile .lbar{margin-top:6px}
+.jaga{margin-top:14px;border-radius:22px;padding:16px;background:linear-gradient(160deg,light-dark(#eaf1fb,#1a2436),light-dark(#fbf4e2,#231f17));border:1px solid var(--line)}
+.jaga-top{display:flex;gap:12px;align-items:flex-end}.jaga-top img{width:84px;height:84px;flex:none;filter:drop-shadow(0 4px 8px rgba(16,30,60,.18))}
+.bubble{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 12px;box-shadow:0 2px 6px rgba(16,24,40,.06);margin-bottom:12px}.bubble b{display:block;font-size:15px;color:var(--navy)}
+@supports (color:light-dark(#000,#fff)){.bubble b{color:light-dark(#1f3a6b,#9cbcea)}}
+.bubble span{font-size:14px;line-height:1.4;display:block}
+.jaga-st{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 2px;font-size:13px}.jaga-st>span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px}.jaga-st .hot{color:var(--brick);border-color:color-mix(in srgb,var(--brick) 40%,var(--line))}
+.lnk{margin-left:auto;background:none;border:0;font:inherit;font-weight:700;color:var(--blue);cursor:pointer;min-height:32px}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 6px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hscroll::-webkit-scrollbar{display:none}
+.hscroll>*{scroll-snap-align:start;flex:none}
+.tcard{--c:#2c5ea3;width:min(72%,230px);background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.tc-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.due{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--mute) 14%,transparent);color:var(--mute);white-space:nowrap}.due.warm{background:light-dark(#fbf2dc,#33291a);color:var(--gold)}.due.hot{background:light-dark(#fbe7e2,#3a211c);color:var(--brick)}
+.tc-s{font-size:17px;margin-top:4px}.tc-t{font-size:14px;line-height:1.35;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.tc-f{font-size:12.5px;color:var(--mute);display:flex;gap:5px;align-items:center;margin-top:auto;padding-top:4px}.tc-f .ic{width:14px;height:14px}
+.tc-done{font:inherit;font-size:13px;font-weight:700;border-radius:10px;min-height:38px;border:1px solid var(--line);background:none;color:var(--green);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;margin-top:6px}.tc-done .ic{width:16px;height:16px}
+.agbox{max-height:300px;overflow-y:auto;scroll-behavior:smooth;padding-right:4px}
+.tdcol{width:min(44%,170px);min-height:132px;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;background:light-dark(#f8f9fb,#1b2230)}
+.tdcol .tc-t{-webkit-line-clamp:4}.tdcol.is-done{opacity:.6}.tdcol .badge{align-self:flex-start;margin-top:auto}
+.tdcol.add{width:min(60%,210px);background:none;border-style:dashed;justify-content:center}.tdcol.add input{padding:10px 12px}
+@media (prefers-reduced-motion:reduce){.tk-track{animation:none}.ticker{overflow-x:auto}}
 @media (prefers-reduced-motion:reduce){.livedot{animation:none}.les{transition:none}}
 
 </style>
@@ -449,7 +482,7 @@ function agenda(day) {
   const p = prayerCfg();
   if (p.enabled) for (const t of prayerTimes(day, p)) {
     const nm = (t.name === 'Dzuhur' && day.getDay() === 5) ? 'Jumat' : t.name;
-    out.push({ date: t.date, ic: 'moon', col: 'gold', title: 'Sholat ' + nm, detail: p.city });
+    out.push({ date: t.date, ic: 'moon', col: 'gold', title: 'Sholat ' + nm, detail: p.city, prayer: true });
   }
   return out.sort((a, b) => a.date - b.date);
 }
@@ -485,7 +518,7 @@ function render() {
   renderHead();
   document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.style.display = ctx && ctx.role === 'guru' && !['today', 'school'].includes(b.dataset.tab) ? 'none' : ''; });
   $('#nav div').style.gridTemplateColumns = ctx && ctx.role === 'guru' ? 'repeat(2,1fr)' : '';
-  if (tab === 'today') tick();
+  if (tab === 'today') { tick(); tickerMark(); const ab = document.getElementById('agBox'), nx = ab && ab.querySelector('.next'); if (ab && nx) ab.scrollTop = Math.max(0, nx.offsetTop - ab.offsetTop - 50); }
 }
 function greeting() { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
 function todoRow(t, done) { return `<div class="row"><button class="chk ${done ? 'on' : ''}" data-check="${esc(t.id)}" aria-label="Selesai">${done ? '✓' : ''}</button><div class="grow ${done ? 'done' : ''}">${esc(t.title)}${t.daily ? ' <span class="badge warn">harian</span>' : ''}</div></div>`; }
@@ -497,23 +530,82 @@ function hwNudge(hw) {
   if (pr) return kindLbl(pr.kind) + ' ' + (pr.subject || '') + ' dikumpulkan besok. Yuk kerjakan sekarang.';
   return 'Cicil sedikit demi sedikit supaya tidak menumpuk.';
 }
+const zhm = (d, p) => { const z = new Date(d.getTime() + p.timezone * 3600e3); return pad(z.getUTCHours()) + ':' + pad(z.getUTCMinutes()); };
+function prayerTicker() {
+  const p = prayerCfg(); if (!p.enabled) return '';
+  const now = new Date(), ts = prayerTimes(now, p), ni = ts.findIndex(t => t.date > now);
+  const one = ts.map((t, i) => { const nm = (t.name === 'Dzuhur' && now.getDay() === 5) ? 'Jumat' : t.name; return `<span class="tk-i" data-pi="${i}">${ic('moon')}<b>${nm}</b> ${zhm(t.date, p)}</span>`; }).join('');
+  return `<div class="ticker" aria-label="Waktu sholat hari ini, ${esc(p.city)}"><div class="tk-track"><span class="tk-half">${one}<span class="tk-i tk-city">${ic('calendar')}${esc(p.city)} · ${esc(p.zoneLabel)}</span></span><span class="tk-half" aria-hidden="true">${one}<span class="tk-i tk-city">${ic('calendar')}${esc(p.city)} · ${esc(p.zoneLabel)}</span></span></div></div>`;
+}
+function tickerMark() {
+  const p = prayerCfg(), now = new Date(), ts = prayerTimes(now, p), ni = ts.findIndex(t => t.date > now);
+  document.querySelectorAll('.tk-i[data-pi]').forEach(el => { const i = +el.dataset.pi; el.classList.toggle('past', ni === -1 || i < ni); el.classList.toggle('nx', i === ni); });
+}
+function nowTiles() {
+  const now = new Date(), wd = now.getDay() + 1, n = nowMin();
+  let lt = `<button class="tile" data-goto="school"><span class="tl-k">${ic('backpack')}Pelajaran</span><b>Tidak ada pelajaran</b><span class="sub">hari ini</span></button>`;
+  for (const p of list('school').filter(x => x.enabled !== false)) {
+    const les = (p.lessons || []).filter(l => l.day === wd && l.subject).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0));
+    if (!les.length) continue;
+    const cols = subjColors(p), live = les.find(l => lesState(l, p.remindMinutes) === 'live'), nx = les.find(l => (mins(l.start) || 0) > n);
+    if (live) { const s = mins(live.start), e = mins(live.end); lt = `<button class="tile live" data-goto="school" style="--c:${colOf(cols, live.subject)}"><span class="tl-k"><span class="livedot"></span>Sedang belajar</span><b>${esc(live.subject)}</b><span class="sub">${esc([live.teacher, live.start + '–' + live.end].filter(Boolean).join(' · '))}</span><span class="lbar"><span style="width:${Math.round(100 * (n - s) / Math.max(1, e - s))}%"></span></span></button>`; }
+    else if (nx) lt = `<button class="tile" data-goto="school" style="--c:${colOf(cols, nx.subject)}"><span class="tl-k">${ic('backpack')}Pelajaran berikutnya</span><b>${esc(nx.subject)}</b><span class="sub">${esc([nx.start, nx.teacher].filter(Boolean).join(' · '))}</span></button>`;
+    else lt = `<button class="tile" data-goto="school"><span class="tl-k">${ic('backpack')}Pelajaran</span><b>Sekolah selesai</b><span class="sub">${les.length} pelajaran hari ini</span></button>`;
+    break;
+  }
+  const nxt = agenda(now).find(i => !i.prayer && !i.school && i.date > now);
+  const at = nxt ? `<button class="tile" data-goto="sched" style="--c:#b5513c"><span class="tl-k">${ic('alarm')}Agenda berikutnya</span><b>${esc(nxt.title)}</b><span class="sub">${hm(nxt.date)} · dalam ${esc(countdown(nxt.date - now).replace(/ \d+d$/, ''))}</span></button>`
+    : `<button class="tile" data-goto="sched"><span class="tl-k">${ic('alarm')}Agenda</span><b>Tidak ada lagi</b><span class="sub">hari ini</span></button>`;
+  return lt + at;
+}
+function dueChip(h) {
+  if (!h.due) return '<span class="due">Tanpa tenggat</span>';
+  const n = Math.round((dOf(h.due) - new Date(todayKey() + 'T00:00:00')) / 864e5);
+  const t = n < 0 ? 'Lewat ' + (-n) + ' hari' : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : n + ' hari lagi';
+  return `<span class="due ${n <= 1 ? 'hot' : n <= 3 ? 'warm' : ''}">${t}</span>`;
+}
+function jagaCard() {
+  const profs = list('school'), byId = Object.fromEntries(profs.map(p => [String(p.id).toLowerCase(), p]));
+  const all = list('homework'), open = all.filter(h => !h.done).sort((a, b) => ((a.due || '9') + (a.dueTime || '')).localeCompare((b.due || '9') + (b.dueTime || '')));
+  if (!profs.length && !all.length) return '';
+  if (!open.length) return `<section class="jaga"><div class="jaga-top"><img src="${MASKOT.selesai}" alt="Pak Jaga"><div class="bubble"><b>Semua tugas beres!</b><span>Pak Jaga bangga. Waktunya istirahat atau baca buku sebentar.</span></div></div></section>`;
+  const tom = dkey(new Date(Date.now() + 864e5)), tk = todayKey();
+  const urgent = open.filter(h => h.due && h.due <= tom).length, uj = open.filter(h => h.kind === 'ujian').length;
+  const cards = open.slice(0, 12).map(h => {
+    const p = byId[String(h.profileId || '').toLowerCase()], c = p ? colOf(subjColors(p), h.subject) : '#4a5a70';
+    return `<article class="tcard" style="--c:${c}"><div class="tc-top"><span class="badge ${h.kind === 'ujian' ? 'warn' : ''}">${kindLbl(h.kind)}</span>${dueChip(h)}</div>
+      <b class="tc-s">${esc(h.subject || kindLbl(h.kind))}</b><div class="tc-t">${esc(h.title || '')}</div>
+      <div class="tc-f">${ic('calendar')}${h.due ? esc(dOf(h.due).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })) + (h.dueTime ? ' · ' + esc(h.dueTime) : '') : '–'}${profs.length > 1 && p ? ' · ' + esc(p.name) : ''}</div>
+      <button class="tc-done" data-hw="${esc(h.id)}">${ic('check')}Sudah selesai</button></article>`;
+  }).join('');
+  return `<section class="jaga"><div class="jaga-top"><img src="${MASKOT[open.some(h => h.kind === 'ujian' && h.due && h.due <= tom) ? 'ujian' : 'pr']}" alt="Pak Jaga"><div class="bubble"><b>Pak Jaga mengingatkan</b><span>${esc(hwNudge(open))}</span></div></div>
+    <div class="jaga-st"><span><b>${open.length}</b> tugas aktif</span>${urgent ? `<span class="hot"><b>${urgent}</b> hari ini/besok</span>` : ''}${uj ? `<span><b>${uj}</b> ujian</span>` : ''}<button class="lnk" data-goto="school">Semua ›</button></div>
+    <div class="hscroll">${cards}</div></section>`;
+}
+function todoBox() {
+  const tk = todayKey(), todos = list('todo').sort((a, b) => (isDoneTodo(a, tk) - isDoneTodo(b, tk)) || (a.createdAt || 0) - (b.createdAt || 0));
+  const open = todos.filter(t => !isDoneTodo(t, tk)).length;
+  return `<div class="card"><h2>${ic('check','green')}To-do <span class="sub" style="margin-left:auto">${open} belum · ${todos.length - open} selesai</span></h2>
+    <div class="hscroll">${todos.map(t => { const d = isDoneTodo(t, tk); return `<article class="tdcol ${d ? 'is-done' : ''}"><button class="chk ${d ? 'on' : ''}" data-check="${esc(t.id)}" aria-label="Selesai">${d ? '✓' : ''}</button><div class="tc-t ${d ? 'done' : ''}">${esc(t.title)}</div>${t.daily ? '<span class="badge warn">harian</span>' : ''}</article>`; }).join('')}
+    <form class="tdcol add" id="tqform"><input id="tqnew" placeholder="To-do baru…" autocomplete="off" aria-label="To-do baru"><button class="btn" type="submit">${ic('plus')}Tambah</button></form></div></div>`;
+}
 function todayView() {
-  const now = new Date(), items = agenda(now), nextIdx = items.findIndex(i => i.date > now);
+  const now = new Date(), items = agenda(now).filter(i => !i.prayer), nextIdx = items.findIndex(i => i.date > now);
   const name = ctx ? ctx.name : ((S.account && S.account.name) || prayerCfg().userName);
-  const todos = list('todo'), tk = todayKey();
   const dateTxt = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
-  const hw = list('homework').filter(h => !h.done).sort((a, b) => (a.due || '').localeCompare(b.due || '')).slice(0, 3);
   return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''} · ${esc(dateTxt)}</small>
     <h1 id="npName">Sholat berikutnya</h1><div class="big" id="npCount">--</div><small id="npTime"></small></div>
     <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/>
     <circle id="npRing" cx="60" cy="60" r="50" fill="none" stroke="#e0b85a" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
-    <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#f2cf7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg></section>
+    <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#f2cf7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg>
+    ${prayerTicker()}</section>
+  <div class="tiles" id="nowTiles">${nowTiles()}</div>
   ${ctx ? '' : pushCard(true)}
-  <div class="card"><h2>${ic('calendar','cyan')}${ctx ? 'Agenda ' + esc(ctx.name) + ' hari ini' : 'Hari ini'}</h2><ul class="tl">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${ic(it.ic, it.col)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
-  ${hw.length ? `<div class="card"><div class="mascot"><img src="${MASKOT[hw.some(h => h.kind === 'ujian') ? 'ujian' : 'pr']}" alt="Pak Jaga"><div><b>Pak Jaga mengingatkan</b><div class="sub wrap">${esc(hwNudge(hw))}</div></div></div><h2 style="margin-top:12px">${ic('file','cyan')}PR, tugas & ujian terdekat</h2>${hw.map(h => `<div class="row">${ic(kindIc(h.kind), h.kind === 'ujian' ? 'pink' : 'cyan')}<div class="grow"><span class="badge ${h.kind === 'ujian' ? 'warn' : ''}">${kindLbl(h.kind)}</span> ${esc(h.subject)} ${esc(h.title)}<div class="sub">${esc(dueTxt(h.due, h.dueTime))}</div></div></div>`).join('')}</div>` : ''}
+  ${jagaCard()}
   ${ctx ? gradeMini() : ''}
-  <div class="card"><h2>${ic('check','green')}To-do (${todos.filter(t => !isDoneTodo(t, tk)).length} belum)</h2>${todos.slice(0, 6).map(t => todoRow(t, isDoneTodo(t, tk))).join('') || '<div class="empty">Belum ada to-do.</div>'}</div>`;
+  <div class="card"><h2>${ic('calendar','cyan')}${ctx ? 'Jadwal ' + esc(ctx.name) : 'Jadwal hari ini'}</h2><ul class="tl agbox" id="agBox">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${ic(it.ic, it.col)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
+  ${todoBox()}`;
 }
 function tick() {
   const np = nextPrayer(); if (!np || !$('#npCount')) return;
@@ -526,6 +618,7 @@ function tick() {
   $('#npRing').setAttribute('stroke-dashoffset', String(314 * (1 - frac)));
 }
 setInterval(() => { if (tab === 'today' && S.key) tick(); }, 1000);
+setInterval(() => { if (tab !== 'today' || !S.key) return; tickerMark(); const t = document.getElementById('nowTiles'); if (t) t.innerHTML = nowTiles(); }, 20000);
 function daysTxt(d) { d = d || []; if (d.length === 7) return 'Setiap hari'; if (d.join() === '2,3,4,5,6') return 'Hari kerja'; return d.map(x => DAYS[x - 1]).join(', ') || 'Tidak aktif'; }
 function dueTxt(s, time) {
   if (!s) return '';
@@ -1035,7 +1128,7 @@ $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 // ---------- interaksi ----------
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); if (tab === 'acc' && !ctx) { loadMe(); loadPay(); loadFam(); } if (tab === 'school') refreshClasses(); scrollTo(0, 0); };
 $('#app').addEventListener('click', async e => {
-  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-hwdel],[data-hwedit],[data-grade],[data-lestask],[data-lesnone],[data-gsub],[data-gp],[data-plan],[data-member],[data-unlink],[data-invite],#logoutYes');
+  const t = e.target.closest('[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-goto],[data-hwdel],[data-hwedit],[data-grade],[data-lestask],[data-lesnone],[data-gsub],[data-gp],[data-plan],[data-member],[data-unlink],[data-invite],#logoutYes');
   if (!t) return;
   const d = t.dataset;
   if (d.toggle) { const r = list('reminder').find(x => x.id === d.toggle); if (r) change(r.id, 'reminder', Object.assign(r, { enabled: r.enabled === false }), false); }
@@ -1047,6 +1140,7 @@ $('#app').addEventListener('click', async e => {
   else if (d.les) lessonEditor(d.les);
   else if (d.hw) { const x = list('homework').find(v => v.id === d.hw); if (x) change(x.id, 'homework', Object.assign(x, { done: !x.done }), false); }
   else if (d.hwdel) change(d.hwdel, 'homework', {}, true);
+  else if (d.goto) { tab = d.goto; render(); scrollTo(0, 0); }
   else if (d.hwedit) taskSheet({ hwId: d.hwedit });
   else if (d.grade) gradeSheet(d.grade);
   else if (d.lestask) { const p = list('school').find(x => x.id === curProf), l = p && (p.lessons || []).find(x => x.id === d.lestask); if (l) taskSheet({ subject: l.subject, teacher: l.teacher, lessonId: l.id }); }
@@ -1106,7 +1200,11 @@ $('#app').addEventListener('click', async e => {
 $('#app').addEventListener('pointerover', e => { const g = e.target.closest('[data-gp]'); if (g) showTip(+g.dataset.gp); });
 $('#app').addEventListener('submit', async e => {
   e.preventDefault();
-  if (e.target.id === 'tform') {
+  if (e.target.id === 'tqform') {
+    const v = $('#tqnew').value.trim(); if (!v) return;
+    const id = uuid(); change(id, 'todo', { id, title: v, done: false, daily: false, doneDay: '', createdAt: Date.now() }, false);
+    const n = $('#tqnew'); if (n) n.focus();
+  } else if (e.target.id === 'tform') {
     const v = $('#tnew').value.trim(); if (!v) return;
     const id = uuid(); change(id, 'todo', { id, title: v, done: false, daily: $('#tdaily').checked, doneDay: '', createdAt: Date.now() }, false);
     const n = $('#tnew'); if (n) n.focus();

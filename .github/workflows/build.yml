@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ github.ref == 'refs/heads/main' && 'macos-latest' || 'macos-15' }}
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -21,6 +21,7 @@ jobs:
         run: bash build.sh dmg
 
       - name: Pratinjau widget desktop (gambar)
+        if: github.ref != 'refs/heads/main'
         continue-on-error: true
         run: |
           mkdir -p build/snap

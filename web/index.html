@@ -136,9 +136,9 @@ details summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
 .tk-city{color:rgba(255,255,255,.65)}
 @keyframes tkroll{to{transform:translateX(-50%)}}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.tile{--c:var(--navy);text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-height:104px}
+.tile{--c:var(--navy);text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-height:88px}
 .tile b{font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.tl-k{font-size:12px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:.3px}.tl-k .ic{width:15px;height:15px}
+.tl-k{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:5px}.tl-k .ic{width:15px;height:15px}
 .tile.live{background:var(--c);border-color:var(--c);color:#fff}.tile.live .tl-k,.tile.live .sub{color:rgba(255,255,255,.88)}.tile .lbar{margin-top:6px}
 .jaga{margin-top:14px;border-radius:22px;padding:16px;background:linear-gradient(160deg,light-dark(#eaf1fb,#1a2436),light-dark(#fbf4e2,#231f17));border:1px solid var(--line)}
 .jaga-top{display:flex;gap:12px;align-items:flex-end}.jaga-top img{width:84px;height:84px;flex:none;filter:drop-shadow(0 4px 8px rgba(16,30,60,.18))}
@@ -159,6 +159,13 @@ details summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
 .tdcol{width:min(44%,170px);min-height:132px;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;background:light-dark(#f8f9fb,#1b2230)}
 .tdcol .tc-t{-webkit-line-clamp:4}.tdcol.is-done{opacity:.6}.tdcol .badge{align-self:flex-start;margin-top:auto}
 .tdcol.add{width:min(60%,210px);background:none;border-style:dashed;justify-content:center}.tdcol.add input{padding:10px 12px}
+.jaga{background:var(--card);border-radius:18px;padding:16px}
+.jaga .jaga-top{align-items:center;margin-bottom:4px}.jaga .jaga-top img{width:56px;height:56px;filter:none}.jaga .jaga-top b{color:var(--ink)}
+.trow{display:flex;gap:10px;align-items:center;padding:10px 0 10px 10px;border-top:1px solid var(--line);position:relative}.trow::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--c)}
+.trow .chk{width:24px;height:24px}
+.card h2 .lnk{margin-left:auto;font-size:14px}
+.tm{width:52px;flex:none;font-variant-numeric:tabular-nums}
+.tdcol{min-height:96px;width:min(42%,160px)}.tdcol.add{justify-content:flex-start}
 @media (prefers-reduced-motion:reduce){.tk-track{animation:none}.ticker{overflow-x:auto}}
 @media (prefers-reduced-motion:reduce){.livedot{animation:none}.les{transition:none}}
 
@@ -518,7 +525,7 @@ function render() {
   renderHead();
   document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.style.display = ctx && ctx.role === 'guru' && !['today', 'school'].includes(b.dataset.tab) ? 'none' : ''; });
   $('#nav div').style.gridTemplateColumns = ctx && ctx.role === 'guru' ? 'repeat(2,1fr)' : '';
-  if (tab === 'today') { tick(); tickerMark(); const ab = document.getElementById('agBox'), nx = ab && ab.querySelector('.next'); if (ab && nx) ab.scrollTop = Math.max(0, nx.offsetTop - ab.offsetTop - 50); }
+  if (tab === 'today') { tick(); tickerMark(); }
 }
 function greeting() { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
 function todoRow(t, done) { return `<div class="row"><button class="chk ${done ? 'on' : ''}" data-check="${esc(t.id)}" aria-label="Selesai">${done ? '✓' : ''}</button><div class="grow ${done ? 'done' : ''}">${esc(t.title)}${t.daily ? ' <span class="badge warn">harian</span>' : ''}</div></div>`; }
@@ -543,19 +550,19 @@ function tickerMark() {
 }
 function nowTiles() {
   const now = new Date(), wd = now.getDay() + 1, n = nowMin();
-  let lt = `<button class="tile" data-goto="school"><span class="tl-k">${ic('backpack')}Pelajaran</span><b>Tidak ada pelajaran</b><span class="sub">hari ini</span></button>`;
+  let lt = `<button class="tile" data-goto="school"><span class="tl-k">Pelajaran</span><b>Tidak ada pelajaran</b><span class="sub">hari ini</span></button>`;
   for (const p of list('school').filter(x => x.enabled !== false)) {
     const les = (p.lessons || []).filter(l => l.day === wd && l.subject).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0));
     if (!les.length) continue;
     const cols = subjColors(p), live = les.find(l => lesState(l, p.remindMinutes) === 'live'), nx = les.find(l => (mins(l.start) || 0) > n);
     if (live) { const s = mins(live.start), e = mins(live.end); lt = `<button class="tile live" data-goto="school" style="--c:${colOf(cols, live.subject)}"><span class="tl-k"><span class="livedot"></span>Sedang belajar</span><b>${esc(live.subject)}</b><span class="sub">${esc([live.teacher, live.start + '–' + live.end].filter(Boolean).join(' · '))}</span><span class="lbar"><span style="width:${Math.round(100 * (n - s) / Math.max(1, e - s))}%"></span></span></button>`; }
-    else if (nx) lt = `<button class="tile" data-goto="school" style="--c:${colOf(cols, nx.subject)}"><span class="tl-k">${ic('backpack')}Pelajaran berikutnya</span><b>${esc(nx.subject)}</b><span class="sub">${esc([nx.start, nx.teacher].filter(Boolean).join(' · '))}</span></button>`;
-    else lt = `<button class="tile" data-goto="school"><span class="tl-k">${ic('backpack')}Pelajaran</span><b>Sekolah selesai</b><span class="sub">${les.length} pelajaran hari ini</span></button>`;
+    else if (nx) lt = `<button class="tile" data-goto="school" style="--c:${colOf(cols, nx.subject)}"><span class="tl-k">Pelajaran berikutnya</span><b>${esc(nx.subject)}</b><span class="sub">${esc([nx.start, nx.teacher].filter(Boolean).join(' · '))}</span></button>`;
+    else lt = `<button class="tile" data-goto="school"><span class="tl-k">Pelajaran</span><b>Sekolah selesai</b><span class="sub">${les.length} pelajaran hari ini</span></button>`;
     break;
   }
   const nxt = agenda(now).find(i => !i.prayer && !i.school && i.date > now);
-  const at = nxt ? `<button class="tile" data-goto="sched" style="--c:#b5513c"><span class="tl-k">${ic('alarm')}Agenda berikutnya</span><b>${esc(nxt.title)}</b><span class="sub">${hm(nxt.date)} · dalam ${esc(countdown(nxt.date - now).replace(/ \d+d$/, ''))}</span></button>`
-    : `<button class="tile" data-goto="sched"><span class="tl-k">${ic('alarm')}Agenda</span><b>Tidak ada lagi</b><span class="sub">hari ini</span></button>`;
+  const at = nxt ? `<button class="tile" data-goto="sched"><span class="tl-k">Agenda berikutnya</span><b>${esc(nxt.title)}</b><span class="sub">${hm(nxt.date)} · dalam ${esc(countdown(nxt.date - now).replace(/ \d+d$/, ''))}</span></button>`
+    : `<button class="tile" data-goto="sched"><span class="tl-k">Agenda</span><b>Tidak ada lagi</b><span class="sub">hari ini</span></button>`;
   return lt + at;
 }
 function dueChip(h) {
@@ -568,32 +575,25 @@ function jagaCard() {
   const profs = list('school'), byId = Object.fromEntries(profs.map(p => [String(p.id).toLowerCase(), p]));
   const all = list('homework'), open = all.filter(h => !h.done).sort((a, b) => ((a.due || '9') + (a.dueTime || '')).localeCompare((b.due || '9') + (b.dueTime || '')));
   if (!profs.length && !all.length) return '';
-  if (!open.length) return `<section class="jaga"><div class="jaga-top"><img src="${MASKOT.selesai}" alt="Pak Jaga"><div class="bubble"><b>Semua tugas beres!</b><span>Pak Jaga bangga. Waktunya istirahat atau baca buku sebentar.</span></div></div></section>`;
-  const tom = dkey(new Date(Date.now() + 864e5)), tk = todayKey();
-  const urgent = open.filter(h => h.due && h.due <= tom).length, uj = open.filter(h => h.kind === 'ujian').length;
-  const cards = open.slice(0, 12).map(h => {
+  if (!open.length) return `<div class="card jaga"><div class="jaga-top"><img src="${MASKOT.selesai}" alt="Pak Jaga"><div><b>Semua tugas beres!</b><div class="sub wrap">Pak Jaga bangga. Waktunya istirahat.</div></div></div></div>`;
+  const tom = dkey(new Date(Date.now() + 864e5));
+  const rows = open.slice(0, 3).map(h => {
     const p = byId[String(h.profileId || '').toLowerCase()], c = p ? colOf(subjColors(p), h.subject) : '#4a5a70';
-    return `<article class="tcard" style="--c:${c}"><div class="tc-top"><span class="badge ${h.kind === 'ujian' ? 'warn' : ''}">${kindLbl(h.kind)}</span>${dueChip(h)}</div>
-      <b class="tc-s">${esc(h.subject || kindLbl(h.kind))}</b><div class="tc-t">${esc(h.title || '')}</div>
-      <div class="tc-f">${ic('calendar')}${h.due ? esc(dOf(h.due).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })) + (h.dueTime ? ' · ' + esc(h.dueTime) : '') : '–'}${profs.length > 1 && p ? ' · ' + esc(p.name) : ''}</div>
-      <button class="tc-done" data-hw="${esc(h.id)}">${ic('check')}Sudah selesai</button></article>`;
+    return `<div class="trow" style="--c:${c}"><button class="chk" data-hw="${esc(h.id)}" aria-label="Sudah selesai"></button><div class="grow"><b>${esc(h.subject || kindLbl(h.kind))}</b> <span class="sub">${kindLbl(h.kind)}</span><div class="sub">${esc(h.title || '')}</div></div>${dueChip(h)}</div>`;
   }).join('');
-  return `<section class="jaga"><div class="jaga-top"><img src="${MASKOT[open.some(h => h.kind === 'ujian' && h.due && h.due <= tom) ? 'ujian' : 'pr']}" alt="Pak Jaga"><div class="bubble"><b>Pak Jaga mengingatkan</b><span>${esc(hwNudge(open))}</span></div></div>
-    <div class="jaga-st"><span><b>${open.length}</b> tugas aktif</span>${urgent ? `<span class="hot"><b>${urgent}</b> hari ini/besok</span>` : ''}${uj ? `<span><b>${uj}</b> ujian</span>` : ''}<button class="lnk" data-goto="school">Semua ›</button></div>
-    <div class="hscroll">${cards}</div></section>`;
+  return `<div class="card jaga"><div class="jaga-top"><img src="${MASKOT[open.some(h => h.kind === 'ujian' && h.due && h.due <= tom) ? 'ujian' : 'pr']}" alt="Pak Jaga"><div><b>Pak Jaga mengingatkan</b><div class="sub wrap">${esc(hwNudge(open))}</div></div></div>
+    ${rows}${open.length > 3 ? `<button class="lnk" data-goto="school">Lihat ${open.length - 3} tugas lainnya ›</button>` : ''}</div>`;
 }
 function todoBox() {
-  const tk = todayKey(), todos = list('todo').sort((a, b) => (isDoneTodo(a, tk) - isDoneTodo(b, tk)) || (a.createdAt || 0) - (b.createdAt || 0));
-  const open = todos.filter(t => !isDoneTodo(t, tk)).length;
-  return `<div class="card"><h2>${ic('check','green')}To-do <span class="sub" style="margin-left:auto">${open} belum · ${todos.length - open} selesai</span></h2>
-    <div class="hscroll">${todos.map(t => { const d = isDoneTodo(t, tk); return `<article class="tdcol ${d ? 'is-done' : ''}"><button class="chk ${d ? 'on' : ''}" data-check="${esc(t.id)}" aria-label="Selesai">${d ? '✓' : ''}</button><div class="tc-t ${d ? 'done' : ''}">${esc(t.title)}</div>${t.daily ? '<span class="badge warn">harian</span>' : ''}</article>`; }).join('')}
-    <form class="tdcol add" id="tqform"><input id="tqnew" placeholder="To-do baru…" autocomplete="off" aria-label="To-do baru"><button class="btn" type="submit">${ic('plus')}Tambah</button></form></div></div>`;
+  const tk = todayKey(), todos = list('todo').filter(t => !isDoneTodo(t, tk)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  return `<div class="card"><h2>${ic('check','green')}To-do <button class="lnk" data-goto="todo">Semua ›</button></h2>
+    <div class="hscroll">${todos.map(t => `<article class="tdcol"><button class="chk" data-check="${esc(t.id)}" aria-label="Selesai"></button><div class="tc-t">${esc(t.title)}</div></article>`).join('')}
+    <form class="tdcol add" id="tqform"><input id="tqnew" placeholder="+ To-do baru" autocomplete="off" aria-label="To-do baru"></form></div></div>`;
 }
 function todayView() {
-  const now = new Date(), items = agenda(now).filter(i => !i.prayer), nextIdx = items.findIndex(i => i.date > now);
+  const now = new Date(), items = agenda(now).filter(i => !i.prayer && i.date > now).slice(0, 4);
   const name = ctx ? ctx.name : ((S.account && S.account.name) || prayerCfg().userName);
-  const dateTxt = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''} · ${esc(dateTxt)}</small>
+  return `<section class="hero"><div><small>${esc(greeting())}${name ? ', ' + esc(name) : ''}</small>
     <h1 id="npName">Sholat berikutnya</h1><div class="big" id="npCount">--</div><small id="npTime"></small></div>
     <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/>
@@ -604,7 +604,7 @@ function todayView() {
   ${ctx ? '' : pushCard(true)}
   ${jagaCard()}
   ${ctx ? gradeMini() : ''}
-  <div class="card"><h2>${ic('calendar','cyan')}${ctx ? 'Jadwal ' + esc(ctx.name) : 'Jadwal hari ini'}</h2><ul class="tl agbox" id="agBox">${items.map((it, i) => `<li class="${it.date <= now ? 'past' : i === nextIdx ? 'next' : ''}"><time>${hm(it.date)}</time><span class="e">${ic(it.ic, it.col)}</span><div><div class="t">${esc(it.title)}</div>${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></li>`).join('') || '<li class="empty">Belum ada jadwal hari ini.</li>'}</ul></div>
+  <div class="card"><h2>${ic('calendar','cyan')}Berikutnya <button class="lnk" data-goto="sched">Semua ›</button></h2>${items.map(it => `<div class="row"><b class="tm">${hm(it.date)}</b><div class="grow">${esc(it.title)}${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></div>`).join('') || '<div class="empty">Tidak ada jadwal lagi hari ini.</div>'}</div>
   ${todoBox()}`;
 }
 function tick() {

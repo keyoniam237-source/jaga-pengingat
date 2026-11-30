@@ -409,6 +409,7 @@ function bindLogin() {
       const r = await rpc('jk_owner_login', { p_login: login, p_pass: pass, p_key: k });
       if (!r.ok) throw new Error(r.error || 'Gagal masuk.');
       key = k; try { localStorage.setItem(LSK, k); localStorage.setItem('jagakuOwnerLogin', login); } catch (x) {}
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
       busy = false; await load(); return;
     } catch (x) { err = x.message === 'Failed to fetch' ? 'Tidak ada internet.' : x.message; }
     busy = false; render();
@@ -558,6 +559,7 @@ $('#app').addEventListener('input', e => {
 });
 $('#app').addEventListener('change', e => { if (e.target.id === 'accSort') { accSort = e.target.value; render(); } });
 
+if (key) { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} }
 render(); load();
 setInterval(() => { if (key && !DEMO && document.visibilityState === 'visible' && !$('#sheet').classList.contains('open')) load(); }, 60000);
 }

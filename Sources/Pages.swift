@@ -837,6 +837,12 @@ struct SettingsPage: View {
                         }
                 }
             }
+            Card("Widget desktop", icon: "square.grid.2x2") {
+                Toggle("Widget waktu sholat", isOn: g.widgetPrayer)
+                Toggle("Widget hari ini (jadwal & tugas)", isOn: g.widgetToday)
+                Text("Widget menempel di desktop seperti widget Kalender. Geser untuk memindahkan, klik untuk membuka Jagaku, klik kanan untuk menyembunyikan.")
+                    .font(.caption).foregroundColor(.secondary)
+            }
             Card("Touch Bar", icon: "rectangle.and.hand.point.up.left.fill") {
                 HStack {
                     Text("Lebar banner: \(Int(store.config.general.bannerWidth)) pt")

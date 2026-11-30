@@ -20,6 +20,23 @@ jobs:
       - name: Build app universal + DMG
         run: bash build.sh dmg
 
+      - name: Pratinjau widget desktop (gambar)
+        continue-on-error: true
+        run: |
+          mkdir -p build/snap
+          xcrun swiftc -O -swift-version 5 -target arm64-apple-macos13 -parse-as-library -module-name Snap \
+            -import-objc-header Sources/TouchBarPrivate.h \
+            $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift \
+            -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -o build/snap/snap 2>&1 | tail -30
+          ./build/snap/snap
+
+      - name: Simpan pratinjau widget
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: pratinjau-widget
+          path: build/snapshots/*.png
+
       - name: Simpan DMG (artifact)
         uses: actions/upload-artifact@v4
         with:

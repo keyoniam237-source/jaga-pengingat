@@ -1,4 +1,4 @@
-// Jaga Pengingat — hitung notifikasi yang jatuh tempo (dipakai edge function jp-push).
+// Jagaku — hitung notifikasi yang jatuh tempo (dipakai edge function jp-push).
 // Semua waktu dihitung dalam milidetik UTC; tz = selisih menit zona pengguna (WIB = 420).
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -111,6 +111,13 @@ export function eventsFor(account, tz) {
       add('s-' + s.id + '-' + (l.id || l.start), at(today, 0, m - (s.remindMinutes ?? 5), tz),
         guru ? `Mengajar ${l.subject} · ${l.start}` : `${l.subject} mulai ${l.start}`,
         [s.name, l.room && 'Ruang ' + l.room, l.teacher, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '));
+      if (!guru && s.lessonPush !== false) {
+        const e = mins(l.end);
+        add('sf-' + s.id + '-' + (l.id || l.start), at(today, 0, m, tz), `${l.subject} dimulai · fokus ya`,
+          `Simpan HP dulu dan dengarkan ${l.teacher || 'guru'}. Pak Jaga ingatkan lagi saat selesai.`, 'pr');
+        if (e != null && e > m) add('se-' + s.id + '-' + (l.id || l.start), at(today, 0, e + 1, tz), `${l.subject} selesai`,
+          `Ada PR, tugas, atau latihan dari ${l.teacher || 'guru'}? Catat di Jagaku supaya tidak lupa.`, 'pr');
+      }
     }
     if (s.bringReminder !== false) {
       const tl = (s.lessons || []).filter((l) => l.day === tomorrow.wd && l.subject).sort((a, b) => (mins(a.start) || 0) - (mins(b.start) || 0));
@@ -130,14 +137,15 @@ export function eventsFor(account, tz) {
     if (!s || s.enabled === false) continue;
     const eve = Math.min(23, Math.max(1, s.bringHour || 19));
     const what = h.title ? ' · ' + h.title : '';
-    const subj = h.subject || (h.kind === 'ujian' ? 'ujian' : 'PR');
+    const lbl = ({ pr: 'PR', tugas: 'Tugas', latihan: 'Latihan', ujian: 'Ujian' })[h.kind] || 'PR', jam = h.dueTime ? ' pukul ' + h.dueTime : '';
+    const subj = h.subject || (h.kind === 'ujian' ? 'ujian' : lbl);
     if (h.kind === 'ujian') {
       if (h.due === in3.key) add('hw3-' + h.id, at(today, eve, 0, tz), `3 hari lagi ujian ${subj}`, `${s.name}${what} · mulai cicil belajar 20 menit hari ini`, 'ujian');
       if (h.due === tomorrow.key) add('hw1-' + h.id, at(today, eve, 0, tz), `Besok ujian ${subj}`, `${s.name}${what} · belajar 30 menit malam ini, lalu tidur cukup`, 'ujian');
       if (h.due === today.key) add('hw0-' + h.id, at(today, 6, 0, tz), `Hari ini ujian ${subj}`, `${s.name}${what} · sarapan dulu & bawa alat tulis. Semangat!`, 'ujian');
     } else {
-      if (h.due === tomorrow.key) add('hw1-' + h.id, at(today, eve - 1, 0, tz), `PR ${subj} dikumpulkan besok`, `${s.name}${what} · yuk kerjakan sekarang`, 'pr');
-      if (h.due === today.key) add('hw0-' + h.id, at(today, 6, 15, tz), `PR ${subj} dikumpulkan hari ini`, `${s.name}${what} · jangan lupa dimasukkan ke tas`, 'pr');
+      if (h.due === tomorrow.key) add('hw1-' + h.id, at(today, eve - 1, 0, tz), `${lbl}${h.subject ? " " + h.subject : ""} dikumpulkan besok${jam}`, `${s.name}${what} · yuk kerjakan sekarang`, 'pr');
+      if (h.due === today.key) add('hw0-' + h.id, at(today, 6, 15, tz), `${lbl}${h.subject ? " " + h.subject : ""} dikumpulkan hari ini${jam}`, `${s.name}${what} · jangan lupa dimasukkan ke tas`, 'pr');
     }
   }
   return ev;

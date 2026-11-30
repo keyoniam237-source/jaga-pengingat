@@ -1,4 +1,4 @@
-// Jaga Pengingat — notifikasi web push (HP/browser), dipanggil pg_cron setiap menit.
+// Jagaku — notifikasi web push (HP/browser), dipanggil pg_cron setiap menit.
 // - POST dengan header x-cron-secret  -> kirim semua notifikasi yang jatuh tempo
 // - POST {action:'test', key}         -> kirim notifikasi uji ke perangkat milik akun itu
 import webpush from "npm:web-push@3.6.7";

@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let router = Router()
     let actions = AppActions()
     lazy var location = LocationService(store: store)
+    lazy var widgets = DesktopWidgets(store: store, scheduler: scheduler)
 
     var statusItem: NSStatusItem!
     var mainWindow: NSWindow?
@@ -39,6 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         sync.start()
         location.start()
+        widgets.onOpen = { [weak self] in self?.showMainWindow() }
+        widgets.onSettings = { [weak self] in self?.openSettings() }
+        widgets.refresh()
         checkHomeworkCelebration()
 
         NotificationCenter.default.addObserver(forName: .jagaConfigChanged, object: nil, queue: .main) { [weak self] _ in
@@ -159,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if tasbih.freeMode != store.config.general.tasbihFree { tasbih.freeMode = store.config.general.tasbihFree }
         applyDockPolicy()
         refreshTray()
+        widgets.refresh()
     }
 
     private func applyDockPolicy() {

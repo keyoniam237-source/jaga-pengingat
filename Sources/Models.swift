@@ -136,12 +136,14 @@ struct SchoolProfile: Syncable, Identifiable {
     /// kirim pengingat PR/ujian lewat WhatsApp (Pro)
     var waReminder = false
     var waNumber = ""
+    /// notifikasi HP saat pelajaran mulai/selesai (diatur dari versi HP)
+    var lessonPush = true
     var updatedAt: Int64 = 0
 
     init(name: String, role: String = "murid") { self.name = name; self.role = role }
     enum CodingKeys: String, CodingKey {
         case id, name, emoji, role, enabled, remindMinutes, bringReminder, bringHour, lessons, classCode, className, shareCode
-        case waReminder, waNumber, updatedAt
+        case waReminder, waNumber, lessonPush, updatedAt
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -150,6 +152,7 @@ struct SchoolProfile: Syncable, Identifiable {
         bringHour = c.v(.bringHour, 19); lessons = c.v(.lessons, []); classCode = c.v(.classCode, "")
         className = c.v(.className, ""); shareCode = c.v(.shareCode, "")
         waReminder = c.v(.waReminder, false); waNumber = c.v(.waNumber, ""); updatedAt = c.v(.updatedAt, 0)
+        lessonPush = c.v(.lessonPush, true)
     }
     var isFollowing: Bool { !classCode.isEmpty }
     var subjects: [String] {
@@ -373,10 +376,14 @@ struct GeneralSettings: Codable, Equatable {
     var focusMinutes = 25
     var breakMinutes = 5
     var tasbihFree = false
+    /// widget di desktop (seperti widget Kalender/Cuaca)
+    var widgetPrayer = true
+    var widgetToday = true
 
     init() {}
     enum CodingKeys: String, CodingKey {
         case showInDock, openWindowOnLaunch, screenBanner, bannerWidth, alarmSeconds, focusMinutes, breakMinutes, tasbihFree
+        case widgetPrayer, widgetToday
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -385,6 +392,7 @@ struct GeneralSettings: Codable, Equatable {
         screenBanner = c.v(.screenBanner, x.screenBanner); bannerWidth = c.v(.bannerWidth, x.bannerWidth)
         alarmSeconds = c.v(.alarmSeconds, x.alarmSeconds); focusMinutes = c.v(.focusMinutes, x.focusMinutes)
         breakMinutes = c.v(.breakMinutes, x.breakMinutes); tasbihFree = c.v(.tasbihFree, x.tasbihFree)
+        widgetPrayer = c.v(.widgetPrayer, x.widgetPrayer); widgetToday = c.v(.widgetToday, x.widgetToday)
     }
 }
 

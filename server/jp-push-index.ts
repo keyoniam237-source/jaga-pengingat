@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
       catch (_) { return json({ ok: false, error: "Sesi berakhir. Silakan masuk lagi." }); }
       await ensureVapid();
       let sent = 0;
-      for (const s of mine?.subs || []) if (await send(s, payload("Notifikasi aktif", "Pak Jaga akan mengingatkan jadwal, sholat, PR & ujian di HP ini.", "jp-test", "selesai"))) sent++;
+      for (const s of mine?.subs || []) if (await send(s, payload("Notifikasi aktif", "Mr Jaga akan mengingatkan jadwal, sholat, PR & ujian di HP ini.", "jp-test", "selesai"))) sent++;
       return json({ ok: true, sent });
     }
 

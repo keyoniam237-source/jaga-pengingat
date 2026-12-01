@@ -11,7 +11,7 @@ struct AgendaItem: Identifiable {
     let note: String
     let sound: String
 
-    /// Maskot Pak Jaga untuk pengingat PR / ujian
+    /// Maskot Mr Jaga untuk pengingat PR / ujian
     var mascot: String? {
         if id.hasPrefix("hw-pr") { return "pr" }
         if id.hasPrefix("hw-uj") { return "ujian" }

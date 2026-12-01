@@ -12,7 +12,7 @@ struct Banner {
     var loopSound: Bool = false
     var bundleID: String? = nil
     var symbol: String? = nil
-    /// maskot Pak Jaga: "pr" | "ujian" | "selesai"
+    /// maskot Mr Jaga: "pr" | "ujian" | "selesai"
     var mascot: String? = nil
 
     var mascotImage: NSImage? { mascot.flatMap { NSImage(named: "maskot-\($0)") } }

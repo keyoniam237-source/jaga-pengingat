@@ -722,7 +722,7 @@ private struct TodayWidgetContent: View {
                 Spacer(minLength: 0)
                 if let img = widgetImage(mascotName(open)) { BobbingImage(image: img, size: 64, animate: animate) }
                 Text("Tugas beres!").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                Text("Pak Jaga bangga. Waktunya istirahat.").font(.system(size: 10.5)).foregroundColor(wDim)
+                Text("Mr Jaga bangga. Waktunya istirahat.").font(.system(size: 10.5)).foregroundColor(wDim)
                     .multilineTextAlignment(.center)
                 Spacer(minLength: 0)
             }

@@ -152,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         defer { lastOpenHomework = open }
         guard let last = lastOpenHomework, last > 0, open == 0 else { return }
         touchBar.show(Banner(kind: .school, title: "Hebat! Semua PR & ujian beres",
-                             detail: "Pak Jaga bangga. Sekarang waktunya istirahat.", duration: 8,
+                             detail: "Mr Jaga bangga. Sekarang waktunya istirahat.", duration: 8,
                              sound: "Hero", symbol: "checkmark.seal", mascot: "selesai"))
     }
 

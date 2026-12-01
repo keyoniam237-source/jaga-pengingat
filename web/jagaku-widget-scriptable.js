@@ -173,7 +173,7 @@ function daftarTugas(st, data, now, gaya, maks, img) {
   const kepala = st.addStack(); kepala.centerAlignContent();
   if (img) { const im = kepala.addImage(img); im.imageSize = new Size(22, 22); kepala.addSpacer(5); }
   teks(kepala, hw.length ? hw.length + " tugas" : "Tugas beres!", 12.5, true);
-  if (!hw.length) { st.addSpacer(3); teks(st, "Pak Jaga bangga. Waktunya istirahat.", 10.5, false, REDUP, 2); return; }
+  if (!hw.length) { st.addSpacer(3); teks(st, "Mr Jaga bangga. Waktunya istirahat.", 10.5, false, REDUP, 2); return; }
   const hariIni = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   for (const t of hw.slice(0, maks)) {
     st.addSpacer(4);

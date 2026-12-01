@@ -105,18 +105,18 @@ export function eventsFor(account, tz) {
   const byId = Object.fromEntries(schools.map((s) => [String(s.id).toLowerCase(), s]));
   for (const s of schools) {
     if (s.enabled === false) continue;
-    const guru = s.role === 'guru';
+    const guru = s.role === 'guru', kerja = s.role === 'kerja';
     for (const l of (s.lessons || []).filter((l) => l.day === today.wd && l.subject)) {
       const m = mins(l.start); if (m == null) continue;
       add('s-' + s.id + '-' + (l.id || l.start), at(today, 0, m - (s.remindMinutes ?? 5), tz),
         guru ? `Mengajar ${l.subject} · ${l.start}` : `${l.subject} mulai ${l.start}`,
-        [s.name, l.room && 'Ruang ' + l.room, l.teacher, l.books && 'Bawa: ' + l.books].filter(Boolean).join(' · '));
+        [s.name, l.room && (kerja ? '' : 'Ruang ') + l.room, l.teacher, l.books && (kerja ? 'Siapkan: ' : 'Bawa: ') + l.books].filter(Boolean).join(' · '));
       if (!guru && s.lessonPush !== false) {
         const e = mins(l.end);
-        add('sf-' + s.id + '-' + (l.id || l.start), at(today, 0, m, tz), `${l.subject} dimulai · fokus ya`,
-          `Simpan HP dulu dan dengarkan ${l.teacher || 'guru'}. Pak Jaga ingatkan lagi saat selesai.`, 'pr');
+        add('sf-' + s.id + '-' + (l.id || l.start), at(today, 0, m, tz), kerja ? `${l.subject} dimulai` : `${l.subject} dimulai · fokus ya`,
+          kerja ? [l.teacher && 'Bersama ' + l.teacher, l.room].filter(Boolean).join(' · ') || 'Fokus ke kegiatan ini.' : `Simpan HP dulu dan dengarkan ${l.teacher || 'guru'}. Mr Jaga ingatkan lagi saat selesai.`, 'pr');
         if (e != null && e > m) add('se-' + s.id + '-' + (l.id || l.start), at(today, 0, e + 1, tz), `${l.subject} selesai`,
-          `Ada PR, tugas, atau latihan dari ${l.teacher || 'guru'}? Catat di Jagaku supaya tidak lupa.`, 'pr');
+          kerja ? `Ada tugas lanjutan atau follow-up${l.teacher ? ' dari ' + l.teacher : ''}? Catat di Jagaku supaya tidak lupa.` : `Ada PR, tugas, atau latihan dari ${l.teacher || 'guru'}? Catat di Jagaku supaya tidak lupa.`, 'pr');
       }
     }
     if (s.bringReminder !== false) {
@@ -125,27 +125,28 @@ export function eventsFor(account, tz) {
         const subj = [...new Set(tl.map((l) => l.subject))];
         const books = [...new Set(tl.flatMap((l) => String(l.books || '').split(',').map((x) => x.trim()).filter(Boolean)))];
         add('sb-' + s.id, at(today, Math.min(23, s.bringHour || 19), 0, tz), `${s.name}: siapkan untuk besok`,
-          ['Pelajaran: ' + subj.join(', '), books.length && 'Bawa: ' + books.join(', ')].filter(Boolean).join(' · '), 'backpack');
+          [(kerja ? 'Kegiatan: ' : 'Pelajaran: ') + subj.join(', '), books.length && (kerja ? 'Siapkan: ' : 'Bawa: ') + books.join(', ')].filter(Boolean).join(' · '), 'backpack');
       }
     }
   }
 
-  // 4) PR & ujian (dengan maskot Pak Jaga)
+  // 4) PR & ujian (dengan maskot Mr Jaga)
   for (const h of list('homework')) {
     if (h.done) continue;
     const s = byId[String(h.profileId || '').toLowerCase()];
     if (!s || s.enabled === false) continue;
     const eve = Math.min(23, Math.max(1, s.bringHour || 19));
     const what = h.title ? ' · ' + h.title : '';
-    const lbl = ({ pr: 'PR', tugas: 'Tugas', latihan: 'Latihan', ujian: 'Ujian' })[h.kind] || 'PR', jam = h.dueTime ? ' pukul ' + h.dueTime : '';
+    const lbl = ({ pr: 'PR', tugas: 'Tugas', latihan: 'Latihan', ujian: 'Ujian', laporan: 'Laporan', rapat: 'Rapat', followup: 'Follow-up' })[h.kind] || 'PR', jam = h.dueTime ? ' pukul ' + h.dueTime : '';
+    const kerja = s.role === 'kerja', penting = h.prio ? ' (penting)' : '';
     const subj = h.subject || (h.kind === 'ujian' ? 'ujian' : lbl);
     if (h.kind === 'ujian') {
       if (h.due === in3.key) add('hw3-' + h.id, at(today, eve, 0, tz), `3 hari lagi ujian ${subj}`, `${s.name}${what} · mulai cicil belajar 20 menit hari ini`, 'ujian');
       if (h.due === tomorrow.key) add('hw1-' + h.id, at(today, eve, 0, tz), `Besok ujian ${subj}`, `${s.name}${what} · belajar 30 menit malam ini, lalu tidur cukup`, 'ujian');
       if (h.due === today.key) add('hw0-' + h.id, at(today, 6, 0, tz), `Hari ini ujian ${subj}`, `${s.name}${what} · sarapan dulu & bawa alat tulis. Semangat!`, 'ujian');
     } else {
-      if (h.due === tomorrow.key) add('hw1-' + h.id, at(today, eve - 1, 0, tz), `${lbl}${h.subject ? " " + h.subject : ""} dikumpulkan besok${jam}`, `${s.name}${what} · yuk kerjakan sekarang`, 'pr');
-      if (h.due === today.key) add('hw0-' + h.id, at(today, 6, 15, tz), `${lbl}${h.subject ? " " + h.subject : ""} dikumpulkan hari ini${jam}`, `${s.name}${what} · jangan lupa dimasukkan ke tas`, 'pr');
+      if (h.due === tomorrow.key) add('hw1-' + h.id, at(today, eve - 1, 0, tz), `${lbl}${h.subject ? " " + h.subject : ""}${kerja ? ' tenggat besok' : ' dikumpulkan besok'}${jam}${penting}`, `${s.name}${what} · ${kerja ? 'cicil sekarang supaya besok aman' : 'yuk kerjakan sekarang'}`, 'pr');
+      if (h.due === today.key) add('hw0-' + h.id, at(today, kerja ? 7 : 6, kerja ? 30 : 15, tz), `${lbl}${h.subject ? " " + h.subject : ""}${kerja ? ' tenggat hari ini' : ' dikumpulkan hari ini'}${jam}${penting}`, `${s.name}${what} · ${kerja ? 'kerjakan yang ini dulu ya' : 'jangan lupa dimasukkan ke tas'}`, 'pr');
     }
   }
   return ev;

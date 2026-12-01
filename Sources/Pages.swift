@@ -603,6 +603,7 @@ struct AccountPage: View {
                     .font(.caption).foregroundColor(.secondary)
             }
         }
+        .onAppear { sync.refreshLinks() }
     }
 
     @ViewBuilder private var memberSection: some View {
@@ -658,7 +659,6 @@ struct AccountPage: View {
                 }
             }
             if let m = linkMsg { Text(m).foregroundColor(.neonCyan) }
-        .onAppear { sync.refreshLinks() }
     }
 
     private func makeInvite(_ role: String) {

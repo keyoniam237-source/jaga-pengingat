@@ -497,6 +497,8 @@ struct AccountPage: View {
     @State private var bill: SyncService.Payment?
     @State private var payError: String?
     @State private var copied = false
+    @State private var regType = ""
+    @AppStorage(UserType.key) private var userType = ""
 
     private static let dt: DateFormatter = {
         let f = DateFormatter()
@@ -533,6 +535,8 @@ struct AccountPage: View {
             TextField("Nomor WhatsApp (mis. 0812xxxxxxx)", text: $wa).frame(maxWidth: 300)
             if registerMode {
                 TextField("Nama panggilan", text: $regName).frame(maxWidth: 300)
+                Text("Daftar sebagai").fontWeight(.semibold)
+                typePicker($regType)
             }
             SecureField(registerMode ? "Buat kata sandi (min. 6 karakter)" : "Kata sandi", text: $password)
                 .frame(maxWidth: 300)
@@ -540,7 +544,7 @@ struct AccountPage: View {
             HStack {
                 Button(registerMode ? "Daftar" : "Masuk") { submitPassword() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(busy || wa.filter(\.isNumber).count < 9 || password.count < 6)
+                    .disabled(busy || wa.filter(\.isNumber).count < 9 || password.count < 6 || (registerMode && regType.isEmpty))
                 if busy { ProgressView().scaleEffect(0.6) }
             }
             if let e = error { Text(e).foregroundColor(.red) }
@@ -556,16 +560,52 @@ struct AccountPage: View {
             if let e = err { error = e } else { password = "" }
         }
         if registerMode {
-            sync.register(wa: wa, name: regName, password: password, done: finish)
+            sync.register(wa: wa, name: regName, password: password, type: regType, done: finish)
         } else {
             sync.loginPassword(wa: wa, password: password, done: finish)
         }
     }
 
+    private func typePicker(_ sel: Binding<String>) -> some View {
+        HStack(spacing: 8) {
+            ForEach(UserType.options, id: \.id) { o in
+                let on = sel.wrappedValue == o.id
+                Button { sel.wrappedValue = o.id } label: {
+                    Label(o.label, systemImage: o.icon)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.neonCyan.opacity(0.25) : Color.primary.opacity(0.05)))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Color.neonCyan : Color.primary.opacity(0.15), lineWidth: on ? 1.5 : 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var typeCard: some View {
+        Card("Saya menggunakan Jagaku sebagai", icon: "slider.horizontal.3") {
+            typePicker(Binding(get: { userType }, set: { sync.setUserType($0) }))
+            Text(userType.isEmpty ? "Pilih salah satu supaya tampilan jadwal, tugas dan pengingat disesuaikan."
+                 : "Tampilan jadwal, tugas dan pengingat mengikuti pilihan ini. Data lama tetap tersimpan.")
+                .font(.caption).foregroundColor(userType.isEmpty ? .orange : .secondary)
+        }
+    }
+
     private var familyCard: some View {
-        Card("Keluarga & murid", icon: "person.3") {
-            Text("Orang tua bisa memantau dan membuatkan jadwal anak. Guru bisa memberi PR/ujian ke semua murid dan melihat siapa yang sudah selesai.")
+        let pelajar = userType == "pelajar"
+        return Card(pelajar ? "Orang tua & guru" : "Keluarga & murid", icon: "person.3") {
+            Text(pelajar ? "Sambungkan dengan orang tua atau gurumu supaya mereka bisa melihat jadwal, PR dan nilaimu."
+                 : "Orang tua bisa memantau dan membuatkan jadwal anak. Guru bisa memberi PR/ujian ke semua murid dan melihat siapa yang sudah selesai.")
                 .foregroundColor(.secondary)
+            if !pelajar { memberSection }
+            if userType != "wali" || !sync.managers.isEmpty { linkSection }
+            if !pelajar {
+                Text("Untuk melihat agenda dan membuatkan jadwal anak/murid secara lengkap, pakai tombol “Pantau & atur” (membuka versi web).")
+                    .font(.caption).foregroundColor(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var memberSection: some View {
             ForEach(sync.members) { m in
                 HStack {
                     Image(systemName: m.role == "guru" ? "graduationcap" : "person").foregroundColor(.neonCyan)
@@ -598,6 +638,9 @@ struct AccountPage: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
             }
             Divider()
+    }
+
+    @ViewBuilder private var linkSection: some View {
             Text("Masukkan kode dari orang tua/guru").fontWeight(.semibold)
             HStack {
                 TextField("Kode, mis. K7XQ2M", text: $linkCode).frame(maxWidth: 180)
@@ -615,9 +658,6 @@ struct AccountPage: View {
                 }
             }
             if let m = linkMsg { Text(m).foregroundColor(.neonCyan) }
-            Text("Untuk melihat agenda dan membuatkan jadwal anak/murid secara lengkap, pakai tombol “Pantau & atur” (membuka versi web).")
-                .font(.caption).foregroundColor(.secondary)
-        }
         .onAppear { sync.refreshLinks() }
     }
 
@@ -672,7 +712,8 @@ struct AccountPage: View {
 
                 }
             }
-            familyCard
+            typeCard
+            if userType != "pekerja" { familyCard }
             passwordCard(acc)
             if acc.plan != "lifetime" { upgradeCard }
             Card("Sinkron", icon: "icloud.fill") {
@@ -691,7 +732,7 @@ struct AccountPage: View {
                         .font(.caption).foregroundColor(.orange)
                 }
             }
-            Card("Perangkat (maks. 3)", icon: "laptopcomputer.and.iphone") {
+            Card("Perangkat", icon: "laptopcomputer.and.iphone") {
                 if sync.devices.isEmpty { Text("Memuat…").foregroundColor(.secondary) }
                 ForEach(sync.devices) { d in
                     HStack {

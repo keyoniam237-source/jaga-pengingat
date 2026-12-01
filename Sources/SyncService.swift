@@ -9,6 +9,7 @@ struct Account: Codable, Equatable {
     var plan: String
     var planUntil: Date?
     var hasPass: Bool = true
+    var userType: String?
 
     var isPro: Bool {
         plan == "pro" || plan == "lifetime" || (plan == "trial" && (planUntil ?? .distantPast) > Date())
@@ -33,6 +34,7 @@ struct Account: Codable, Equatable {
         self.plan = (json["plan"] as? String) ?? "free"
         self.planUntil = (json["plan_until"] as? String).flatMap(SyncService.parseDate)
         self.hasPass = (json["has_pass"] as? Bool) ?? true
+        self.userType = json["user_type"] as? String
     }
 }
 
@@ -61,7 +63,42 @@ final class SyncService: ObservableObject {
         case error(String)
     }
 
-    @Published private(set) var account: Account?
+    @Published private(set) var account: Account? {
+        didSet {
+            let d = UserDefaults.standard
+            let pending = d.string(forKey: UserType.pendingKey) ?? ""
+            if !pending.isEmpty, account?.userType == pending { d.removeObject(forKey: UserType.pendingKey) }
+            let still = d.string(forKey: UserType.pendingKey) ?? ""
+            if account == nil { d.removeObject(forKey: UserType.pendingKey); d.set("", forKey: UserType.key) }
+            else { d.set(still.isEmpty ? (account?.userType ?? "") : still, forKey: UserType.key) }
+            if !still.isEmpty, account != nil, account?.userType != still { DispatchQueue.main.async { self.pushUserType() } }
+        }
+    }
+    private var pushingType = false
+
+    /// Simpan pilihan "menggunakan Jagaku sebagai" (lokal dulu, lalu dikirim ke server).
+    func setUserType(_ t: String) {
+        guard UserType.roles(t) != nil else { return }
+        let d = UserDefaults.standard
+        d.set(t, forKey: UserType.key)
+        if sessionKey != nil { d.set(t, forKey: UserType.pendingKey) }
+        objectWillChange.send()
+        pushUserType()
+    }
+
+    private func pushUserType() {
+        guard !pushingType, let key = sessionKey,
+              let t = UserDefaults.standard.string(forKey: UserType.pendingKey), !t.isEmpty else { return }
+        pushingType = true
+        rpc("pr_set_type", ["p_key": key, "p_type": t]) { [weak self] res in
+            guard let self = self else { return }
+            self.pushingType = false
+            if case .success(let o) = res, (o["ok"] as? Bool) == true,
+               let a = o["account"] as? [String: Any], let acc = Account(json: a) {
+                self.account = acc; self.file.account = acc; self.saveFile()
+            }
+        }
+    }
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var lastSync: Date?
     @Published private(set) var devices: [DeviceInfo] = []
@@ -230,11 +267,11 @@ final class SyncService: ObservableObject {
         refreshDevices()
     }
 
-    func register(wa: String, name: String, password: String, done: @escaping (String?) -> Void) {
+    func register(wa: String, name: String, password: String, type: String = "", done: @escaping (String?) -> Void) {
         let key = sessionKey ?? Self.newKey()
         setSessionKey(key)
         rpc("pr_register", ["p_wa": wa, "p_name": name, "p_pass": password, "p_key": key,
-                            "p_dev": Host.current().localizedName ?? "Mac", "p_platform": "mac"]) { [weak self] res in
+                            "p_dev": Host.current().localizedName ?? "Mac", "p_platform": "mac", "p_type": type]) { [weak self] res in
             switch res {
             case .success(let o): self?.finishLogin(o, done: done)
             case .failure(let e): done(Self.describe(e))

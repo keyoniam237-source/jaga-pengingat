@@ -621,7 +621,7 @@ private struct TodayWidgetContent: View {
         let wd = cal.component(.weekday, from: now)
         let c = cal.dateComponents([.hour, .minute], from: now)
         let n = (c.hour ?? 0) * 60 + (c.minute ?? 0)
-        let profs = store.config.schools.filter { $0.enabled && $0.role != "guru" }
+        let profs = store.config.schools.filter { $0.enabled && $0.role != "guru" && UserType.allows($0.role) }
         for p in profs {
             let les = p.lessons.filter { $0.day == wd && !$0.subject.isEmpty }
                 .sorted { (minutesOf($0.start) ?? 0) < (minutesOf($1.start) ?? 0) }
@@ -659,7 +659,7 @@ private struct TodayWidgetContent: View {
         let all = scheduler.agenda(for: now)
             .filter { $0.kind != .prayer && $0.date > now && !($0.kind == .school && $0.id.hasPrefix("s-")) }
         let upcoming = Array(all.prefix(ln == nil ? 4 : 2))
-        let open = store.config.homework.filter { !$0.done }
+        let open = store.config.homework.filter { !$0.done && UserType.allows($0, in: store.config.schools) }
             .sorted { ($0.due.isEmpty ? "9" : $0.due + $0.dueTime) < ($1.due.isEmpty ? "9" : $1.due + $1.dueTime) }
         return HStack(alignment: .top, spacing: 12) {
             leftColumn(ln: ln, upcoming: upcoming).frame(width: 160, alignment: .leading)

@@ -44,7 +44,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .home: return "Beranda"
         case .schedule: return "Jadwal & Alarm"
         case .todo: return "To-do"
-        case .school: return "Sekolah"
+        case .school: return UserType.current == "pekerja" ? "Kerja" : "Sekolah"
         case .prayer: return "Sholat & Puasa"
         case .tasbih: return "Tasbih"
         case .focus: return "Timer Fokus"
@@ -57,7 +57,7 @@ enum Page: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .home: return "house"
-        case .school: return "backpack"
+        case .school: return UserType.current == "pekerja" ? "briefcase" : "backpack"
         case .schedule: return "alarm"
         case .todo: return "checklist"
         case .prayer: return "moon.stars"

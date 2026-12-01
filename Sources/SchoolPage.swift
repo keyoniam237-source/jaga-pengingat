@@ -19,8 +19,31 @@ struct SchoolPage: View {
     @State private var hwKind = "pr"
     @State private var hwDue = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
     @State private var confirmDelete = false
+    @AppStorage(UserType.key) private var userType = ""
 
-    private var currentID: UUID? { selected ?? store.config.schools.first?.id }
+    /// Profil yang sesuai pilihan "menggunakan Jagaku sebagai".
+    private var visible: [SchoolProfile] { store.config.schools.filter { UserType.allows($0.role, type: userType) } }
+    private var currentID: UUID? {
+        if let s = selected, visible.contains(where: { $0.id == s }) { return s }
+        return visible.first?.id
+    }
+    private var isWorker: Bool { userType == "pekerja" }
+
+    private func addProfile(_ role: String) {
+        let n = visible.filter { $0.role == role }.count
+        let name: String
+        switch role {
+        case "kerja": name = n == 0 ? "Kerja saya" : "Kerja \(n + 1)"
+        case "guru": name = "Jadwal mengajar"
+        default:
+            if userType == "pelajar" { name = n == 0 ? "Jadwal saya" : "Jadwal \(n + 1)" }
+            else if userType == "wali" { name = "Anak \(n + 1)" }
+            else { name = store.config.schools.isEmpty ? "Saya" : "Anak \(store.config.schools.count + 1)" }
+        }
+        let p = SchoolProfile(name: name, role: role)
+        store.config.schools.append(p)
+        selected = p.id
+    }
 
     private func binding(_ id: UUID) -> Binding<SchoolProfile> {
         Binding(
@@ -32,13 +55,17 @@ struct SchoolPage: View {
     }
 
     var body: some View {
-        PageScroll("Sekolah", subtitle: "Jadwal pelajaran, PR & ujian, dan pengingat bawa buku. Untuk murid, orang tua, guru, dan sekolah/bimbel.") {
+        PageScroll(isWorker ? "Kerja" : "Sekolah",
+                   subtitle: isWorker ? "Jadwal harian, rapat dan tugas kerjaan beserta tenggatnya."
+                       : userType == "pelajar" ? "Jadwal pelajaran, PR, tugas dan ujian, plus pengingat bawa buku."
+                       : "Jadwal pelajaran, PR & ujian, dan pengingat bawa buku. Untuk murid, orang tua, guru, dan sekolah/bimbel.") {
+            if userType.isEmpty && sync.isLoggedIn { typeCard }
             profileBar
-            if let id = currentID, store.config.schools.contains(where: { $0.id == id }) {
+            if let id = currentID {
                 profileCard(binding(id))
                 lessonsCard(binding(id))
                 homeworkCard(binding(id).wrappedValue)
-                shareCard(binding(id))
+                if userType != "pelajar" && binding(id).wrappedValue.role != "kerja" { shareCard(binding(id)) }
             } else {
                 emptyState
             }
@@ -49,7 +76,7 @@ struct SchoolPage: View {
 
     private var profileBar: some View {
         HStack(spacing: 8) {
-            ForEach(store.config.schools) { p in
+            ForEach(visible) { p in
                 let on = p.id == currentID
                 Button {
                     selected = p.id
@@ -61,10 +88,14 @@ struct SchoolPage: View {
                 }
                 .buttonStyle(.plain)
             }
-            Button("+ Profil") {
-                let p = SchoolProfile(name: store.config.schools.isEmpty ? "Saya" : "Anak \(store.config.schools.count + 1)")
-                store.config.schools.append(p)
-                selected = p.id
+            if userType == "wali" {
+                Menu("+ Profil") {
+                    Button("Jadwal sekolah anak / murid") { addProfile("murid") }
+                    Button("Jadwal mengajar guru") { addProfile("guru") }
+                }
+                .fixedSize()
+            } else {
+                Button("+ Profil") { addProfile(isWorker ? "kerja" : "murid") }
             }
             Spacer()
         }
@@ -73,21 +104,34 @@ struct SchoolPage: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 16) {
             Card("Mulai", icon: "sparkles") {
-                Text("Buat jadwal kerja/harian untuk diri sendiri, jadwal sekolah tiap anak, atau jadwal mengajar sebagai guru.").foregroundColor(.secondary)
+                Text(isWorker ? "Isi kegiatan rutin (rapat, kunjungan, shift) dan catat tugas kerjaan beserta tenggatnya."
+                     : userType == "pelajar" ? "Isi jadwal pelajaranmu, lalu catat PR, tugas dan ujian setelah pelajaran selesai."
+                     : userType == "wali" ? "Buat jadwal sekolah anak, atau jadwal mengajar kalau kamu guru."
+                     : "Buat jadwal kerja/harian untuk diri sendiri, jadwal sekolah tiap anak, atau jadwal mengajar sebagai guru.").foregroundColor(.secondary)
                 HStack {
-                    Button {
-                        let p = SchoolProfile(name: "Kerja saya", role: "kerja"); store.config.schools.append(p); selected = p.id
-                    } label: { Label("Buat jadwal kerja", systemImage: "briefcase") }
-                    Button {
-                        let p = SchoolProfile(name: "Saya"); store.config.schools.append(p); selected = p.id
-                    } label: { Label("Buat jadwal murid", systemImage: "backpack") }
-                    Button {
-                        let p = SchoolProfile(name: "Jadwal mengajar", role: "guru")
-                        store.config.schools.append(p); selected = p.id
-                    } label: { Label("Buat jadwal guru", systemImage: "graduationcap") }
+                    if UserType.allows("kerja", type: userType) {
+                        Button { addProfile("kerja") } label: { Label("Buat jadwal kerja", systemImage: "briefcase") }
+                    }
+                    if UserType.allows("murid", type: userType) {
+                        Button { addProfile("murid") } label: { Label(userType == "wali" ? "Buat jadwal sekolah anak" : userType == "pelajar" ? "Buat jadwal pelajaran" : "Buat jadwal murid", systemImage: "backpack") }
+                    }
+                    if UserType.allows("guru", type: userType) {
+                        Button { addProfile("guru") } label: { Label("Buat jadwal guru", systemImage: "graduationcap") }
+                    }
                 }
             }
-            joinCard
+            if !isWorker { joinCard }
+        }
+    }
+
+    private var typeCard: some View {
+        Card("Kamu menggunakan Jagaku sebagai apa?", icon: "person.crop.circle.badge.questionmark") {
+            Text("Tampilan dan pengingat akan disesuaikan. Bisa diubah kapan saja di menu Akun.").foregroundColor(.secondary)
+            HStack {
+                ForEach(UserType.options, id: \.id) { o in
+                    Button { sync.setUserType(o.id); selected = nil } label: { Label(o.label, systemImage: o.icon) }
+                }
+            }
         }
     }
 
@@ -119,13 +163,15 @@ struct SchoolPage: View {
                 Image(systemName: p.wrappedValue.role == "guru" ? "graduationcap" : p.wrappedValue.role == "kerja" ? "briefcase" : "backpack")
                     .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6)
                 TextField("Nama (mis. Budi kelas 5A)", text: p.name).font(.headline)
-                Picker("", selection: p.role) {
-                    Text("Kerja").tag("kerja")
-                    Text("Murid").tag("murid")
-                    Text("Guru").tag("guru")
+                let roles = [("kerja", "Kerja"), ("murid", "Murid"), ("guru", "Guru")]
+                    .filter { UserType.allows($0.0, type: userType) || $0.0 == p.wrappedValue.role }
+                if roles.count > 1 {
+                    Picker("", selection: p.role) {
+                        ForEach(roles, id: \.0) { r in Text(r.1).tag(r.0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: CGFloat(roles.count) * 76)
                 }
-                .pickerStyle(.segmented)
-                .frame(width: 230)
                 Toggle("Aktif", isOn: p.enabled).toggleStyle(.switch)
             }
             Stepper("Ingatkan \(p.wrappedValue.remindMinutes) menit sebelum pelajaran mulai", value: p.remindMinutes, in: 0...30)
@@ -251,16 +297,19 @@ struct SchoolPage: View {
         let pid = prof.id.uuidString.lowercased()
         let list = store.config.homework.filter { $0.profileId.lowercased() == pid }
             .sorted { ($0.done ? 1 : 0, $0.due) < ($1.done ? 1 : 0, $1.due) }
-        return Card("PR & ujian", icon: "doc.text.fill") {
+        let work = prof.role == "kerja"
+        let kinds = work ? [("tugas", "Tugas"), ("laporan", "Laporan"), ("rapat", "Rapat"), ("followup", "Follow-up")] : [("pr", "PR"), ("ujian", "Ujian")]
+        return Card(work ? "Tugas kerjaan" : "PR & ujian", icon: work ? "briefcase.fill" : "doc.text.fill") {
             HStack {
                 Picker("", selection: $hwKind) {
-                    Text("PR").tag("pr")
-                    Text("Ujian").tag("ujian")
+                    ForEach(kinds, id: \.0) { k in Text(k.1).tag(k.0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 150)
-                TextField("Mapel", text: $hwSubject).frame(width: 140)
-                TextField("Keterangan (mis. hal. 45 no 1–10)", text: $hwTitle)
+                .frame(width: work ? 300 : 150)
+                .onAppear { if !kinds.contains(where: { $0.0 == hwKind }) { hwKind = kinds[0].0 } }
+                .onChange(of: prof.id) { _ in if !kinds.contains(where: { $0.0 == hwKind }) { hwKind = kinds[0].0 } }
+                TextField(work ? "Klien / proyek" : "Mapel", text: $hwSubject).frame(width: 140)
+                TextField(work ? "Keterangan (mis. kirim laporan bulanan)" : "Keterangan (mis. hal. 45 no 1–10)", text: $hwTitle)
                 DatePicker("", selection: $hwDue, displayedComponents: .date).labelsHidden().frame(width: 120)
                 Button("Tambah") {
                     let h = Homework(profileId: pid, subject: hwSubject.trimmingCharacters(in: .whitespaces),

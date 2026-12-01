@@ -154,7 +154,7 @@ final class Scheduler {
         let tWeekday = cal.component(.weekday, from: tomorrow)
         let tKey = Store.dayFormatter.string(from: tomorrow)
 
-        for prof in cfg.schools where prof.enabled {
+        for prof in cfg.schools where prof.enabled && UserType.allows(prof.role) {
             let guru = prof.role == "guru"
             for l in prof.lessons where l.day == weekday {
                 guard let m = l.startMinutes, !l.subject.isEmpty else { continue }
@@ -208,7 +208,7 @@ final class Scheduler {
         func at(_ h: Int, _ m: Int = 0) -> Date { start.addingTimeInterval(Double(h * 3600 + m * 60)) }
 
         for h in cfg.homework where !h.done {
-            guard let prof = profiles[h.profileId.lowercased()], prof.enabled else { continue }
+            guard let prof = profiles[h.profileId.lowercased()], prof.enabled, UserType.allows(prof.role) else { continue }
             let eve = min(23, max(1, prof.bringHour))
             let what = h.title.isEmpty ? "" : " · \(h.title)"
             let subj = h.subject.isEmpty ? (h.kind == "ujian" ? "ujian" : h.kindLabel) : h.subject

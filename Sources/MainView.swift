@@ -3,6 +3,7 @@ import AppKit
 
 struct MainView: View {
     @ObservedObject var router: Router
+    @AppStorage(UserType.key) private var userType = ""
     let store: Store
     let sync: SyncService
     let watcher: NotificationWatcher
@@ -63,6 +64,7 @@ struct HomePage: View {
     @ObservedObject var sync: SyncService
     @ObservedObject var tasbih: TasbihModel
     @ObservedObject var focus: FocusTimer
+    @AppStorage(UserType.key) private var userType = ""
     let actions: AppActions
     let router: Router
 
@@ -90,7 +92,7 @@ struct HomePage: View {
                     let done = todos.filter { $0.isDone(today: Store.todayKey) }.count
                     StatTile(icon: "checklist", title: "To-do hari ini", value: "\(done)/\(todos.count)",
                              sub: todos.isEmpty ? "Belum ada to-do" : "\(todos.count - done) belum selesai", color: .neonGreen)
-                    StatTile(icon: "backpack", title: "Sekolah", value: schoolValue, sub: schoolSub, color: .neonCyan)
+                    StatTile(icon: userType == "pekerja" ? "briefcase" : "backpack", title: userType == "pekerja" ? "Kerja" : "Sekolah", value: schoolValue, sub: schoolSub, color: .neonCyan)
                     StatTile(icon: "circle.grid.cross", title: "Dzikir hari ini", value: "\(tasbih.today)",
                              sub: "\(tasbih.roundsToday) putaran 33-33-34", color: .neonPurple)
                     StatTile(icon: "timer", title: "Sesi fokus", value: focus.running ? focus.timeText : "\(focus.sessionsToday)",
@@ -108,12 +110,14 @@ struct HomePage: View {
 
     private var schoolValue: String {
         let n = actions.agendaToday().filter { $0.kind == .school && !$0.id.hasPrefix("sb-") }.count
-        return store.config.schools.isEmpty ? "—" : "\(n) pelajaran"
+        let w = UserType.current == "pekerja"
+        return store.config.schools.contains(where: { UserType.allows($0.role) }) ? "\(n) \(w ? "kegiatan" : "pelajaran")" : "—"
     }
     private var schoolSub: String {
-        if store.config.schools.isEmpty { return "Tambahkan jadwal sekolah" }
-        let open = store.config.homework.filter { !$0.done }.count
-        return open > 0 ? "\(open) PR/ujian belum selesai" : "Tidak ada PR tertunda"
+        let w = UserType.current == "pekerja"
+        if !store.config.schools.contains(where: { UserType.allows($0.role) }) { return w ? "Tambahkan jadwal kerja" : "Tambahkan jadwal sekolah" }
+        let open = store.config.homework.filter { !$0.done && UserType.allows($0, in: store.config.schools) }.count
+        return open > 0 ? "\(open) \(w ? "tugas kerjaan" : "PR/ujian") belum selesai" : (w ? "Tidak ada tugas tertunda" : "Tidak ada PR tertunda")
     }
 
     private var greetingName: String {

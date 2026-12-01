@@ -86,6 +86,24 @@ struct TodoItem: Syncable, Identifiable {
 
 // MARK: - Sekolah
 
+/// Jenis pengguna akun: "wali" (guru/wali murid), "pelajar", "pekerja". Kosong = tampilkan semua.
+enum UserType {
+    static let key = "jagakuUserType"
+    static let pendingKey = "jagakuUserTypePending"
+    static let options: [(id: String, label: String, icon: String)] = [
+        ("wali", "Guru / wali murid", "graduationcap"), ("pelajar", "Pelajar", "backpack"), ("pekerja", "Pekerja", "briefcase")]
+    static var current: String { UserDefaults.standard.string(forKey: key) ?? "" }
+    static func roles(_ t: String) -> [String]? { ["wali": ["guru", "murid"], "pelajar": ["murid"], "pekerja": ["kerja"]][t] }
+    static func allows(_ role: String, type t: String = current) -> Bool {
+        guard let r = roles(t) else { return true }
+        return r.contains(role.isEmpty ? "murid" : role)
+    }
+    static func allows(_ h: Homework, in schools: [SchoolProfile]) -> Bool {
+        guard let p = schools.first(where: { $0.id.uuidString.lowercased() == h.profileId.lowercased() }) else { return true }
+        return allows(p.role)
+    }
+}
+
 struct Lesson: Codable, Identifiable, Equatable {
     var id = UUID().uuidString
     /// Calendar weekday: 1 = Minggu ... 7 = Sabtu

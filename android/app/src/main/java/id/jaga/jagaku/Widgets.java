@@ -140,13 +140,14 @@ final class Widgets {
         JSONArray les = td == null ? null : td.optJSONArray("les");
         if (les != null) for (int i = 0; i < les.length(); i++) {
             JSONObject l = les.optJSONObject(i);
-            if (l.optLong("a") <= now && now < l.optLong("b")) { lesson = l; live = true; kind = "Sedang belajar"; break; }
-            if (l.optLong("a") > now) { lesson = l; kind = "Pelajaran berikutnya"; break; }
+            boolean w = l.optBoolean("w");
+            if (l.optLong("a") <= now && now < l.optLong("b")) { lesson = l; live = true; kind = w ? "Sedang berlangsung" : "Sedang belajar"; break; }
+            if (l.optLong("a") > now) { lesson = l; kind = w ? "Kegiatan berikutnya" : "Pelajaran berikutnya"; break; }
         }
         if (lesson == null && d != null) {
             JSONObject tm = Data.day(d, Data.addDays(now, 1));
             JSONArray tl = tm == null ? null : tm.optJSONArray("les");
-            if (tl != null && tl.length() > 0) { lesson = tl.optJSONObject(0); kind = "Besok, pelajaran pertama"; }
+            if (tl != null && tl.length() > 0) { lesson = tl.optJSONObject(0); kind = lesson.optBoolean("w") ? "Besok, kegiatan pertama" : "Besok, pelajaran pertama"; }
         }
         if (lesson != null) {
             v.setViewVisibility(R.id.lesson_box, View.VISIBLE);
@@ -200,7 +201,8 @@ final class Widgets {
             v.setInt(TBAR[i], "setColorFilter", Data.color(h.optString("c"), 0xFF4A5A70));
             v.setTextViewText(TS[i], h.optString("s"));
             String ti = h.optString("ti");
-            v.setTextViewText(TT[i], ti.isEmpty() ? h.optString("k") : h.optString("k") + " · " + ti);
+            String kl = (h.optBoolean("prio") ? "Penting · " : "") + h.optString("k");
+            v.setTextViewText(TT[i], ti.isEmpty() ? kl : kl + " · " + ti);
             String due = h.optString("due");
             String label = ""; int col = DIM;
             if (!due.isEmpty()) {

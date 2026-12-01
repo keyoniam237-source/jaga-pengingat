@@ -54,7 +54,7 @@ struct SchoolPage: View {
                 Button {
                     selected = p.id
                 } label: {
-                    Label(p.name, systemImage: p.role == "guru" ? "graduationcap" : "backpack")
+                    Label(p.name, systemImage: p.role == "guru" ? "graduationcap" : p.role == "kerja" ? "briefcase" : "backpack")
                         .padding(.horizontal, 12).padding(.vertical, 7)
                         .background(Capsule().fill(on ? Color.neonPurple.opacity(0.35) : Color.neonCard))
                         .overlay(Capsule().stroke(on ? Color.neonPurple : Color.white.opacity(0.12)))
@@ -73,8 +73,11 @@ struct SchoolPage: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 16) {
             Card("Mulai", icon: "sparkles") {
-                Text("Buat profil untuk diri sendiri, untuk tiap anak, atau jadwal mengajar sebagai guru.").foregroundColor(.secondary)
+                Text("Buat jadwal kerja/harian untuk diri sendiri, jadwal sekolah tiap anak, atau jadwal mengajar sebagai guru.").foregroundColor(.secondary)
                 HStack {
+                    Button {
+                        let p = SchoolProfile(name: "Kerja saya", role: "kerja"); store.config.schools.append(p); selected = p.id
+                    } label: { Label("Buat jadwal kerja", systemImage: "briefcase") }
                     Button {
                         let p = SchoolProfile(name: "Saya"); store.config.schools.append(p); selected = p.id
                     } label: { Label("Buat jadwal murid", systemImage: "backpack") }
@@ -113,15 +116,16 @@ struct SchoolPage: View {
     private func profileCard(_ p: Binding<SchoolProfile>) -> some View {
         Card("Profil", icon: "person.fill") {
             HStack {
-                Image(systemName: p.wrappedValue.role == "guru" ? "graduationcap" : "backpack")
+                Image(systemName: p.wrappedValue.role == "guru" ? "graduationcap" : p.wrappedValue.role == "kerja" ? "briefcase" : "backpack")
                     .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6)
                 TextField("Nama (mis. Budi kelas 5A)", text: p.name).font(.headline)
                 Picker("", selection: p.role) {
+                    Text("Kerja").tag("kerja")
                     Text("Murid").tag("murid")
                     Text("Guru").tag("guru")
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 160)
+                .frame(width: 230)
                 Toggle("Aktif", isOn: p.enabled).toggleStyle(.switch)
             }
             Stepper("Ingatkan \(p.wrappedValue.remindMinutes) menit sebelum pelajaran mulai", value: p.remindMinutes, in: 0...30)

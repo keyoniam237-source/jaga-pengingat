@@ -187,7 +187,7 @@ struct Homework: Syncable, Identifiable {
     var updatedAt: Int64 = 0
 
     /// Label jenis untuk tampilan
-    var kindLabel: String { ["pr": "PR", "tugas": "Tugas", "latihan": "Latihan", "ujian": "Ujian"][kind] ?? "PR" }
+    var kindLabel: String { ["pr": "PR", "tugas": "Tugas", "latihan": "Latihan", "ujian": "Ujian", "laporan": "Laporan", "rapat": "Rapat", "followup": "Follow-up"][kind] ?? "PR" }
 
     init(profileId: String, subject: String, title: String, kind: String, due: String) {
         self.profileId = profileId; self.subject = subject; self.title = title; self.kind = kind; self.due = due

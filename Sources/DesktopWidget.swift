@@ -692,7 +692,9 @@ private struct TodayWidgetContent: View {
     }
 
     private func lessonCard(_ ln: LessonNow) -> some View {
-        let label = ln.live ? "Sedang belajar" : (ln.tomorrow ? "Besok, pelajaran pertama" : "Pelajaran berikutnya")
+        let work = store.config.schools.first { p in p.lessons.contains { $0.id == ln.lesson.id } }?.role == "kerja"
+        let label = ln.live ? (work ? "Sedang berlangsung" : "Sedang belajar")
+            : (ln.tomorrow ? (work ? "Besok, kegiatan pertama" : "Besok, pelajaran pertama") : (work ? "Kegiatan berikutnya" : "Pelajaran berikutnya"))
         let sub = [ln.live ? "s/d \(ln.lesson.end)" : ln.lesson.start, ln.lesson.teacher].filter { !$0.isEmpty }.joined(separator: " · ")
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 3) {

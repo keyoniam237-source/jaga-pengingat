@@ -103,13 +103,13 @@ function hitung(data, now) {
   const pel = ((data.wk || {})[wd] || []).map(l => ({ ...l, A: keTanggal(now, l.a), B: keTanggal(now, l.b) })).sort((a, b) => a.A - b.A);
   let les = null;
   const live = pel.find(l => l.A <= now && now < l.B);
-  if (live) les = { ...live, jenis: "Sedang belajar", live: true };
+  if (live) les = { ...live, jenis: live.w ? "Sedang berlangsung" : "Sedang belajar", live: true };
   else {
     const nx = pel.find(l => l.A > now);
-    if (nx) les = { ...nx, jenis: "Pelajaran berikutnya" };
+    if (nx) les = { ...nx, jenis: nx.w ? "Kegiatan berikutnya" : "Pelajaran berikutnya" };
     else {
       const bwd = wd % 7 + 1, bp = ((data.wk || {})[bwd] || []).slice().sort((a, b) => String(a.a).localeCompare(String(b.a)));
-      if (bp.length) les = { ...bp[0], A: keTanggal(besok(now), bp[0].a), B: keTanggal(besok(now), bp[0].b), jenis: "Besok, pelajaran pertama" };
+      if (bp.length) les = { ...bp[0], A: keTanggal(besok(now), bp[0].a), B: keTanggal(besok(now), bp[0].b), jenis: bp[0].w ? "Besok, kegiatan pertama" : "Besok, pelajaran pertama" };
     }
   }
   const agenda = (data.rem || []).filter(r => (r.d || []).includes(wd))
@@ -193,7 +193,7 @@ function daftarTugas(st, data, now, gaya, maks, img) {
       else { label = n + " hari"; warna = n <= 3 ? gaya.aksen : REDUP; }
     }
     if (label) teks(atas, label, 9.5, true, warna);
-    teks(col, t.k + (t.ti ? " · " + t.ti : ""), 10, false, REDUP);
+    teks(col, (t.prio ? "Penting · " : "") + t.k + (t.ti ? " · " + t.ti : ""), 10, false, REDUP);
   }
 }
 

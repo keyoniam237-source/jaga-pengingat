@@ -49,11 +49,14 @@ final class Notify {
                 JSONObject l = les.optJSONObject(k);
                 if (!l.optBoolean("push", true)) continue;
                 String s = l.optString("s"), g = l.optString("g");
+                boolean w = l.optBoolean("w");
                 long a = l.optLong("a"), b = l.optLong("b") + 60_000;
                 if (a > after && (best == null || a < best.t))
-                    best = ev(a, "la" + a + s, s + " dimulai · fokus ya", "Simpan HP dulu dan dengarkan " + (g.isEmpty() ? "guru" : g) + ".");
+                    best = w ? ev(a, "la" + a + s, s + " dimulai", g.isEmpty() ? "Fokus ke kegiatan ini." : "Bersama " + g + ".")
+                             : ev(a, "la" + a + s, s + " dimulai · fokus ya", "Simpan HP dulu dan dengarkan " + (g.isEmpty() ? "guru" : g) + ".");
                 if (b > after && (best == null || b < best.t))
-                    best = ev(b, "lb" + b + s, s + " selesai", "Ada PR, tugas, atau latihan dari " + (g.isEmpty() ? "guru" : g) + "? Catat di Jagaku supaya tidak lupa.");
+                    best = ev(b, "lb" + b + s, s + " selesai", w ? "Ada tugas lanjutan atau follow-up" + (g.isEmpty() ? "" : " dari " + g) + "? Catat di Jagaku supaya tidak lupa."
+                             : "Ada PR, tugas, atau latihan dari " + (g.isEmpty() ? "guru" : g) + "? Catat di Jagaku supaya tidak lupa.");
             }
             JSONArray ag = dy.optJSONArray("ag");
             if (ag != null) for (int k = 0; k < ag.length(); k++) {

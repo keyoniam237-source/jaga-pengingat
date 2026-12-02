@@ -60,6 +60,7 @@ input:focus,button:focus-visible,select:focus{outline:2px solid var(--blue);outl
 .err{color:var(--bad);font-size:14px}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:light-dark(#e8f4ec,#1d3326);color:var(--green)}
 .badge.warn{background:light-dark(#fbf2dc,#33291a);color:var(--gold)}
+.fld{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--mute)}.fld input,.fld select{width:100%;min-width:0;box-sizing:border-box;margin:0}.g2>*{min-width:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}.seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:var(--navy);color:#fff}.seg .ic{width:18px;height:18px}
 .gstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gst{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}.gst b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.gst .badge{align-self:flex-start;font-weight:600;white-space:normal}
 .badge.bad{background:light-dark(#fbe6e3,#3a1f1c);color:var(--bad)}
@@ -1429,12 +1430,12 @@ function gymProfileSheet() {
   const b = bodyCfg() || { sex: 'l', activity: 1.375, goal: 'jaga' };
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Data badan</h2>
     <div class="days" id="gSex"><button type="button" data-v="l" class="${b.sex !== 'p' ? 'on' : ''}">Laki-laki</button><button type="button" data-v="p" class="${b.sex === 'p' ? 'on' : ''}">Perempuan</button></div>
-    <div class="g2"><label class="sub">Umur (tahun)<input id="gAge" inputmode="numeric" value="${esc(ageOf(b) || '')}" placeholder="mis. 28"></label><label class="sub">Tinggi (cm)<input id="gH" inputmode="decimal" value="${esc(b.height || '')}" placeholder="mis. 170"></label></div>
-    <div class="g2"><label class="sub">Berat sekarang (kg)<input id="gW" inputmode="decimal" value="${esc(bodyCalc().w ? fmt1(bodyCalc().w) : '')}" placeholder="mis. 70,5"></label><label class="sub">Pinggang (cm, opsional)<input id="gWa" inputmode="decimal" value="${esc(bodyCalc().waist ? fmt1(bodyCalc().waist) : '')}" placeholder="setinggi pusar"></label></div>
-    <div class="g2"><label class="sub">Leher (cm, opsional)<input id="gNe" inputmode="decimal" value="${esc(bodyCalc().neck ? fmt1(bodyCalc().neck) : '')}" placeholder="di bawah jakun"></label><label class="sub" id="gHiL" style="${b.sex === 'p' ? '' : 'visibility:hidden'}">Pinggul (cm, opsional)<input id="gHi" inputmode="decimal" value="${esc(bodyCalc().hip ? fmt1(bodyCalc().hip) : '')}" placeholder="bagian terlebar"></label></div>
+    <div class="g2"><label class="fld">Umur (tahun)<input id="gAge" inputmode="numeric" value="${esc(ageOf(b) || '')}" placeholder="mis. 28"></label><label class="fld">Tinggi (cm)<input id="gH" inputmode="decimal" value="${esc(b.height || '')}" placeholder="mis. 170"></label></div>
+    <div class="g2"><label class="fld">Berat sekarang (kg)<input id="gW" inputmode="decimal" value="${esc(bodyCalc().w ? fmt1(bodyCalc().w) : '')}" placeholder="mis. 70,5"></label><label class="fld">Pinggang (cm, opsional)<input id="gWa" inputmode="decimal" value="${esc(bodyCalc().waist ? fmt1(bodyCalc().waist) : '')}" placeholder="setinggi pusar"></label></div>
+    <div class="g2"><label class="fld">Leher (cm, opsional)<input id="gNe" inputmode="decimal" value="${esc(bodyCalc().neck ? fmt1(bodyCalc().neck) : '')}" placeholder="di bawah jakun"></label><label class="fld" id="gHiL" style="${b.sex === 'p' ? '' : 'visibility:hidden'}">Pinggul (cm, opsional)<input id="gHi" inputmode="decimal" value="${esc(bodyCalc().hip ? fmt1(bodyCalc().hip) : '')}" placeholder="bagian terlebar"></label></div>
     <div class="sub wrap">Isi berat supaya BMI, kalori, protein & air langsung terhitung. Isi pinggang & leher${b.sex === 'p' ? ' & pinggul' : ''} untuk persentase lemak tubuh.</div>
-    <label class="sub">Aktivitas<select id="gAct">${ACT.map(a => `<option value="${a[0]}" ${num(b.activity) === a[0] ? 'selected' : ''}>${a[1]}</option>`).join('')}</select></label>
-    <label class="sub">Tujuan<select id="gGoal">${GOALS.map(g => `<option value="${g[0]}" ${b.goal === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></label>
+    <label class="fld">Aktivitas<select id="gAct">${ACT.map(a => `<option value="${a[0]}" ${num(b.activity) === a[0] ? 'selected' : ''}>${a[1]}</option>`).join('')}</select></label>
+    <label class="fld">Tujuan<select id="gGoal">${GOALS.map(g => `<option value="${g[0]}" ${b.goal === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></label>
     <div class="err" id="gErr"></div>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="gCancel" style="flex:1">Batal</button><button class="btn" id="gSave" style="flex:2">Simpan</button></div></div>`;
   $('#sheet').classList.add('open');
@@ -1467,10 +1468,10 @@ function bodyLogSave(w, wa, ne, hi, d) {
 function gymBodySheet() {
   const c = bodyCalc(), female = c.b && c.b.sex === 'p';
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Catat berat & ukuran</h2>
-    <div class="g2"><label class="sub">Tanggal<input id="bD" type="date" value="${todayKey()}" max="${todayKey()}"></label><label class="sub">Berat (kg)<input id="bW" inputmode="decimal" placeholder="${c.w ? fmt1(c.w) : 'mis. 70,5'}"></label></div>
+    <div class="g2"><label class="fld">Tanggal<input id="bD" type="date" value="${todayKey()}" max="${todayKey()}"></label><label class="fld">Berat (kg)<input id="bW" inputmode="decimal" placeholder="${c.w ? fmt1(c.w) : 'mis. 70,5'}"></label></div>
     <div class="sub wrap">Untuk menghitung lemak tubuh, ukur dengan pita ukur (cm): pinggang setinggi pusar, leher di bawah jakun${female ? ', pinggul di bagian terlebar' : ''}. Boleh dikosongkan.</div>
-    <div class="g2"><label class="sub">Pinggang (cm)<input id="bWa" inputmode="decimal" placeholder="${c.waist ? fmt1(c.waist) : ''}"></label><label class="sub">Leher (cm)<input id="bN" inputmode="decimal" placeholder="${c.neck ? fmt1(c.neck) : ''}"></label></div>
-    ${female ? `<label class="sub">Pinggul (cm)<input id="bHi" inputmode="decimal" placeholder="${c.hip ? fmt1(c.hip) : ''}"></label>` : ''}
+    <div class="g2"><label class="fld">Pinggang (cm)<input id="bWa" inputmode="decimal" placeholder="${c.waist ? fmt1(c.waist) : ''}"></label><label class="fld">Leher (cm)<input id="bN" inputmode="decimal" placeholder="${c.neck ? fmt1(c.neck) : ''}"></label></div>
+    ${female ? `<label class="fld">Pinggul (cm)<input id="bHi" inputmode="decimal" placeholder="${c.hip ? fmt1(c.hip) : ''}"></label>` : ''}
     <div class="err" id="bErr"></div>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="bCancel" style="flex:1">Batal</button><button class="btn" id="bSave" style="flex:2">Simpan</button></div></div>`;
   $('#sheet').classList.add('open'); $('#bW').focus();
@@ -1496,7 +1497,7 @@ function gymPlanSheet(pid, tpl) {
     <div class="sub wrap">Jenis latihan — pilih untuk mengisi gerakan otomatis, lalu hapus (×) yang tidak cocok.</div>
     <div class="chips" id="pType">${Object.keys(GYM_TPL).map(k => `<button type="button" class="chip ${p.type === k ? 'on' : ''}" data-t="${esc(k)}">${esc(k)}</button>`).join('')}</div>
     <div class="days" id="pDays">${DAYS.map((d, i) => `<button type="button" data-d="${i + 1}" class="${days.includes(i + 1) ? 'on' : ''}">${d}</button>`).join('')}</div>
-    <div class="g2"><label class="sub">Jam latihan<input type="time" id="pT" value="${pad(p.hour)}:${pad(p.minute)}"></label><label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:18px"><input type="checkbox" id="pRem" ${p.remind !== false ? 'checked' : ''} style="width:20px;height:20px"> Alarm pengingat</label></div>
+    <div class="g2"><label class="fld">Jam latihan<input type="time" id="pT" value="${pad(p.hour)}:${pad(p.minute)}"></label><label class="fld" style="display:flex;gap:8px;align-items:center;margin-top:18px"><input type="checkbox" id="pRem" ${p.remind !== false ? 'checked' : ''} style="width:20px;height:20px"> Alarm pengingat</label></div>
     <b>Gerakan</b><div id="pEx" class="stack">${(p.exercises || []).map(exRow).join('')}</div>
     <button type="button" class="btn ghost" id="pAdd">${ic('plus')}Tambah gerakan</button>
     <div class="err" id="pErr"></div>
@@ -1558,7 +1559,7 @@ function gymLogSheet(pid) {
   });
   const setRow = (s, i) => `<div class="gset"><span class="sub">Set ${i + 1}</span><input class="sR" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.pr || '')}" aria-label="Repetisi"><span class="sub">${s.unit || 'rep'}</span><input class="sW" inputmode="decimal" value="${esc(s.w)}" placeholder="${esc(s.pw || '')}" aria-label="Beban kg"><span class="sub">kg</span></div>`;
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${esc(p.name)}</h2>
-    <label class="sub">Tanggal<input id="lD" type="date" value="${esc(cur ? cur.date : tk)}" max="${tk}"></label>
+    <label class="fld">Tanggal<input id="lD" type="date" value="${esc(cur ? cur.date : tk)}" max="${tk}"></label>
     <div class="sub wrap">Angka abu-abu = target/terakhir kali. Ketuk ✓ untuk menyalin, atau isi angka yang benar-benar kamu lakukan.</div>
     ${exs.map((e, k) => `<div class="glog" data-k="${k}"><div style="display:flex;align-items:center;gap:8px"><b class="grow">${esc(e.name)}</b><button type="button" class="btn ghost lCopy" style="min-height:34px;padding:4px 10px">✓ Sesuai target</button></div>
       ${e.prev ? `<div class="sub">Terakhir: ${e.prev.sets.map(s => num(s.r) + (num(s.w) ? '×' + fmt1(num(s.w)) : '')).join(', ')}</div>` : ''}

@@ -122,6 +122,8 @@ struct GymPage: View {
     @State private var exName = ""
     @State private var showBody = false
     @State private var showProfile = false
+    @State private var quickW = ""
+    @State private var quickErr: String?
 
     private var plans: [GymPlan] { store.config.gymPlans.sorted { ($0.hour * 60 + $0.minute, $0.createdAt) < ($1.hour * 60 + $1.minute, $1.createdAt) } }
     private var workouts: [GymLog] { store.config.gymLogs.filter { $0.type == "workout" }.sorted { ($0.date, $0.at) < ($1.date, $1.at) } }
@@ -137,8 +139,13 @@ struct GymPage: View {
         }
         .sheet(item: $editing) { p in PlanEditor(plan: p, isNew: !store.config.gymPlans.contains { $0.id == p.id }, onSave: savePlan, onDelete: deletePlan, onClose: { editing = nil }) }
         .sheet(item: $logging) { p in WorkoutLogger(plan: p, history: workouts, onSave: { log in upsertLog(log); exName = log.ex.first?.name ?? exName; logging = nil }, onClose: { logging = nil }) }
-        .sheet(isPresented: $showProfile) { ProfileEditor(profile: store.config.body) { b in store.config.body = b; showProfile = false } onClose: { showProfile = false } }
-        .sheet(isPresented: $showBody) { BodyLogger(female: store.config.body.sex == "p", last: calc) { log in upsertLog(log); showBody = false } onClose: { showBody = false } }
+        .sheet(isPresented: $showProfile) {
+            ProfileEditor(profile: store.config.body, last: calc) { b, w, wa, ne, hi in
+                var cfg = store.config; cfg.body = b; store.config = cfg
+                saveBody(w, wa, ne, hi, Store.todayKey); showProfile = false
+            } onClose: { showProfile = false }
+        }
+        .sheet(isPresented: $showBody) { BodyLogger(female: store.config.body.sex == "p", last: calc) { log in saveBody(log.weight, log.waist, log.neck, log.hip, log.date); showBody = false } onClose: { showBody = false } }
     }
 
     // MARK: kartu
@@ -246,11 +253,28 @@ struct GymPage: View {
                 Text("Isi jenis kelamin, umur dan tinggi badan sekali saja. Setelah itu BMI, persentase lemak, kalori harian dan kebutuhan protein dihitung otomatis setiap kamu mencatat berat.").foregroundColor(.secondary)
                 Button { showProfile = true } label: { Label("Isi data badan", systemImage: "slider.horizontal.3") }
             } else {
+                if c.w == 0 {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Masukkan berat badanmu").fontWeight(.semibold)
+                        Text("Setelah diisi, BMI, kalori harian, target kalori, protein & air langsung terhitung otomatis.").font(.caption).foregroundColor(.secondary)
+                        HStack {
+                            TextField("Berat (kg), mis. 70,5", text: $quickW).frame(maxWidth: 200)
+                            Button("Hitung") {
+                                let w = parseNum(quickW)
+                                if w < 25 || w > 300 { quickErr = "Isi berat badan 25–300 kg."; return }
+                                quickErr = nil; quickW = ""; saveBody(w, 0, 0, 0, Store.todayKey)
+                            }.keyboardShortcut(.defaultAction)
+                        }
+                        if let e = quickErr { Text(e).foregroundColor(.red).font(.caption) }
+                    }
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.neonCyan.opacity(0.6), lineWidth: 1.5))
+                }
                 let cols = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
                 LazyVGrid(columns: cols, spacing: 8) {
                     StatBox(k: "Berat", v: c.w > 0 ? "\(fmt1(c.w)) kg" : "—", sub: c.dW.map { "\($0 > 0 ? "+" : "")\(fmt1($0)) kg sejak awal" } ?? "")
                     StatBox(k: "BMI", v: c.bmi.map(fmt1) ?? "—", sub: c.bmiCat ?? "", tone: c.bmiCat == "Normal" ? .neonGreen : .jagaGold)
-                    StatBox(k: "Lemak tubuh", v: c.fat.map { fmt1($0) + "%" } ?? "—", sub: c.fatCat ?? (c.w > 0 ? "isi lingkar pinggang & leher" : ""), tone: ["Atletis", "Bugar"].contains(c.fatCat ?? "") ? .neonGreen : .jagaGold)
+                    StatBox(k: "Lemak tubuh", v: c.fat.map { fmt1($0) + "%" } ?? "—", sub: c.fatCat ?? ("klik Catat: isi pinggang & leher" + (c.male ? "" : " & pinggul")), tone: ["Atletis", "Bugar"].contains(c.fatCat ?? "") ? .neonGreen : .jagaGold)
                     StatBox(k: "Massa lemak", v: c.fatKg.map { fmt1($0) + " kg" } ?? "—", sub: c.lean.map { "tanpa lemak \(fmt1($0)) kg" } ?? "")
                     StatBox(k: "BMR (istirahat)", v: c.bmr.map { fmt0($0) + " kkal" } ?? "—")
                     StatBox(k: "Kalori harian", v: c.tdee.map { fmt0($0) + " kkal" } ?? "—", sub: c.tdee != nil ? "untuk menjaga berat" : "")
@@ -299,6 +323,13 @@ struct GymPage: View {
     }
 
     // MARK: simpan
+    /// Ukuran badan: satu catatan per hari (digabung), hitungan otomatis langsung diperbarui.
+    private func saveBody(_ w: Double, _ wa: Double, _ ne: Double, _ hi: Double, _ day: String) {
+        if w == 0 && wa == 0 && ne == 0 && hi == 0 { return }
+        var l = store.config.gymLogs.last(where: { $0.type == "body" && $0.date == day }) ?? { var x = GymLog(); x.type = "body"; x.date = day; return x }()
+        if w > 0 { l.weight = w }; if wa > 0 { l.waist = wa }; if ne > 0 { l.neck = ne }; if hi > 0 { l.hip = hi }
+        upsertLog(l)
+    }
     private func upsertLog(_ l: GymLog) {
         if let i = store.config.gymLogs.firstIndex(where: { $0.id == l.id }) { store.config.gymLogs[i] = l } else { store.config.gymLogs.append(l) }
     }
@@ -516,17 +547,29 @@ private struct WorkoutLogger: View {
 
 private struct ProfileEditor: View {
     @State var profile: BodyProfile
-    let onSave: (BodyProfile) -> Void
+    let last: BodyCalc
+    let onSave: (BodyProfile, Double, Double, Double, Double) -> Void
     let onClose: () -> Void
     @State private var age = ""
     @State private var height = ""
+    @State private var weight = ""
+    @State private var waist = ""
+    @State private var neck = ""
+    @State private var hip = ""
     @State private var err: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Data badan").font(.title2.bold())
             Picker("Jenis kelamin", selection: $profile.sex) { Text("Laki-laki").tag("l"); Text("Perempuan").tag("p") }.pickerStyle(.segmented)
-            HStack { TextField("Umur (tahun)", text: $age); TextField("Tinggi (cm)", text: $height) }
+            HStack { TextField("Umur (tahun)", text: $age); TextField("Tinggi (cm)", text: $height); TextField("Berat sekarang (kg)", text: $weight) }
+            HStack {
+                TextField("Pinggang (cm, opsional)", text: $waist)
+                TextField("Leher (cm, opsional)", text: $neck)
+                if profile.sex == "p" { TextField("Pinggul (cm, opsional)", text: $hip) }
+            }
+            Text("Isi berat supaya BMI, kalori, protein & air langsung terhitung. Isi pinggang & leher\(profile.sex == "p" ? " & pinggul" : "") untuk persentase lemak tubuh.")
+                .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             Picker("Aktivitas", selection: $profile.activity) { ForEach(activityLevels, id: \.0) { Text($0.1).tag($0.0) } }
             Picker("Tujuan", selection: $profile.goal) { ForEach(goals, id: \.0) { Text($0.1).tag($0.0) } }
             if let e = err { Text(e).foregroundColor(.red) }
@@ -537,16 +580,26 @@ private struct ProfileEditor: View {
                     let a = parseNum(age), h = parseNum(height)
                     if a < 10 || a > 100 { err = "Isi umur 10–100 tahun."; return }
                     if h < 100 || h > 230 { err = "Isi tinggi badan dalam cm (100–230)."; return }
+                    let W = parseNum(weight), WA = parseNum(waist), N = parseNum(neck), HI = profile.sex == "p" ? parseNum(hip) : 0
+                    if W > 0 && (W < 25 || W > 300) { err = "Berat badan harus 25–300 kg."; return }
+                    if (WA > 0 && (WA < 40 || WA > 250)) || (N > 0 && (N < 20 || N > 70)) || (HI > 0 && (HI < 50 || HI > 250)) { err = "Cek lagi ukuran lingkar (cm)."; return }
+                    if WA > 0 && N > 0 && WA <= N { err = "Lingkar pinggang harus lebih besar dari leher."; return }
                     var p = profile; p.birthYear = Calendar.current.component(.year, from: Date()) - Int(a.rounded()); p.height = h
                     if !activityLevels.contains(where: { $0.0 == p.activity }) { p.activity = 1.375 }
-                    onSave(p)
+                    // hanya kirim ukuran yang berubah supaya tidak membuat catatan dobel
+                    func changed(_ v: Double, _ old: Double) -> Double { v > 0 && abs(v - old) >= 0.05 ? v : 0 }
+                    onSave(p, changed(W, last.w), changed(WA, last.waist), changed(N, last.neck), changed(HI, last.hip))
                 }.keyboardShortcut(.defaultAction)
             }
         }
-        .padding(20).frame(width: 420)
+        .padding(20).frame(width: 520)
         .onAppear {
             if profile.age > 0 { age = "\(profile.age)" }
             if profile.height > 0 { height = fmt1(profile.height) }
+            if last.w > 0 { weight = fmt1(last.w) }
+            if last.waist > 0 { waist = fmt1(last.waist) }
+            if last.neck > 0 { neck = fmt1(last.neck) }
+            if last.hip > 0 { hip = fmt1(last.hip) }
             if !activityLevels.contains(where: { $0.0 == profile.activity }) { profile.activity = 1.375 }
         }
     }

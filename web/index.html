@@ -1325,10 +1325,12 @@ function bodyCard() {
   if (!c.b) return `<div class="card stack"><h2>${ic('activity','green')}Badan saya</h2><p class="sub wrap">Isi jenis kelamin, umur dan tinggi badan sekali saja. Setelah itu BMI, persentase lemak, kalori harian dan kebutuhan protein dihitung otomatis setiap kamu mencatat berat.</p><button class="btn" data-gym="profile">${ic('sliders')}Isi data badan</button></div>`;
   const gl = (GOALS.find(g => g[0] === c.goal) || GOALS[1])[1];
   return `<div class="card stack"><h2>${ic('activity','green')}Badan saya <button class="lnk" data-gym="profile">Ubah</button></h2>
-    <div class="gstats">
+    ${!c.w ? `<form class="stack invite" data-wform="1" style="margin:0"><b>Masukkan berat badanmu</b><div class="sub wrap">Setelah diisi, BMI, kalori harian, target kalori, protein & air langsung terhitung otomatis.</div>
+      <div style="display:flex;gap:8px"><input id="qW" inputmode="decimal" placeholder="Berat (kg), mis. 70,5" style="flex:1"><button class="btn" type="submit">Hitung</button></div><div class="err" id="qErr"></div></form>` : ''}
+    <div class="gstats" data-gym="body" style="cursor:pointer">
       ${gymStat('Berat', c.w ? kg(c.w) : '—', c.dW ? (c.dW > 0 ? '+' : '') + fmt1(c.dW) + ' kg sejak awal' : '', '')}
       ${gymStat('BMI', c.bmi ? fmt1(c.bmi) : '—', c.bmiCat ? c.bmiCat[0] : '', c.bmiCat && c.bmiCat[1])}
-      ${gymStat('Lemak tubuh', c.fat ? fmt1(c.fat) + '%' : '—', c.fatCat ? c.fatCat[0] : (c.w ? 'isi lingkar pinggang & leher' : ''), c.fatCat ? c.fatCat[1] : 'warn')}
+      ${gymStat('Lemak tubuh', c.fat ? fmt1(c.fat) + '%' : '—', c.fatCat ? c.fatCat[0] : 'ketuk: isi pinggang & leher' + (c.male ? '' : ' & pinggul'), c.fatCat ? c.fatCat[1] : 'warn')}
       ${gymStat('Massa lemak', c.fatKg ? kg(c.fatKg) : '—', c.lean ? 'tanpa lemak ' + kg(c.lean) : '', '')}
       ${gymStat('BMR (istirahat)', c.bmr ? Math.round(c.bmr).toLocaleString('id-ID') + ' kkal' : '—', '', '')}
       ${gymStat('Kalori harian', c.tdee ? Math.round(c.tdee).toLocaleString('id-ID') + ' kkal' : '—', c.tdee ? 'untuk menjaga berat' : '', '')}
@@ -1428,21 +1430,39 @@ function gymProfileSheet() {
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Data badan</h2>
     <div class="days" id="gSex"><button type="button" data-v="l" class="${b.sex !== 'p' ? 'on' : ''}">Laki-laki</button><button type="button" data-v="p" class="${b.sex === 'p' ? 'on' : ''}">Perempuan</button></div>
     <div class="g2"><label class="sub">Umur (tahun)<input id="gAge" inputmode="numeric" value="${esc(ageOf(b) || '')}" placeholder="mis. 28"></label><label class="sub">Tinggi (cm)<input id="gH" inputmode="decimal" value="${esc(b.height || '')}" placeholder="mis. 170"></label></div>
+    <div class="g2"><label class="sub">Berat sekarang (kg)<input id="gW" inputmode="decimal" value="${esc(bodyCalc().w ? fmt1(bodyCalc().w) : '')}" placeholder="mis. 70,5"></label><label class="sub">Pinggang (cm, opsional)<input id="gWa" inputmode="decimal" value="${esc(bodyCalc().waist ? fmt1(bodyCalc().waist) : '')}" placeholder="setinggi pusar"></label></div>
+    <div class="g2"><label class="sub">Leher (cm, opsional)<input id="gNe" inputmode="decimal" value="${esc(bodyCalc().neck ? fmt1(bodyCalc().neck) : '')}" placeholder="di bawah jakun"></label><label class="sub" id="gHiL" style="${b.sex === 'p' ? '' : 'visibility:hidden'}">Pinggul (cm, opsional)<input id="gHi" inputmode="decimal" value="${esc(bodyCalc().hip ? fmt1(bodyCalc().hip) : '')}" placeholder="bagian terlebar"></label></div>
+    <div class="sub wrap">Isi berat supaya BMI, kalori, protein & air langsung terhitung. Isi pinggang & leher${b.sex === 'p' ? ' & pinggul' : ''} untuk persentase lemak tubuh.</div>
     <label class="sub">Aktivitas<select id="gAct">${ACT.map(a => `<option value="${a[0]}" ${num(b.activity) === a[0] ? 'selected' : ''}>${a[1]}</option>`).join('')}</select></label>
     <label class="sub">Tujuan<select id="gGoal">${GOALS.map(g => `<option value="${g[0]}" ${b.goal === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></label>
     <div class="err" id="gErr"></div>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="gCancel" style="flex:1">Batal</button><button class="btn" id="gSave" style="flex:2">Simpan</button></div></div>`;
   $('#sheet').classList.add('open');
   let sex = b.sex === 'p' ? 'p' : 'l';
-  $('#gSex').onclick = e => { const t = e.target.closest('button'); if (!t) return; sex = t.dataset.v; $('#gSex').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t)); };
+  $('#gSex').onclick = e => { const t = e.target.closest('button'); if (!t) return; sex = t.dataset.v; $('#gSex').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t)); $('#gHiL').style.visibility = sex === 'p' ? '' : 'hidden'; };
   $('#gCancel').onclick = closeSheet;
   $('#gSave').onclick = () => {
     const age = num($('#gAge').value), h = num($('#gH').value);
     if (age < 10 || age > 100) { $('#gErr').textContent = 'Isi umur 10–100 tahun.'; return; }
     if (h < 100 || h > 230) { $('#gErr').textContent = 'Isi tinggi badan dalam cm (100–230).'; return; }
+    const w = num($('#gW').value), wa = num($('#gWa').value), ne = num($('#gNe').value), hi = sex === 'p' ? num($('#gHi').value) : 0;
+    if (w && (w < 25 || w > 300)) { $('#gErr').textContent = 'Berat badan harus 25–300 kg.'; return; }
+    if ((wa && (wa < 40 || wa > 250)) || (ne && (ne < 20 || ne > 70)) || (hi && (hi < 50 || hi > 250))) { $('#gErr').textContent = 'Cek lagi ukuran lingkar (cm).'; return; }
+    if (wa && ne && wa <= ne) { $('#gErr').textContent = 'Lingkar pinggang harus lebih besar dari leher.'; return; }
     change('body', 'setting', { sex, birthYear: new Date().getFullYear() - Math.round(age), height: h, activity: num($('#gAct').value), goal: $('#gGoal').value }, false);
+    bodyLogSave(w, wa, ne, hi, todayKey());
     closeSheet();
   };
+}
+/** Simpan ukuran badan; kalau hari itu sudah ada catatan, digabung (tidak dobel). */
+function bodyLogSave(w, wa, ne, hi, d) {
+  if (!w && !wa && !ne && !hi) return;
+  const c = bodyCalc();
+  if (d === todayKey() && (!w || Math.abs(w - c.w) < 0.05) && (!wa || Math.abs(wa - c.waist) < 0.05) && (!ne || Math.abs(ne - c.neck) < 0.05) && (!hi || Math.abs(hi - c.hip) < 0.05)
+      && gymLogs('body').some(x => x.date === d)) return;
+  const ex = gymLogs('body').filter(x => x.date === d).pop();
+  const id = ex ? ex.id : uuid(), base = ex || {};
+  change(id, 'gymlog', { id, type: 'body', date: d, at: base.at || Date.now(), weight: w || base.weight || '', waist: wa || base.waist || '', neck: ne || base.neck || '', hip: hi || base.hip || '' }, false);
 }
 function gymBodySheet() {
   const c = bodyCalc(), female = c.b && c.b.sex === 'p';
@@ -1461,7 +1481,7 @@ function gymBodySheet() {
     if (w && (w < 25 || w > 300)) { $('#bErr').textContent = 'Berat badan harus 25–300 kg.'; return; }
     if ((wa && (wa < 40 || wa > 250)) || (ne && (ne < 20 || ne > 70)) || (hi && (hi < 50 || hi > 250))) { $('#bErr').textContent = 'Cek lagi ukuran lingkar (cm).'; return; }
     if (wa && ne && wa <= ne) { $('#bErr').textContent = 'Lingkar pinggang harus lebih besar dari leher.'; return; }
-    const id = uuid(); change(id, 'gymlog', { id, type: 'body', date: d, at: Date.now(), weight: w || '', waist: wa || '', neck: ne || '', hip: hi || '' }, false);
+    bodyLogSave(w, wa, ne, hi, d);
     closeSheet();
   };
 }
@@ -2263,6 +2283,7 @@ $('#app').addEventListener('click', async e => {
 $('#app').addEventListener('pointerover', e => { const g = e.target.closest('[data-gp]'); if (g) showTip(+g.dataset.gp); });
 $('#app').addEventListener('submit', async e => {
   if (e.target.dataset && e.target.dataset.pform) { e.preventDefault(); await partnerAsk(e.target); return; }
+  if (e.target.dataset && e.target.dataset.wform) { e.preventDefault(); const w = num($('#qW').value); if (w < 25 || w > 300) { $('#qErr').textContent = 'Isi berat badan 25–300 kg.'; return; } bodyLogSave(w, 0, 0, 0, todayKey()); return; }
   e.preventDefault();
   if (e.target.id === 'tqform') {
     const v = $('#tqnew').value.trim(); if (!v) return;

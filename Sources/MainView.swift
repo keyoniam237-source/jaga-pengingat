@@ -15,7 +15,7 @@ struct MainView: View {
         NavigationView {
             List {
                 Section(header: Text("Harian")) {
-                    item(.home); item(.schedule); item(.todo); item(.school)
+                    item(.home); item(.schedule); item(.gym); item(.todo); item(.school)
                 }
                 Section(header: Text("Ibadah")) {
                     item(.prayer); item(.tasbih)
@@ -45,6 +45,7 @@ struct MainView: View {
         switch p {
         case .home: HomePage(store: store, sync: sync, tasbih: tasbih, focus: focus, actions: actions, router: router)
         case .schedule: SchedulePage(store: store, actions: actions)
+        case .gym: GymPage(store: store)
         case .todo: TodoPage(store: store, actions: actions)
         case .school: SchoolPage(store: store, sync: sync, actions: actions, router: router)
         case .prayer: PrayerPage(store: store, actions: actions)

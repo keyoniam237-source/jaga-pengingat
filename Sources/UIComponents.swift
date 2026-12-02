@@ -36,13 +36,14 @@ extension View {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case home, schedule, todo, school, prayer, tasbih, focus, notif, account, settings
+    case home, schedule, gym, todo, school, prayer, tasbih, focus, notif, account, settings
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .home: return "Beranda"
         case .schedule: return "Jadwal & Alarm"
+        case .gym: return "Gym"
         case .todo: return "To-do"
         case .school: return UserType.current == "pekerja" ? "Kerja" : "Sekolah"
         case .prayer: return "Sholat & Puasa"
@@ -59,6 +60,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .home: return "house"
         case .school: return UserType.current == "pekerja" ? "briefcase" : "backpack"
         case .schedule: return "alarm"
+        case .gym: return "flame"
         case .todo: return "checklist"
         case .prayer: return "moon.stars"
         case .tasbih: return "circle.grid.cross"

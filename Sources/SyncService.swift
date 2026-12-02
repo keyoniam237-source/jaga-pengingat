@@ -110,6 +110,7 @@ final class SyncService: ObservableObject {
 
     private struct FileState: Codable {
         var cursor: Int64 = 0
+        var dataVersion: Int?
         var pending: [String: PendingChange] = [:]
         var account: Account?
         var lastSync: Date?
@@ -133,6 +134,8 @@ final class SyncService: ObservableObject {
             file = f
         }
         if sessionKey == nil { file.account = nil }
+        // Versi 2: data gym ikut disinkron — ambil ulang semua dari server sekali.
+        if (file.dataVersion ?? 1) < 2 { file.cursor = 0; file.dataVersion = 2 }
         account = file.account
         lastSync = file.lastSync
         pendingCount = file.pending.count

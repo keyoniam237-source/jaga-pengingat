@@ -116,6 +116,12 @@ final class Store: ObservableObject {
         track(old.todos, &cfg.todos, kind: "todo", now: now, into: &changes)
         track(old.schools, &cfg.schools, kind: "school", now: now, into: &changes)
         track(old.homework, &cfg.homework, kind: "homework", now: now, into: &changes)
+        track(old.gymPlans, &cfg.gymPlans, kind: "gym", now: now, into: &changes)
+        track(old.gymLogs, &cfg.gymLogs, kind: "gymlog", now: now, into: &changes)
+        if old.body != cfg.body {
+            cfg.bodyUpdatedAt = now
+            changes.append(PendingChange(id: "body", kind: "setting", json: Store.json(cfg.body), deleted: false, updatedAt: now))
+        }
         if old.prayer != cfg.prayer {
             cfg.prayerUpdatedAt = now
             changes.append(PendingChange(id: "prayer", kind: "setting", json: Store.json(cfg.prayer), deleted: false, updatedAt: now))
@@ -136,6 +142,11 @@ final class Store: ObservableObject {
         out += asChanges(config.todos, kind: "todo")
         out += asChanges(config.schools, kind: "school")
         out += asChanges(config.homework, kind: "homework")
+        out += asChanges(config.gymPlans, kind: "gym")
+        out += asChanges(config.gymLogs, kind: "gymlog")
+        if config.body.isSet {
+            out.append(PendingChange(id: "body", kind: "setting", json: Store.json(config.body), deleted: false, updatedAt: max(config.bodyUpdatedAt, 1)))
+        }
         out.append(PendingChange(id: "prayer", kind: "setting", json: Store.json(config.prayer),
                                  deleted: false, updatedAt: max(config.prayerUpdatedAt, 1)))
         return out
@@ -172,7 +183,15 @@ final class Store: ObservableObject {
             case "todo": if apply(it, to: &cfg.todos, dec: dec) { changed = true }
             case "school": if apply(it, to: &cfg.schools, dec: dec) { changed = true }
             case "homework": if apply(it, to: &cfg.homework, dec: dec) { changed = true }
+            case "gym": if apply(it, to: &cfg.gymPlans, dec: dec) { changed = true }
+            case "gymlog": if apply(it, to: &cfg.gymLogs, dec: dec) { changed = true }
             case "setting":
+                if it.id == "body", !it.deleted, it.updatedAt > cfg.bodyUpdatedAt,
+                   let b = try? dec.decode(BodyProfile.self, from: it.data) {
+                    cfg.body = b
+                    cfg.bodyUpdatedAt = it.updatedAt
+                    changed = true
+                }
                 if it.id == "prayer", !it.deleted, it.updatedAt > cfg.prayerUpdatedAt,
                    let p = try? dec.decode(PrayerSettings.self, from: it.data) {
                     cfg.prayer = p

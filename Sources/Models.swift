@@ -31,6 +31,8 @@ struct Reminder: Syncable, Identifiable {
     /// Calendar weekday: 1 = Minggu ... 7 = Sabtu
     var days: [Int] = [1, 2, 3, 4, 5, 6, 7]
     var sound = "Glass"
+    /// diisi bila alarm ini milik program gym
+    var gymPlan: String?
     var updatedAt: Int64 = 0
 
     init() {}
@@ -41,10 +43,11 @@ struct Reminder: Syncable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, enabled, hour, minute, emoji, title, message, note, days, sound, updatedAt
+        case id, enabled, hour, minute, emoji, title, message, note, days, sound, updatedAt, gymPlan
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
+        gymPlan = try? c.decodeIfPresent(String.self, forKey: .gymPlan)
         id = c.v(.id, UUID()); enabled = c.v(.enabled, true)
         hour = min(23, max(0, c.v(.hour, 8))); minute = min(59, max(0, c.v(.minute, 0)))
         emoji = c.v(.emoji, "⏰"); title = c.v(.title, "Pengingat"); message = c.v(.message, "")
@@ -430,12 +433,17 @@ struct AppConfig: Codable {
     var homework: [Homework] = []
     var prayer = PrayerSettings()
     var prayerUpdatedAt: Int64 = 0
+    var gymPlans: [GymPlan] = []
+    var gymLogs: [GymLog] = []
+    var body = BodyProfile()
+    var bodyUpdatedAt: Int64 = 0
     var notifications = NotificationSettings()
     var general = GeneralSettings()
 
     init() {}
     enum CodingKeys: String, CodingKey {
         case reminders, todos, schools, homework, prayer, prayerUpdatedAt, notifications, general
+        case gymPlans, gymLogs, body, bodyUpdatedAt
         case bannerWidth, alarmSeconds   // dari versi 1
     }
     init(from d: Decoder) throws {
@@ -446,6 +454,8 @@ struct AppConfig: Codable {
         homework = c.v(.homework, [])
         prayer = c.v(.prayer, PrayerSettings())
         prayerUpdatedAt = c.v(.prayerUpdatedAt, 0)
+        gymPlans = c.v(.gymPlans, []); gymLogs = c.v(.gymLogs, [])
+        body = c.v(.body, BodyProfile()); bodyUpdatedAt = c.v(.bodyUpdatedAt, 0)
         notifications = c.v(.notifications, NotificationSettings())
         var g = c.v(.general, GeneralSettings())
         if (try? c.decodeIfPresent(GeneralSettings.self, forKey: .general)) == nil {
@@ -462,6 +472,8 @@ struct AppConfig: Codable {
         try c.encode(homework, forKey: .homework)
         try c.encode(prayer, forKey: .prayer)
         try c.encode(prayerUpdatedAt, forKey: .prayerUpdatedAt)
+        try c.encode(gymPlans, forKey: .gymPlans); try c.encode(gymLogs, forKey: .gymLogs)
+        try c.encode(body, forKey: .body); try c.encode(bodyUpdatedAt, forKey: .bodyUpdatedAt)
         try c.encode(notifications, forKey: .notifications)
         try c.encode(general, forKey: .general)
     }

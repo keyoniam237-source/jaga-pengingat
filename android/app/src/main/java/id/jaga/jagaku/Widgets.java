@@ -55,6 +55,8 @@ final class Widgets {
         if (p.length > 0) { RemoteViews v = prayer(c); for (int id : p) m.updateAppWidget(id, v); }
         int[] t = m.getAppWidgetIds(new ComponentName(c, TodayWidget.class));
         if (t.length > 0) { RemoteViews v = today(c); for (int id : t) m.updateAppWidget(id, v); }
+        int[] f = m.getAppWidgetIds(new ComponentName(c, FullWidget.class));
+        if (f.length > 0) { RemoteViews v = full(c); for (int id : f) m.updateAppWidget(id, v); }
         scheduleRefresh(c);
     }
 
@@ -190,7 +192,6 @@ final class Widgets {
         int count = hw == null ? 0 : hw.length();
         boolean anyExam = false;
         for (int i = 0; i < count; i++) if (hw.optJSONObject(i).optBoolean("uj")) anyExam = true;
-        v.setImageViewResource(R.id.mascot, count == 0 ? R.drawable.maskot_selesai : (anyExam ? R.drawable.maskot_ujian : R.drawable.maskot_pr));
         v.setTextViewText(R.id.task_count, count == 0 ? "Tugas beres!" : count + " tugas");
         v.setViewVisibility(R.id.done_msg, count == 0 ? View.VISIBLE : View.GONE);
         long todayStart = Data.startOfDay(now);
@@ -221,6 +222,186 @@ final class Widgets {
         return v;
     }
 
+    // ---------------- widget lengkap (Mr Jaga) ----------------
+    static final int[] FAG = {R.id.ag1, R.id.ag2};
+    static final int[] FTK = {R.id.tk1, R.id.tk2, R.id.tk3};
+    static final int[] FTD = {R.id.td1, R.id.td2, R.id.td3};
+
+    static String greet(long now) {
+        java.util.Calendar cal = java.util.Calendar.getInstance(); cal.setTimeInMillis(now);
+        int h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+        return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam";
+    }
+
+    static RemoteViews full(Context c) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_full);
+        v.setOnClickPendingIntent(R.id.root, openApp(c));
+        JSONObject d = Data.load(c);
+        long now = System.currentTimeMillis();
+        int period = d == null ? 2 : Data.period(d, now);
+        int acc = accent(period);
+        Locale id = new Locale("id", "ID");
+        v.setInt(R.id.root, "setBackgroundResource", bg(period));
+        v.setImageViewResource(R.id.period_icon, icon(period));
+        String name = d == null ? "" : d.optString("name", "").trim();
+        if (name.contains(" ")) name = name.substring(0, name.indexOf(' '));
+        v.setTextViewText(R.id.greet, greet(now) + (name.isEmpty() ? "" : ", " + name));
+        String city = d == null ? "" : d.optString("city", "");
+        v.setTextViewText(R.id.day_label, new SimpleDateFormat("EEEE, d MMMM", id).format(new Date(now)) + (city.isEmpty() ? "" : " · " + city));
+        if (d == null) {
+            v.setTextViewText(R.id.summary, "Buka Jagaku lalu masuk akun");
+            v.setViewVisibility(R.id.countdown, View.GONE); v.setViewVisibility(R.id.progress, View.GONE); v.setViewVisibility(R.id.cells, View.GONE);
+            v.setTextViewText(R.id.next_name, "Jagaku"); v.setTextViewText(R.id.at_time, "");
+            v.setViewVisibility(R.id.lesson_box, View.GONE); v.setViewVisibility(R.id.gym_box, View.GONE);
+            v.setViewVisibility(R.id.ag_title, View.GONE); v.setViewVisibility(R.id.task_count, View.GONE); v.setViewVisibility(R.id.todo_title, View.GONE);
+            return v;
+        }
+        JSONArray hw = d.optJSONArray("hw");
+        int count = hw == null ? 0 : hw.length(), todoN = d.optInt("todo", 0), gw = d.optInt("gw", 0);
+        JSONObject bw = d.optJSONObject("bw");
+        StringBuilder sum = new StringBuilder(count == 0 ? "Tugas beres" : count + " tugas");
+        if (todoN > 0) sum.append(" · ").append(todoN).append(" to-do");
+        if (gw > 0) sum.append(" · ").append(gw).append(" sesi gym/7 hari");
+        if (bw != null && bw.optDouble("w", 0) > 0) sum.append(" · ").append(String.format(id, "%.1f", bw.optDouble("w")).replace(",0", "")).append(" kg");
+        v.setTextViewText(R.id.summary, sum.toString());
+        v.setTextColor(R.id.summary, acc);
+
+        // sholat
+        Data.Next n = Data.nextPrayer(d, now);
+        if (n == null || !d.optBoolean("prayerOn", true)) {
+            v.setTextViewText(R.id.next_name, "Waktu sholat"); v.setTextViewText(R.id.at_time, "nonaktif");
+            v.setViewVisibility(R.id.countdown, View.GONE); v.setViewVisibility(R.id.progress, View.GONE); v.setViewVisibility(R.id.cells, View.GONE);
+        } else {
+            v.setTextViewText(R.id.next_name, n.name); v.setTextColor(R.id.next_name, acc);
+            v.setTextViewText(R.id.at_time, Data.hm(n.t) + " " + d.optString("zone", ""));
+            v.setViewVisibility(R.id.countdown, View.VISIBLE);
+            v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + (n.t - now), null, true);
+            v.setChronometerCountDown(R.id.countdown, true);
+            double frac = Math.max(0, Math.min(1, (now - n.prev) / (double) Math.max(1, n.t - n.prev)));
+            v.setViewVisibility(R.id.progress, View.VISIBLE);
+            v.setProgressBar(R.id.progress, 1000, (int) (frac * 1000), false);
+            JSONObject today = Data.day(d, now);
+            JSONArray pr = today == null ? null : today.optJSONArray("pr");
+            if (pr == null || pr.length() < 5) v.setViewVisibility(R.id.cells, View.GONE);
+            else {
+                v.setViewVisibility(R.id.cells, View.VISIBLE);
+                for (int i = 0; i < 5; i++) {
+                    JSONObject p = pr.optJSONObject(i);
+                    long t = p.optLong("t"); String nm = p.optString("n");
+                    boolean next = n.today && n.index == i;
+                    v.setTextViewText(CN[i], "Maghrib".equals(nm) ? "Magrib" : nm);
+                    v.setTextViewText(CT[i], Data.hm(t));
+                    int col = next ? 0xD9000000 : (t <= now ? FAINT : WHITE);
+                    v.setTextColor(CN[i], col); v.setTextColor(CT[i], col);
+                    v.setInt(CELL[i], "setBackgroundResource", next ? (period == 0 || period == 5 ? R.drawable.pill_gold : R.drawable.pill_yellow) : 0);
+                }
+            }
+        }
+
+        // kegiatan / pelajaran
+        JSONObject td = Data.day(d, now);
+        JSONObject lesson = null; String kind = ""; boolean live = false;
+        JSONArray les = td == null ? null : td.optJSONArray("les");
+        if (les != null) for (int i = 0; i < les.length(); i++) {
+            JSONObject l = les.optJSONObject(i); boolean w = l.optBoolean("w");
+            if (l.optLong("a") <= now && now < l.optLong("b")) { lesson = l; live = true; kind = w ? "Sedang berlangsung" : "Sedang belajar"; break; }
+            if (l.optLong("a") > now) { lesson = l; kind = w ? "Kegiatan berikutnya" : "Pelajaran berikutnya"; break; }
+        }
+        if (lesson == null) {
+            JSONObject tm = Data.day(d, Data.addDays(now, 1));
+            JSONArray tl = tm == null ? null : tm.optJSONArray("les");
+            if (tl != null && tl.length() > 0) { lesson = tl.optJSONObject(0); kind = lesson.optBoolean("w") ? "Besok, kegiatan pertama" : "Besok, pelajaran pertama"; }
+        }
+        v.setViewVisibility(R.id.lesson_box, View.VISIBLE);
+        if (lesson != null) {
+            v.setTextViewText(R.id.lesson_kind, (live ? "● " : "") + kind);
+            v.setTextViewText(R.id.lesson_subject, lesson.optString("s"));
+            String g = lesson.optString("g"), when = live ? "s/d " + Data.hm(lesson.optLong("b")) : Data.hm(lesson.optLong("a"));
+            v.setTextViewText(R.id.lesson_sub, g.isEmpty() ? when : when + " · " + g);
+            if (live) {
+                v.setInt(R.id.lesson_bg, "setColorFilter", Data.color(lesson.optString("c"), 0xFF2E7D50));
+                v.setInt(R.id.lesson_bg, "setImageAlpha", 255);
+                long a = lesson.optLong("a"), b = lesson.optLong("b");
+                v.setViewVisibility(R.id.lesson_progress, View.VISIBLE);
+                v.setProgressBar(R.id.lesson_progress, 1000, (int) (1000 * Math.max(0, Math.min(1, (now - a) / (double) Math.max(1, b - a)))), false);
+            } else {
+                v.setInt(R.id.lesson_bg, "setColorFilter", 0xFF000000);
+                v.setInt(R.id.lesson_bg, "setImageAlpha", 46);
+                v.setViewVisibility(R.id.lesson_progress, View.GONE);
+            }
+        } else {
+            v.setTextViewText(R.id.lesson_kind, "Kegiatan");
+            v.setTextViewText(R.id.lesson_subject, "Tidak ada jadwal");
+            v.setTextViewText(R.id.lesson_sub, "Waktu bebas hari ini");
+            v.setInt(R.id.lesson_bg, "setColorFilter", 0xFF000000);
+            v.setInt(R.id.lesson_bg, "setImageAlpha", 46);
+            v.setViewVisibility(R.id.lesson_progress, View.GONE);
+        }
+
+        // gym hari ini
+        JSONArray gy = td == null ? null : td.optJSONArray("gy");
+        JSONObject g = null;
+        if (gy != null) for (int i = 0; i < gy.length(); i++) { JSONObject x = gy.optJSONObject(i); if (!x.optBoolean("done")) { g = x; break; } }
+        if (g == null && gy != null && gy.length() > 0) g = gy.optJSONObject(0);
+        if (g == null) {
+            v.setTextViewText(R.id.gym_kind, "GYM");
+            v.setTextViewText(R.id.gym_name, "Hari istirahat");
+            v.setTextViewText(R.id.gym_sub, "Pemulihan juga latihan");
+        } else {
+            boolean done = g.optBoolean("done");
+            long gt = g.optLong("t");
+            v.setTextViewText(R.id.gym_kind, done ? "GYM SELESAI ✓" : (gt > now ? "GYM " + Data.hm(gt) : "GYM HARI INI"));
+            v.setTextViewText(R.id.gym_name, g.optString("n") + (g.optInt("c") > 0 ? " · " + g.optInt("c") + " gerakan" : ""));
+            v.setTextViewText(R.id.gym_sub, done && g.optInt("vol") > 0 ? "Volume " + g.optInt("vol") + " kg" : g.optString("ex"));
+        }
+
+        // agenda
+        JSONArray ag = td == null ? null : td.optJSONArray("ag");
+        int shown = 0;
+        if (ag != null) for (int i = 0; i < ag.length() && shown < 2; i++) {
+            JSONObject a = ag.optJSONObject(i);
+            if (a.optLong("t") <= now || a.optString("ti").startsWith("Gym · ")) continue;
+            v.setViewVisibility(FAG[shown], View.VISIBLE);
+            v.setTextViewText(FAG[shown], Data.hm(a.optLong("t")) + "   " + a.optString("ti"));
+            shown++;
+        }
+        for (int i = shown; i < 2; i++) v.setViewVisibility(FAG[i], View.GONE);
+        v.setViewVisibility(R.id.ag_empty, shown == 0 ? View.VISIBLE : View.GONE);
+        v.setTextColor(R.id.ag_title, acc);
+
+        // tugas
+        v.setViewVisibility(R.id.task_count, View.VISIBLE);
+        v.setTextViewText(R.id.task_count, count == 0 ? "TUGAS · beres!" : "TUGAS (" + count + ")");
+        v.setTextColor(R.id.task_count, acc);
+        long todayStart = Data.startOfDay(now);
+        for (int i = 0; i < 3; i++) {
+            if (i >= count) { v.setViewVisibility(FTK[i], View.GONE); continue; }
+            JSONObject h = hw.optJSONObject(i);
+            String due = h.optString("due"), label = "";
+            if (!due.isEmpty()) {
+                try {
+                    long dd = new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(due).getTime();
+                    int diff = (int) Math.round((dd - todayStart) / 86_400_000.0);
+                    label = diff < 0 ? "lewat" : diff == 0 ? "hari ini" : diff == 1 ? "besok" : diff + " hari";
+                } catch (Exception ignored) { }
+            }
+            v.setViewVisibility(FTK[i], View.VISIBLE);
+            v.setTextViewText(FTK[i], "● " + (h.optBoolean("prio") ? "! " : "") + h.optString("s") + (label.isEmpty() ? "" : " · " + label));
+            v.setTextColor(FTK[i], label.equals("lewat") || label.equals("hari ini") || label.equals("besok") ? RED : WHITE);
+        }
+
+        // to-do
+        JSONArray todos = d.optJSONArray("todos");
+        v.setViewVisibility(R.id.todo_title, View.VISIBLE);
+        v.setTextViewText(R.id.todo_title, todoN == 0 ? "TO-DO · beres!" : "TO-DO (" + todoN + ")");
+        for (int i = 0; i < 3; i++) {
+            if (todos == null || i >= todos.length()) { v.setViewVisibility(FTD[i], View.GONE); continue; }
+            v.setViewVisibility(FTD[i], View.VISIBLE);
+            v.setTextViewText(FTD[i], "○ " + todos.optString(i));
+        }
+        return v;
+    }
+
     // ---------------- penyegaran otomatis ----------------
     static void scheduleRefresh(Context c) {
         long now = System.currentTimeMillis();
@@ -237,6 +418,8 @@ final class Widgets {
                 JSONObject l = les.optJSONObject(i);
                 for (long t : new long[]{l.optLong("a"), l.optLong("b")}) if (t > now) next = Math.min(next, t + 2_000);
             }
+            JSONArray gy = td == null ? null : td.optJSONArray("gy");
+            if (gy != null) for (int i = 0; i < gy.length(); i++) { long t = gy.optJSONObject(i).optLong("t"); if (t > now) next = Math.min(next, t + 2_000); }
             JSONArray ag = td == null ? null : td.optJSONArray("ag");
             if (ag != null) for (int i = 0; i < ag.length(); i++) {
                 long t = ag.optJSONObject(i).optLong("t");

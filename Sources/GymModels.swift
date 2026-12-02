@@ -32,6 +32,8 @@ struct GymExercise: Codable, Equatable, Identifiable {
 struct GymPlan: Syncable, Identifiable {
     var id = UUID()
     var name = ""
+    /// jenis: Full body, Push, Lari / kardio, Rest / pemulihan, dst. (kosong = bebas)
+    var type = ""
     var days: [Int] = [2, 4, 6]
     var hour = 17
     var minute = 0
@@ -41,10 +43,10 @@ struct GymPlan: Syncable, Identifiable {
     var createdAt: Int64 = 0
     var updatedAt: Int64 = 0
     init() { createdAt = Store.nowMs() }
-    enum CodingKeys: String, CodingKey { case id, name, days, hour, minute, remind, remId, exercises, createdAt, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, name, type, days, hour, minute, remind, remId, exercises, createdAt, updatedAt }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
-        id = c.v(.id, UUID()); name = c.v(.name, "Latihan"); days = c.v(.days, [2, 4, 6])
+        id = c.v(.id, UUID()); name = c.v(.name, "Latihan"); type = c.v(.type, ""); days = c.v(.days, [2, 4, 6])
         hour = min(23, max(0, c.v(.hour, 17))); minute = min(59, max(0, c.v(.minute, 0)))
         remind = c.v(.remind, true); remId = try? c.decodeIfPresent(String.self, forKey: .remId)
         exercises = c.v(.exercises, []); createdAt = c.v(.createdAt, 0); updatedAt = c.v(.updatedAt, 0)

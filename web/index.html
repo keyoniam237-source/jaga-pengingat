@@ -1297,7 +1297,14 @@ const GYM_TPL = {
   'Push': [['Bench press', 4, 8], ['Incline dumbbell press', 3, 10], ['Overhead press', 3, 10], ['Lateral raise', 3, 15], ['Triceps pushdown', 3, 12]],
   'Pull': [['Deadlift', 3, 5], ['Lat pulldown', 3, 10], ['Seated row', 3, 10], ['Face pull', 3, 15], ['Biceps curl', 3, 12]],
   'Legs': [['Squat', 4, 8], ['Romanian deadlift', 3, 10], ['Leg press', 3, 12], ['Leg curl', 3, 12], ['Calf raise', 4, 15]],
+  'Upper': [['Bench press', 4, 8], ['Barbell row', 4, 8], ['Overhead press', 3, 10], ['Lat pulldown', 3, 10], ['Biceps curl', 3, 12], ['Triceps pushdown', 3, 12]],
+  'Lower': [['Squat', 4, 8], ['Romanian deadlift', 3, 10], ['Lunges', 3, 12], ['Leg curl', 3, 12], ['Calf raise', 4, 15]],
+  'Core / perut': [['Plank (detik)', 3, 45], ['Crunch', 3, 20], ['Leg raise', 3, 15], ['Russian twist', 3, 20], ['Mountain climber (detik)', 3, 30]],
+  'HIIT': [['Burpee', 4, 12], ['Jump squat', 4, 15], ['Push-up', 4, 12], ['High knees (detik)', 4, 30], ['Mountain climber (detik)', 4, 30]],
+  'Lari / kardio': [['Pemanasan jalan (menit)', 1, 5], ['Lari (menit)', 1, 30], ['Pendinginan jalan (menit)', 1, 5], ['Peregangan (menit)', 1, 5]],
+  'Rest / pemulihan': [['Jalan santai (menit)', 1, 20], ['Peregangan (menit)', 1, 10], ['Foam rolling (menit)', 1, 10]],
 };
+const gymUnit = n => /\(menit\)/.test(n) ? 'menit' : /\(detik\)/.test(n) ? 'detik' : 'rep';
 const volOf = l => (l.ex || []).reduce((s, e) => s + (e.sets || []).reduce((a, x) => a + num(x.r) * num(x.w), 0), 0);
 
 function progressCard() {
@@ -1379,12 +1386,14 @@ function gymBodySheet() {
 }
 function gymPlanSheet(pid, tpl) {
   const cur = pid ? gymPlans().find(p => p.id === pid) : null;
-  const p = cur ? JSON.parse(JSON.stringify(cur)) : { id: uuid(), name: tpl || '', days: [2, 4, 6], hour: 17, minute: 0, remind: true, createdAt: Date.now(),
+  const p = cur ? JSON.parse(JSON.stringify(cur)) : { id: uuid(), name: tpl || '', type: tpl || '', days: [2, 4, 6], hour: 17, minute: 0, remind: true, createdAt: Date.now(),
     exercises: (GYM_TPL[tpl] || [['', 3, 10]]).map(e => ({ id: uuid(), name: e[0], sets: e[1], reps: e[2], weight: '' })) };
   let days = [...(p.days || [])];
-  const exRow = e => `<div class="gex" data-eid="${esc(e.id)}"><input class="exN" value="${esc(e.name)}" placeholder="Gerakan, mis. Squat"><div class="gexn"><label>Set<input class="exS" inputmode="numeric" value="${esc(e.sets)}"></label><label>Rep<input class="exR" inputmode="numeric" value="${esc(e.reps)}"></label><label>Kg<input class="exW" inputmode="decimal" value="${esc(e.weight)}" placeholder="0"></label><button type="button" class="exDel" aria-label="Hapus gerakan">×</button></div></div>`;
+  const exRow = e => `<div class="gex" data-eid="${esc(e.id)}"><input class="exN" value="${esc(e.name)}" placeholder="Gerakan, mis. Squat"><div class="gexn"><label>Set<input class="exS" inputmode="numeric" value="${esc(e.sets)}"></label><label>Rep/mnt<input class="exR" inputmode="numeric" value="${esc(e.reps)}"></label><label>Kg<input class="exW" inputmode="decimal" value="${esc(e.weight)}" placeholder="0"></label><button type="button" class="exDel" aria-label="Hapus gerakan">×</button></div></div>`;
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${cur ? 'Ubah program' : 'Program latihan baru'}</h2>
     <input id="pN" value="${esc(p.name)}" placeholder="Nama, mis. Push day / Kaki">
+    <div class="sub wrap">Jenis latihan — pilih untuk mengisi gerakan otomatis, lalu hapus (×) yang tidak cocok.</div>
+    <div class="chips" id="pType">${Object.keys(GYM_TPL).map(k => `<button type="button" class="chip ${p.type === k ? 'on' : ''}" data-t="${esc(k)}">${esc(k)}</button>`).join('')}</div>
     <div class="days" id="pDays">${DAYS.map((d, i) => `<button type="button" data-d="${i + 1}" class="${days.includes(i + 1) ? 'on' : ''}">${d}</button>`).join('')}</div>
     <div class="g2"><label class="sub">Jam latihan<input type="time" id="pT" value="${pad(p.hour)}:${pad(p.minute)}"></label><label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:18px"><input type="checkbox" id="pRem" ${p.remind !== false ? 'checked' : ''} style="width:20px;height:20px"> Alarm pengingat</label></div>
     <b>Gerakan</b><div id="pEx" class="stack">${(p.exercises || []).map(exRow).join('')}</div>
@@ -1394,6 +1403,16 @@ function gymPlanSheet(pid, tpl) {
     ${cur ? '<button class="btn red" id="pDel" style="width:100%">Hapus program</button>' : ''}</div>`;
   $('#sheet').classList.add('open'); if (!p.name) $('#pN').focus();
   $('#pDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = +b.dataset.d; days = days.includes(d) ? days.filter(x => x !== d) : [...days, d].sort(); b.classList.toggle('on'); };
+  let ptype = p.type || '';
+  $('#pType').onclick = e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    const k = b.dataset.t, nm = $('#pN').value.trim();
+    if (ptype === k) { ptype = ''; b.classList.remove('on'); return; }
+    if (!nm || nm === ptype || GYM_TPL[nm]) $('#pN').value = k;
+    ptype = k; $('#pType').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+    $('#pEx').innerHTML = GYM_TPL[k].map(x => exRow({ id: uuid(), name: x[0], sets: x[1], reps: x[2], weight: '' })).join('');
+    $('#pErr').textContent = '';
+  };
   $('#pAdd').onclick = () => { $('#pEx').insertAdjacentHTML('beforeend', exRow({ id: uuid(), name: '', sets: 3, reps: 10, weight: '' })); const all = $('#pEx').querySelectorAll('.exN'); all[all.length - 1].focus(); };
   $('#pEx').onclick = e => { const b = e.target.closest('.exDel'); if (b) b.closest('.gex').remove(); };
   $('#pCancel').onclick = closeSheet;
@@ -1404,7 +1423,7 @@ function gymPlanSheet(pid, tpl) {
     if (!ex.length) { $('#pErr').textContent = 'Tambahkan minimal satu gerakan.'; return; }
     if (!days.length) { $('#pErr').textContent = 'Pilih minimal satu hari latihan.'; return; }
     const [h, m] = ($('#pT').value || '17:00').split(':').map(Number);
-    const np = Object.assign({}, p, { name, days, hour: h, minute: m, remind: $('#pRem').checked, exercises: ex });
+    const np = Object.assign({}, p, { name, type: ptype, days, hour: h, minute: m, remind: $('#pRem').checked, exercises: ex });
     change(np.id, 'gym', np, false);
     gymSyncRem(np);
     closeSheet();
@@ -1436,20 +1455,20 @@ function gymLogSheet(pid) {
     const sets = Array.from({ length: n }, (_, i) => done ? done.sets[i] : { r: '', w: '', pr: (prev && prev.sets[i] && num(prev.sets[i].r)) || num(e.reps) || 10, pw: (prev && prev.sets[i] && num(prev.sets[i].w)) || num(e.weight) || '' });
     return { name: e.name, sets, prev };
   });
-  const setRow = (s, i) => `<div class="gset"><span class="sub">Set ${i + 1}</span><input class="sR" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.pr || '')}" aria-label="Repetisi"><span class="sub">rep</span><input class="sW" inputmode="decimal" value="${esc(s.w)}" placeholder="${esc(s.pw || '')}" aria-label="Beban kg"><span class="sub">kg</span></div>`;
+  const setRow = (s, i) => `<div class="gset"><span class="sub">Set ${i + 1}</span><input class="sR" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.pr || '')}" aria-label="Repetisi"><span class="sub">${s.unit || 'rep'}</span><input class="sW" inputmode="decimal" value="${esc(s.w)}" placeholder="${esc(s.pw || '')}" aria-label="Beban kg"><span class="sub">kg</span></div>`;
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${esc(p.name)}</h2>
     <label class="sub">Tanggal<input id="lD" type="date" value="${esc(cur ? cur.date : tk)}" max="${tk}"></label>
     <div class="sub wrap">Angka abu-abu = target/terakhir kali. Ketuk ✓ untuk menyalin, atau isi angka yang benar-benar kamu lakukan.</div>
     ${exs.map((e, k) => `<div class="glog" data-k="${k}"><div style="display:flex;align-items:center;gap:8px"><b class="grow">${esc(e.name)}</b><button type="button" class="btn ghost lCopy" style="min-height:34px;padding:4px 10px">✓ Sesuai target</button></div>
       ${e.prev ? `<div class="sub">Terakhir: ${e.prev.sets.map(s => num(s.r) + (num(s.w) ? '×' + fmt1(num(s.w)) : '')).join(', ')}</div>` : ''}
-      <div class="lSets">${e.sets.map(setRow).join('')}</div><button type="button" class="lnk lAdd" style="margin:0">+ set</button></div>`).join('')}
+      <div class="lSets">${e.sets.map((x, i) => setRow(Object.assign({}, x, { unit: gymUnit(e.name) }), i)).join('')}</div><button type="button" class="lnk lAdd" style="margin:0">+ set</button></div>`).join('')}
     <div class="err" id="lErr"></div>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="lCancel" style="flex:1">Batal</button><button class="btn" id="lSave" style="flex:2">Simpan latihan</button></div></div>`;
   $('#sheet').classList.add('open');
   $('#sheetBody').onclick = e => {
     const g = e.target.closest('.glog'); if (!g) return;
     if (e.target.closest('.lCopy')) g.querySelectorAll('.gset').forEach(r => { const R = r.querySelector('.sR'), W = r.querySelector('.sW'); if (!R.value) R.value = R.placeholder; if (!W.value) W.value = W.placeholder; });
-    if (e.target.closest('.lAdd')) { const box = g.querySelector('.lSets'), n = box.children.length, last = box.lastElementChild; box.insertAdjacentHTML('beforeend', setRow({ r: '', w: '', pr: last ? (last.querySelector('.sR').value || last.querySelector('.sR').placeholder) : 10, pw: last ? (last.querySelector('.sW').value || last.querySelector('.sW').placeholder) : '' }, n)); }
+    if (e.target.closest('.lAdd')) { const box = g.querySelector('.lSets'), n = box.children.length, last = box.lastElementChild; box.insertAdjacentHTML('beforeend', setRow({ unit: gymUnit(exs[+g.dataset.k].name), r: '', w: '', pr: last ? (last.querySelector('.sR').value || last.querySelector('.sR').placeholder) : 10, pw: last ? (last.querySelector('.sW').value || last.querySelector('.sW').placeholder) : '' }, n)); }
   };
   $('#lCancel').onclick = () => { $('#sheetBody').onclick = null; closeSheet(); };
   $('#lSave').onclick = () => {

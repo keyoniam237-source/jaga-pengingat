@@ -6,7 +6,15 @@ private let gymTemplates: [(String, [(String, Int, Int)])] = [
     ("Push", [("Bench press", 4, 8), ("Incline dumbbell press", 3, 10), ("Overhead press", 3, 10), ("Lateral raise", 3, 15), ("Triceps pushdown", 3, 12)]),
     ("Pull", [("Deadlift", 3, 5), ("Lat pulldown", 3, 10), ("Seated row", 3, 10), ("Face pull", 3, 15), ("Biceps curl", 3, 12)]),
     ("Legs", [("Squat", 4, 8), ("Romanian deadlift", 3, 10), ("Leg press", 3, 12), ("Leg curl", 3, 12), ("Calf raise", 4, 15)]),
+    ("Upper", [("Bench press", 4, 8), ("Barbell row", 4, 8), ("Overhead press", 3, 10), ("Lat pulldown", 3, 10), ("Biceps curl", 3, 12), ("Triceps pushdown", 3, 12)]),
+    ("Lower", [("Squat", 4, 8), ("Romanian deadlift", 3, 10), ("Lunges", 3, 12), ("Leg curl", 3, 12), ("Calf raise", 4, 15)]),
+    ("Core / perut", [("Plank (detik)", 3, 45), ("Crunch", 3, 20), ("Leg raise", 3, 15), ("Russian twist", 3, 20), ("Mountain climber (detik)", 3, 30)]),
+    ("HIIT", [("Burpee", 4, 12), ("Jump squat", 4, 15), ("Push-up", 4, 12), ("High knees (detik)", 4, 30), ("Mountain climber (detik)", 4, 30)]),
+    ("Lari / kardio", [("Pemanasan jalan (menit)", 1, 5), ("Lari (menit)", 1, 30), ("Pendinginan jalan (menit)", 1, 5), ("Peregangan (menit)", 1, 5)]),
+    ("Rest / pemulihan", [("Jalan santai (menit)", 1, 20), ("Peregangan (menit)", 1, 10), ("Foam rolling (menit)", 1, 10)]),
 ]
+/// Satuan "rep" untuk gerakan berbasis waktu.
+func gymUnit(_ name: String) -> String { name.contains("(menit)") ? "menit" : name.contains("(detik)") ? "detik" : "rep" }
 private let activityLevels: [(Double, String)] = [(1.2, "Jarang olahraga"), (1.375, "Ringan (1–3x/minggu)"), (1.55, "Sedang (3–5x/minggu)"), (1.725, "Berat (6–7x/minggu)"), (1.9, "Sangat berat / kerja fisik")]
 private let goals: [(String, String)] = [("turun", "Turunkan lemak"), ("jaga", "Jaga berat"), ("naik", "Tambah otot")]
 
@@ -173,16 +181,15 @@ struct GymPage: View {
             }
             HStack {
                 Button { editing = GymPlan() } label: { Label("Program baru", systemImage: "plus") }
-                if plans.isEmpty {
-                    Text("atau contoh:").foregroundColor(.secondary)
+                Menu("Mulai dari contoh") {
                     ForEach(gymTemplates, id: \.0) { t in
                         Button(t.0) {
-                            var p = GymPlan(); p.name = t.0
+                            var p = GymPlan(); p.name = t.0; p.type = t.0
                             p.exercises = t.1.map { GymExercise(name: $0.0, sets: $0.1, reps: $0.2) }
                             editing = p
                         }
                     }
-                }
+                }.fixedSize()
             }
         }
     }
@@ -339,6 +346,15 @@ private struct PlanEditor: View {
     struct ExRow: Identifiable { var id: String; var name: String; var sets: String; var reps: String; var weight: String }
     @State private var rows: [ExRow] = []
 
+    /// Isi gerakan sesuai jenis latihan; nama ikut diisi bila masih kosong / masih nama jenis sebelumnya.
+    private func applyType(_ name: String, _ ex: [(String, Int, Int)]) {
+        let trimmed = plan.name.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty || trimmed == plan.type || gymTemplates.contains(where: { $0.0 == trimmed }) { plan.name = name }
+        plan.type = name
+        rows = ex.map { ExRow(id: UUID().uuidString.lowercased(), name: $0.0, sets: "\($0.1)", reps: "\($0.2)", weight: "") }
+        err = nil
+    }
+
     private func dayBinding(_ d: Int) -> Binding<Bool> {
         Binding(get: { plan.days.contains(d) },
                 set: { on in plan.days = on ? Array(Set(plan.days + [d])).sorted() : plan.days.filter { $0 != d } })
@@ -348,6 +364,18 @@ private struct PlanEditor: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(isNew ? "Program latihan baru" : "Ubah program").font(.title2.bold())
             TextField("Nama, mis. Push day / Kaki", text: $plan.name)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Jenis latihan — pilih untuk mengisi gerakan otomatis, lalu hapus (×) yang tidak cocok").font(.caption).foregroundColor(.secondary)
+                ForEach(0..<2, id: \.self) { li in
+                    let line = li == 0 ? Array(gymTemplates.prefix(5)) : Array(gymTemplates.dropFirst(5))
+                    HStack(spacing: 6) {
+                        ForEach(line, id: \.0) { t in
+                            Toggle(t.0, isOn: Binding(get: { plan.type == t.0 }, set: { on in if on { applyType(t.0, t.1) } else { plan.type = "" } }))
+                                .toggleStyle(.button)
+                        }
+                    }
+                }
+            }
             HStack(spacing: 6) {
                 Text("Hari").foregroundColor(.secondary).frame(width: 40, alignment: .leading)
                 ForEach(1...7, id: \.self) { d in
@@ -364,13 +392,13 @@ private struct PlanEditor: View {
             Text("Gerakan").fontWeight(.semibold)
             ScrollView {
                 VStack(spacing: 6) {
-                    HStack { Text("Nama gerakan").frame(maxWidth: .infinity, alignment: .leading); Text("Set").frame(width: 54); Text("Rep").frame(width: 54); Text("Kg").frame(width: 64); Spacer().frame(width: 28) }
+                    HStack { Text("Nama gerakan").frame(maxWidth: .infinity, alignment: .leading); Text("Set").frame(width: 54); Text("Rep / menit").frame(width: 70); Text("Kg").frame(width: 64); Spacer().frame(width: 28) }
                         .font(.caption).foregroundColor(.secondary)
                     ForEach($rows) { $e in
                         HStack {
                             TextField("mis. Squat", text: $e.name)
                             TextField("3", text: $e.sets).frame(width: 54)
-                            TextField("10", text: $e.reps).frame(width: 54)
+                            TextField("10", text: $e.reps).frame(width: 70)
                             TextField("0", text: $e.weight).frame(width: 64)
                             Button { rows.removeAll { $0.id == e.id } } label: { Image(systemName: "xmark.circle") }.buttonStyle(.borderless).frame(width: 28).help("Hapus gerakan")
                         }
@@ -402,7 +430,7 @@ private struct PlanEditor: View {
                 }.keyboardShortcut(.defaultAction)
             }
         }
-        .padding(20).frame(width: 560)
+        .padding(20).frame(width: 640)
         .onAppear {
             time = Calendar.current.date(bySettingHour: plan.hour, minute: plan.minute, second: 0, of: Date()) ?? Date()
             rows = plan.exercises.map { ExRow(id: $0.id, name: $0.name, sets: "\($0.sets)", reps: "\($0.reps)", weight: $0.weight > 0 ? fmt1($0.weight) : "") }
@@ -441,7 +469,7 @@ private struct WorkoutLogger: View {
                             ForEach(Array(e.rows.indices), id: \.self) { i in
                                 HStack {
                                     Text("Set \(i + 1)").frame(width: 48, alignment: .leading).foregroundColor(.secondary)
-                                    TextField(e.rows[i].pr, text: $e.rows[i].r).frame(width: 70); Text("rep").foregroundColor(.secondary)
+                                    TextField(e.rows[i].pr, text: $e.rows[i].r).frame(width: 70); Text(gymUnit(e.name)).foregroundColor(.secondary)
                                     TextField(e.rows[i].pw, text: $e.rows[i].w).frame(width: 80); Text("kg").foregroundColor(.secondary)
                                 }
                             }

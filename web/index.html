@@ -596,6 +596,7 @@ async function sync() {
       more = !!res.more || batch.length >= 400;
     }
     S.lastSync = Date.now(); syncState = 'idle'; save();
+    setTimeout(gymMigrate, 0);
     refreshClasses();
   } catch (e) {
     if (e.message === 'SESI') { S = blank(); save(); }
@@ -1413,10 +1414,17 @@ function gymPlanSheet(pid, tpl) {
 }
 /** Program gym dengan alarm = satu jadwal di daftar alarm (ikut Touch Bar, notifikasi HP & widget). */
 function gymSyncRem(p) {
-  const rid = 'gym-' + p.id, ex = list('reminder').find(r => r.id === rid);
+  // id alarm harus UUID biasa supaya terbaca aplikasi Mac
+  const old = list('reminder').find(r => r.id === 'gym-' + p.id); if (old) change(old.id, 'reminder', {}, true);
+  const rid = p.remId || uuid(), ex = list('reminder').find(r => r.id === rid);
   if (p.remind === false) { if (ex) change(rid, 'reminder', {}, true); return; }
+  if (p.remId !== rid) { p.remId = rid; change(p.id, 'gym', p, false); }
   change(rid, 'reminder', Object.assign({}, ex || { enabled: true, sound: 'Glass', note: '' }, { id: rid, gymPlan: p.id, emoji: '🏋️', hour: p.hour, minute: p.minute, days: p.days,
     title: 'Gym · ' + p.name, message: (p.exercises || []).slice(0, 4).map(e => e.name).join(', ') }), false);
+}
+function gymMigrate() {
+  if (ctx) return;
+  for (const p of gymPlans()) if (p.remind !== false && !p.remId) gymSyncRem(p);
 }
 function gymLogSheet(pid) {
   const p = gymPlans().find(x => x.id === pid); if (!p) return;

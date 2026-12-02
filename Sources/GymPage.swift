@@ -335,17 +335,27 @@ private struct PlanEditor: View {
     @State private var time = Date()
     @State private var err: String?
     @State private var sure = false
+    /// Baris gerakan sebagai teks, supaya angka yang diketik langsung tersimpan (tanpa harus tekan Enter).
+    struct ExRow: Identifiable { var id: String; var name: String; var sets: String; var reps: String; var weight: String }
+    @State private var rows: [ExRow] = []
+
+    private func dayBinding(_ d: Int) -> Binding<Bool> {
+        Binding(get: { plan.days.contains(d) },
+                set: { on in plan.days = on ? Array(Set(plan.days + [d])).sorted() : plan.days.filter { $0 != d } })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(isNew ? "Program latihan baru" : "Ubah program").font(.title2.bold())
             TextField("Nama, mis. Push day / Kaki", text: $plan.name)
             HStack(spacing: 6) {
+                Text("Hari").foregroundColor(.secondary).frame(width: 40, alignment: .leading)
                 ForEach(1...7, id: \.self) { d in
-                    let on = plan.days.contains(d)
-                    Button(dayNames[d - 1]) { plan.days = on ? plan.days.filter { $0 != d } : (plan.days + [d]).sorted() }
-                        .buttonStyle(.bordered).tint(on ? .neonCyan : .secondary)
+                    Toggle(dayNames[d - 1], isOn: dayBinding(d)).toggleStyle(.button)
                 }
+                Spacer()
+                Button("Sen–Jum") { plan.days = [2, 3, 4, 5, 6] }.buttonStyle(.borderless)
+                Button("Setiap hari") { plan.days = Array(1...7) }.buttonStyle(.borderless)
             }
             HStack {
                 DatePicker("Jam latihan", selection: $time, displayedComponents: .hourAndMinute)
@@ -356,18 +366,18 @@ private struct PlanEditor: View {
                 VStack(spacing: 6) {
                     HStack { Text("Nama gerakan").frame(maxWidth: .infinity, alignment: .leading); Text("Set").frame(width: 54); Text("Rep").frame(width: 54); Text("Kg").frame(width: 64); Spacer().frame(width: 28) }
                         .font(.caption).foregroundColor(.secondary)
-                    ForEach($plan.exercises) { $e in
+                    ForEach($rows) { $e in
                         HStack {
                             TextField("mis. Squat", text: $e.name)
-                            TextField("", value: $e.sets, formatter: NumberFormatter()).frame(width: 54)
-                            TextField("", value: $e.reps, formatter: NumberFormatter()).frame(width: 54)
-                            TextField("0", value: $e.weight, formatter: NumberFormatter()).frame(width: 64)
-                            Button { plan.exercises.removeAll { $0.id == e.id } } label: { Image(systemName: "xmark.circle") }.buttonStyle(.borderless).frame(width: 28)
+                            TextField("3", text: $e.sets).frame(width: 54)
+                            TextField("10", text: $e.reps).frame(width: 54)
+                            TextField("0", text: $e.weight).frame(width: 64)
+                            Button { rows.removeAll { $0.id == e.id } } label: { Image(systemName: "xmark.circle") }.buttonStyle(.borderless).frame(width: 28).help("Hapus gerakan")
                         }
                     }
                 }
             }.frame(minHeight: 120, maxHeight: 260)
-            Button { plan.exercises.append(GymExercise()) } label: { Label("Tambah gerakan", systemImage: "plus") }
+            Button { rows.append(ExRow(id: UUID().uuidString.lowercased(), name: "", sets: "3", reps: "10", weight: "")) } label: { Label("Tambah gerakan", systemImage: "plus") }
             if let e = err { Text(e).foregroundColor(.red) }
             HStack {
                 if !isNew {
@@ -378,7 +388,11 @@ private struct PlanEditor: View {
                 Button("Simpan") {
                     var p = plan
                     p.name = p.name.trimmingCharacters(in: .whitespaces)
-                    p.exercises = p.exercises.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }.map { var e = $0; e.sets = min(12, max(1, e.sets)); e.reps = min(200, max(1, e.reps)); e.weight = max(0, e.weight); return e }
+                    p.exercises = rows.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }.map { r in
+                        var e = GymExercise(name: r.name.trimmingCharacters(in: .whitespaces), sets: min(12, max(1, Int(parseNum(r.sets)) == 0 ? 3 : Int(parseNum(r.sets)))),
+                                            reps: min(200, max(1, Int(parseNum(r.reps)) == 0 ? 10 : Int(parseNum(r.reps)))), weight: min(1000, max(0, parseNum(r.weight))))
+                        e.id = r.id; return e
+                    }
                     if p.name.isEmpty { err = "Beri nama programnya."; return }
                     if p.exercises.isEmpty { err = "Tambahkan minimal satu gerakan."; return }
                     if p.days.isEmpty { err = "Pilih minimal satu hari latihan."; return }
@@ -391,7 +405,8 @@ private struct PlanEditor: View {
         .padding(20).frame(width: 560)
         .onAppear {
             time = Calendar.current.date(bySettingHour: plan.hour, minute: plan.minute, second: 0, of: Date()) ?? Date()
-            if plan.exercises.isEmpty { plan.exercises = [GymExercise()] }
+            rows = plan.exercises.map { ExRow(id: $0.id, name: $0.name, sets: "\($0.sets)", reps: "\($0.reps)", weight: $0.weight > 0 ? fmt1($0.weight) : "") }
+            if rows.isEmpty { rows = [ExRow(id: UUID().uuidString.lowercased(), name: "", sets: "3", reps: "10", weight: "")] }
         }
     }
 }

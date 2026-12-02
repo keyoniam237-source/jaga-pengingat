@@ -62,6 +62,24 @@ input:focus,button:focus-visible,select:focus{outline:2px solid var(--blue);outl
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:light-dark(#e8f4ec,#1d3326);color:var(--green)}
 .badge.warn{background:light-dark(#fbf2dc,#33291a);color:var(--gold)}
 .fld{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--mute)}.fld input,.fld select{width:100%;min-width:0;box-sizing:border-box;margin:0}.g2>*{min-width:0}
+
+/* Kolom isian: warna eksplisit (tanpa light-dark) supaya angka selalu terlihat di Safari iPhone */
+input:not([type=checkbox]):not([type=radio]),select,textarea{background-color:#f4f6f9;color:#141b27;-webkit-text-fill-color:#141b27;border-color:#d5dbe4}
+input::placeholder,textarea::placeholder{color:#8a94a6;-webkit-text-fill-color:#8a94a6;opacity:1}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) input:not([type=checkbox]):not([type=radio]),:root:not([data-theme=light]) select,:root:not([data-theme=light]) textarea{background-color:#0e1420;color:#f2f5fa;-webkit-text-fill-color:#f2f5fa;border-color:#2c3850}
+  :root:not([data-theme=light]) input::placeholder,:root:not([data-theme=light]) textarea::placeholder{color:#7d889c;-webkit-text-fill-color:#7d889c}}
+:root[data-theme=dark] input:not([type=checkbox]):not([type=radio]),:root[data-theme=dark] select,:root[data-theme=dark] textarea{background-color:#0e1420;color:#f2f5fa;-webkit-text-fill-color:#f2f5fa;border-color:#2c3850}
+/* Form rapi & seukuran HP */
+.fld{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;font-size:13px;line-height:1.25;color:var(--mute)}
+.fld>input,.fld>select{height:48px;padding:0 12px;font-size:16px;line-height:48px;width:100%;box-sizing:border-box}
+.fld>input[type=date],.fld>input[type=time]{line-height:normal;-webkit-appearance:none;appearance:none;display:flex;align-items:center}
+.g2{align-items:end}
+.gexn input,.gset input{height:44px;padding:0 6px;font-size:16px;line-height:44px;text-align:center;width:100%;box-sizing:border-box}
+.gexn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px}.exDel{height:44px}
+.gex .exN{height:46px;padding:0 12px;font-size:16px}
+.gset{grid-template-columns:44px minmax(0,1fr) 40px minmax(0,1fr) 22px}
+#pType{flex-wrap:wrap;overflow:visible}#pType .chip{flex:none}.gexn label{text-align:center}
+[data-wform] input{height:48px;padding:0 12px;font-size:16px}[data-wform] .btn{min-height:48px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}.seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:var(--navy);color:#fff}.seg .ic{width:18px;height:18px}
 .gstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gst{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}.gst b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.gst .badge{align-self:flex-start;font-weight:600;white-space:normal}
 .badge.bad{background:light-dark(#fbe6e3,#3a1f1c);color:var(--bad)}
@@ -1442,8 +1460,8 @@ function gymProfileSheet() {
   $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Data badan</h2>
     <div class="days" id="gSex"><button type="button" data-v="l" class="${b.sex !== 'p' ? 'on' : ''}">Laki-laki</button><button type="button" data-v="p" class="${b.sex === 'p' ? 'on' : ''}">Perempuan</button></div>
     <div class="g2"><label class="fld">Umur (tahun)<input id="gAge" inputmode="numeric" value="${esc(ageOf(b) || '')}" placeholder="mis. 28"></label><label class="fld">Tinggi (cm)<input id="gH" inputmode="decimal" value="${esc(b.height || '')}" placeholder="mis. 170"></label></div>
-    <div class="g2"><label class="fld">Berat sekarang (kg)<input id="gW" inputmode="decimal" value="${esc(bodyCalc().w ? fmt1(bodyCalc().w) : '')}" placeholder="mis. 70,5"></label><label class="fld">Pinggang (cm, opsional)<input id="gWa" inputmode="decimal" value="${esc(bodyCalc().waist ? fmt1(bodyCalc().waist) : '')}" placeholder="setinggi pusar"></label></div>
-    <div class="g2"><label class="fld">Leher (cm, opsional)<input id="gNe" inputmode="decimal" value="${esc(bodyCalc().neck ? fmt1(bodyCalc().neck) : '')}" placeholder="di bawah jakun"></label><label class="fld" id="gHiL" style="${b.sex === 'p' ? '' : 'visibility:hidden'}">Pinggul (cm, opsional)<input id="gHi" inputmode="decimal" value="${esc(bodyCalc().hip ? fmt1(bodyCalc().hip) : '')}" placeholder="bagian terlebar"></label></div>
+    <div class="g2"><label class="fld">Berat (kg)<input id="gW" inputmode="decimal" value="${esc(bodyCalc().w ? fmt1(bodyCalc().w) : '')}" placeholder="mis. 70,5"></label><label class="fld">Pinggang (cm)<input id="gWa" inputmode="decimal" value="${esc(bodyCalc().waist ? fmt1(bodyCalc().waist) : '')}" placeholder="opsional"></label></div>
+    <div class="g2"><label class="fld">Leher (cm)<input id="gNe" inputmode="decimal" value="${esc(bodyCalc().neck ? fmt1(bodyCalc().neck) : '')}" placeholder="opsional"></label><label class="fld" id="gHiL" style="${b.sex === 'p' ? '' : 'visibility:hidden'}">Pinggul (cm)<input id="gHi" inputmode="decimal" value="${esc(bodyCalc().hip ? fmt1(bodyCalc().hip) : '')}" placeholder="opsional"></label></div>
     <div class="sub wrap">Isi berat supaya BMI, kalori, protein & air langsung terhitung. Isi pinggang & leher${b.sex === 'p' ? ' & pinggul' : ''} untuk persentase lemak tubuh.</div>
     <label class="fld">Aktivitas<select id="gAct">${ACT.map(a => `<option value="${a[0]}" ${num(b.activity) === a[0] ? 'selected' : ''}>${a[1]}</option>`).join('')}</select></label>
     <label class="fld">Tujuan<select id="gGoal">${GOALS.map(g => `<option value="${g[0]}" ${b.goal === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></label>

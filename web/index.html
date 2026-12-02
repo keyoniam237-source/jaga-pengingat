@@ -27,7 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta 
 header{display:flex;align-items:center;gap:10px;padding:16px 0 12px}
 header b{font-size:18px;color:var(--ink)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:auto}.dot.off{background:var(--gold)}.dot.err{background:var(--bad)}
-.syncl{font-size:13px;color:var(--mute)}
+.syncl{font-size:13px;color:var(--mute);margin-left:auto}
 .demo{background:light-dark(#fff8e6,#2a2414);border:1px solid light-dark(#f0deb0,#4a3f22);color:light-dark(#7a5a10,#e0c27a);border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}
 .hero{background:linear-gradient(140deg,#1f3a6b,#2b4f8a);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(16,30,60,.16)}
 .hero small{color:rgba(255,255,255,.78);font-size:13px}.hero h1{margin:4px 0 2px;font-size:22px;line-height:1.15;color:#f2cf7a}
@@ -60,6 +60,12 @@ input:focus,button:focus-visible,select:focus{outline:2px solid var(--blue);outl
 .err{color:var(--bad);font-size:14px}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:light-dark(#e8f4ec,#1d3326);color:var(--green)}
 .badge.warn{background:light-dark(#fbf2dc,#33291a);color:var(--gold)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}.seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:var(--navy);color:#fff}.seg .ic{width:18px;height:18px}
+.gstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gst{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}.gst b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.gst .badge{align-self:flex-start;font-weight:600;white-space:normal}
+.badge.bad{background:light-dark(#fbe6e3,#3a1f1c);color:var(--bad)}
+.gex{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px}.gexn{display:grid;grid-template-columns:1fr 1fr 1fr 36px;gap:6px;align-items:end}.gexn label{font-size:12px;color:var(--mute);display:grid;gap:2px}.gexn input{min-width:0;padding:8px}.exDel{height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--bad);font-size:20px;cursor:pointer}
+.glog{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}.gset{display:grid;grid-template-columns:48px minmax(0,1fr) 28px minmax(0,1fr) 22px;gap:6px;align-items:center}.gset input{min-width:0;padding:8px;text-align:center}
+details summary{cursor:pointer;padding:6px 0}
 .badge.sh{background:light-dark(#e6f0fb,#1a2a3d);color:var(--cyan);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .shb{width:38px;height:38px;flex:none;border-radius:12px;border:1px solid var(--line);background:none;color:var(--cyan);display:grid;place-items:center;cursor:pointer}.shb .ic{width:18px;height:18px}
 .who{font-size:12px;color:var(--muted)}
@@ -894,11 +900,14 @@ const countdown = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math
 const isDoneTodo = (t, tk) => t.daily ? t.doneDay === tk : !!t.done;
 
 // ---------- tampilan ----------
+function syncStatHtml() {
+  if (!navigator.onLine || syncState === 'off') return ic('wifioff','gold') + ' Offline — perubahan disimpan di HP';
+  return syncState === 'run' ? ic('refresh','cyan') + ' Menyinkron…' : syncState === 'err' ? ic('wifi','gold') + ' Sinkron tertunda' : ic('wifi','green') + ' Tersinkron';
+}
 function renderHead() {
   const el = $('#head'); if (!el) return;
-  const t = S.demo ? 'Pratinjau' : syncState === 'run' ? 'Menyinkron…' : syncState === 'off' ? 'Offline · tersimpan di HP' : syncState === 'err' ? 'Sinkron tertunda' : 'Tersinkron';
-  const cls = syncState === 'off' ? 'off' : syncState === 'err' ? 'err' : '';
-  el.innerHTML = `<img class="brand" src="${LOGO}" alt="" width="32" height="36"><b>Jagaku</b><span class="dot ${cls}"></span><span class="syncl">${esc(t)}</span>`;
+  el.innerHTML = `<img class="brand" src="${LOGO}" alt="" width="32" height="36"><b>Jagaku</b>${S.demo ? '<span class="syncl">Pratinjau</span>' : ''}`;
+  const st = document.getElementById('syncStat'); if (st) st.innerHTML = syncStatHtml();
 }
 // ---------- jembatan aplikasi Android (widget & notifikasi) ----------
 const APK_URL = 'https://github.com/keyoniam237-source/jaga-pengingat/releases/download/android/Jagaku.apk';
@@ -1145,13 +1154,303 @@ function dueTxt(s, time, work) {
   return (work ? 'Tenggat ' : 'Kumpul ') + d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) + (time ? ' ' + time : '') + ' · ' + (n === 0 ? 'hari ini' : n === 1 ? 'besok' : n < 0 ? 'lewat ' + (-n) + ' hari' : n + ' hari lagi');
 }
 function schedView() {
+  const seg = `<div class="seg" role="tablist"><button role="tab" data-stab="alarm" class="${schedTab === 'alarm' ? 'on' : ''}">${ic('alarm')}Jadwal & alarm</button><button role="tab" data-stab="gym" class="${schedTab === 'gym' ? 'on' : ''}">${ic('activity')}Gym</button></div>`;
+  if (schedTab === 'gym') return inviteCards() + seg + gymView();
   const rs = list('reminder').sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
-  return `${inviteCards()}<div class="card"><h2>${ic('alarm','pink')}Jadwal & alarm</h2>${rs.map(r => `<div class="row">${ic(shOf(r) ? 'users' : 'alarm', shOf(r) ? 'cyan' : 'pink')}
+  return `${inviteCards()}${seg}<div class="card"><h2>${ic('alarm','pink')}Jadwal & alarm</h2>${rs.map(r => `<div class="row">${ic(shOf(r) ? 'users' : r.gymPlan ? 'activity' : 'alarm', shOf(r) ? 'cyan' : r.gymPlan ? 'green' : 'pink')}
     <div class="grow" data-edit="${esc(r.id)}" style="cursor:pointer;min-width:0"><b style="font-variant-numeric:tabular-nums">${pad(r.hour)}:${pad(r.minute)}</b> ${esc(r.title)}<div class="sub">${esc(daysTxt(r.days))}${r.message ? ' · ' + esc(r.message) : ''}</div>${shBadge(r)}</div>
     ${ctx ? '' : `<button class="shb" data-share="reminder:${esc(r.id)}" aria-label="Bagikan">${ic('share')}</button>`}
     <button class="sw ${r.enabled !== false ? 'on' : ''}" data-toggle="${esc(r.id)}" aria-label="Aktif"></button></div>`).join('') || '<div class="empty">Belum ada jadwal. Ketuk + untuk menambah.</div>'}
-    <p class="sub wrap">Jadwal muncul di Touch Bar Mac kamu setelah tersinkron. Ketuk ${ic('share','cyan')} untuk membagikan jadwal ke teman supaya kalian punya jadwal yang sama. Tombol aktif/nonaktif berlaku untukmu saja.</p></div>
+    <p class="sub wrap">Ketuk ${ic('share','cyan')} untuk membagikan jadwal ke teman. Tombol aktif/nonaktif berlaku untukmu saja.</p></div>
   <button class="btn fab" data-act="addRem" aria-label="Tambah jadwal">+</button>`;
+}
+
+// ---------- Gym: program latihan, catatan & kalkulator badan ----------
+let schedTab = 'alarm', gymEx = '';
+const ACT = [[1.2, 'Jarang olahraga'], [1.375, 'Ringan (1–3x/minggu)'], [1.55, 'Sedang (3–5x/minggu)'], [1.725, 'Berat (6–7x/minggu)'], [1.9, 'Sangat berat / kerja fisik']];
+const GOALS = [['turun', 'Turunkan lemak'], ['jaga', 'Jaga berat'], ['naik', 'Tambah otot']];
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
+const kg = v => fmt1(v) + ' kg';
+const bodyCfg = () => { const s = list('setting').find(x => x.id === 'body'); return s || null; };
+const gymPlans = () => list('gym').sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute) || (a.createdAt || 0) - (b.createdAt || 0));
+const gymLogs = type => list('gymlog').filter(x => x.type === type).sort((a, b) => (a.date + (a.at || 0)).localeCompare(b.date + (b.at || 0)) || (a.at || 0) - (b.at || 0));
+const ageOf = b => b && b.birthYear ? new Date().getFullYear() - num(b.birthYear) : num(b && b.age);
+const e1rm = (w, r) => r > 0 && w > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0;
+
+/** Semua hitungan badan dari data terakhir. */
+function bodyCalc() {
+  const b = bodyCfg(), logs = gymLogs('body');
+  const last = (f) => { for (let i = logs.length - 1; i >= 0; i--) if (num(logs[i][f]) > 0) return num(logs[i][f]); return 0; };
+  const w = last('weight'), h = num(b && b.height), age = ageOf(b), male = !b || b.sex !== 'p';
+  const waist = last('waist'), neck = last('neck'), hip = last('hip');
+  const r = { b, w, h, age, male, waist, neck, hip, logs };
+  if (w && h) {
+    r.bmi = w / Math.pow(h / 100, 2);
+    r.bmiCat = r.bmi < 18.5 ? ['Kurus', 'warn'] : r.bmi < 25 ? ['Normal', ''] : r.bmi < 27 ? ['Gemuk', 'warn'] : ['Obesitas', 'bad'];
+    r.ideal = [18.5 * Math.pow(h / 100, 2), 24.9 * Math.pow(h / 100, 2)];
+  }
+  if (h && waist && neck) {
+    let f = 0;
+    if (male && waist > neck) f = 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(h)) - 450;
+    if (!male && hip && waist + hip > neck) f = 495 / (1.29579 - 0.35004 * Math.log10(waist + hip - neck) + 0.22100 * Math.log10(h)) - 450;
+    if (f > 2 && f < 70) {
+      r.fat = f;
+      const c = male ? [6, 14, 18, 25] : [14, 21, 25, 32];
+      r.fatCat = f < c[0] ? ['Sangat rendah', 'warn'] : f < c[1] ? ['Atletis', ''] : f < c[2] ? ['Bugar', ''] : f < c[3] ? ['Rata-rata', 'warn'] : ['Tinggi', 'bad'];
+      if (w) { r.fatKg = w * f / 100; r.lean = w - r.fatKg; }
+    }
+  }
+  if (w && h && age) {
+    r.bmr = r.lean ? 370 + 21.6 * r.lean : 10 * w + 6.25 * h - 5 * age + (male ? 5 : -161);
+    r.tdee = r.bmr * num((b && b.activity) || 1.375);
+    const goal = (b && b.goal) || 'jaga';
+    r.target = goal === 'turun' ? Math.max(r.bmr, r.tdee * 0.85) : goal === 'naik' ? r.tdee * 1.1 : r.tdee;
+    r.goal = goal;
+  }
+  if (w) { r.protein = w * (r.goal === 'turun' || r.goal === 'naik' ? 1.8 : 1.4); r.water = w * 35 / 1000; }
+  const ws = logs.filter(x => num(x.weight) > 0);
+  if (ws.length > 1) r.dW = num(ws[ws.length - 1].weight) - num(ws[0].weight);
+  return r;
+}
+
+/** Grafik garis satu seri (titik = {d:'YYYY-MM-DD', v}) */
+function miniLine(pts, unit, label) {
+  pts = pts.slice(-30);
+  if (!pts.length) return '';
+  const W = 320, H = 150, R = 12, T = 14, B = 26, n = pts.length, v = pts.map(p => p.v);
+  let lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 1) { lo -= 1; hi += 1; }
+  const raw = (hi - lo) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
+  const ticks = []; for (let t = lo; t <= hi + step / 2; t += step) ticks.push(t);
+  const tl = t => Number.isInteger(step) ? Math.round(t).toLocaleString('id-ID') : fmt1(t), L = 14 + 6.2 * Math.max(...ticks.map(t => tl(t).length));
+  const x = i => n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1), y = val => T + (hi - val) / (hi - lo) * (H - T - B), r1 = z => Math.round(z * 10) / 10;
+  let o = '';
+  for (const t of ticks) o += `<line x1="${L}" x2="${W - R}" y1="${r1(y(t))}" y2="${r1(y(t))}" stroke="var(--line)"/><text x="${L - 6}" y="${r1(y(t) + 3.5)}" text-anchor="end" font-size="10.5" fill="var(--mute)">${tl(t)}</text>`;
+  if (n > 1) o += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + r1(x(i)) + ' ' + r1(y(p.v))).join('')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  o += pts.map((p, i) => `<circle cx="${r1(x(i))}" cy="${r1(y(p.v))}" r="${i === n - 1 ? 5 : 4}" fill="var(--blue)" stroke="var(--card)" stroke-width="2"><title>${esc(dLbl(p.d) + ': ' + fmt1(p.v) + ' ' + unit)}</title></circle>`).join('');
+  const ly = y(v[n - 1]) - 10 < T ? y(v[n - 1]) + 18 : y(v[n - 1]) - 10;
+  o += `<text x="${r1(x(n - 1))}" y="${r1(ly)}" text-anchor="${n > 1 ? 'end' : 'middle'}" font-size="11" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="3">${(Math.abs(v[n - 1]) >= 100 ? Math.round(v[n - 1]).toLocaleString('id-ID') : fmt1(v[n - 1]))} ${unit}</text>`;
+  o += `<text x="${L}" y="${H - 7}" font-size="10.5" fill="var(--mute)">${esc(dLbl(pts[0].d))}</text>`;
+  if (n > 1) o += `<text x="${W - R}" y="${H - 7}" text-anchor="end" font-size="10.5" fill="var(--mute)">${esc(dLbl(pts[n - 1].d))}</text>`;
+  return `<svg class="gchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}: ${n} catatan, terakhir ${fmt1(v[n - 1])} ${unit}">${o}</svg>`;
+}
+const dLbl = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
+
+function gymStat(k, v, sub, cls) { return `<div class="gst"><span class="sub">${k}</span><b>${v}</b>${sub ? `<span class="badge ${cls || ''}">${sub}</span>` : ''}</div>`; }
+
+function bodyCard() {
+  const c = bodyCalc();
+  if (!c.b) return `<div class="card stack"><h2>${ic('activity','green')}Badan saya</h2><p class="sub wrap">Isi jenis kelamin, umur dan tinggi badan sekali saja. Setelah itu BMI, persentase lemak, kalori harian dan kebutuhan protein dihitung otomatis setiap kamu mencatat berat.</p><button class="btn" data-gym="profile">${ic('sliders')}Isi data badan</button></div>`;
+  const gl = (GOALS.find(g => g[0] === c.goal) || GOALS[1])[1];
+  return `<div class="card stack"><h2>${ic('activity','green')}Badan saya <button class="lnk" data-gym="profile">Ubah</button></h2>
+    <div class="gstats">
+      ${gymStat('Berat', c.w ? kg(c.w) : '—', c.dW ? (c.dW > 0 ? '+' : '') + fmt1(c.dW) + ' kg sejak awal' : '', '')}
+      ${gymStat('BMI', c.bmi ? fmt1(c.bmi) : '—', c.bmiCat ? c.bmiCat[0] : '', c.bmiCat && c.bmiCat[1])}
+      ${gymStat('Lemak tubuh', c.fat ? fmt1(c.fat) + '%' : '—', c.fatCat ? c.fatCat[0] : (c.w ? 'isi lingkar pinggang & leher' : ''), c.fatCat ? c.fatCat[1] : 'warn')}
+      ${gymStat('Massa lemak', c.fatKg ? kg(c.fatKg) : '—', c.lean ? 'tanpa lemak ' + kg(c.lean) : '', '')}
+      ${gymStat('BMR (istirahat)', c.bmr ? Math.round(c.bmr).toLocaleString('id-ID') + ' kkal' : '—', '', '')}
+      ${gymStat('Kalori harian', c.tdee ? Math.round(c.tdee).toLocaleString('id-ID') + ' kkal' : '—', c.tdee ? 'untuk menjaga berat' : '', '')}
+      ${gymStat('Target kalori', c.target ? Math.round(c.target).toLocaleString('id-ID') + ' kkal' : '—', gl, '')}
+      ${gymStat('Protein / hari', c.protein ? Math.round(c.protein) + ' g' : '—', c.water ? 'air ± ' + fmt1(c.water) + ' L' : '', '')}
+    </div>
+    ${c.ideal ? `<div class="sub wrap">Berat ideal (BMI normal) untuk tinggi ${fmt1(c.h)} cm: <b>${Math.round(c.ideal[0])}–${Math.round(c.ideal[1])} kg</b>.</div>` : ''}
+    <button class="btn" data-gym="body">${ic('plus')}Catat berat & ukuran</button>
+    ${c.logs.filter(x => num(x.weight) > 0).length ? `<div><b>Berat badan (kg)</b>${miniLine(c.logs.filter(x => num(x.weight) > 0).map(x => ({ d: x.date, v: num(x.weight) })), 'kg', 'Berat badan')}</div>` : ''}
+    ${fatSeries().length ? `<div><b>Lemak tubuh (%)</b>${miniLine(fatSeries(), '%', 'Lemak tubuh')}</div>` : ''}
+    <p class="sub wrap">Perkiraan: lemak tubuh memakai rumus US Navy (pita ukur), kalori memakai Mifflin-St Jeor/Katch-McArdle. Hasil bisa berbeda dengan alat ukur; untuk kondisi kesehatan tertentu, konsultasikan ke dokter atau ahli gizi.</p>
+    ${c.logs.length ? `<details><summary class="sub">Riwayat ukuran (${c.logs.length})</summary>${c.logs.slice().reverse().slice(0, 12).map(x => `<div class="row"><div class="grow"><b>${esc(dLbl(x.date))}</b> <span class="sub">${[num(x.weight) && kg(num(x.weight)), num(x.waist) && 'pinggang ' + fmt1(num(x.waist)), num(x.neck) && 'leher ' + fmt1(num(x.neck)), num(x.hip) && 'pinggul ' + fmt1(num(x.hip))].filter(Boolean).join(' · ')}</span></div><button class="btn ghost" data-gymdel="${esc(x.id)}" style="min-height:34px;padding:4px 10px">Hapus</button></div>`).join('')}</details>` : ''}
+  </div>`;
+}
+function fatSeries() {
+  const b = bodyCfg(); if (!b) return [];
+  const male = b.sex !== 'p', h = num(b.height), out = [];
+  let w = 0;
+  for (const x of gymLogs('body')) {
+    if (num(x.weight)) w = num(x.weight);
+    const wa = num(x.waist), ne = num(x.neck), hi = num(x.hip); if (!h || !wa || !ne) continue;
+    let f = male ? (wa > ne ? 495 / (1.0324 - 0.19077 * Math.log10(wa - ne) + 0.15456 * Math.log10(h)) - 450 : 0)
+                 : (hi ? 495 / (1.29579 - 0.35004 * Math.log10(wa + hi - ne) + 0.22100 * Math.log10(h)) - 450 : 0);
+    if (f > 2 && f < 70) out.push({ d: x.date, v: f });
+  }
+  return out;
+}
+
+function planCard() {
+  const ps = gymPlans(), wd = new Date().getDay() + 1, tk = todayKey(), logs = gymLogs('workout');
+  const today = ps.filter(p => (p.days || []).includes(wd));
+  const doneToday = id => logs.find(l => l.planId === id && l.date === tk);
+  return `<div class="card stack"><h2>${ic('activity','pink')}Latihan hari ini</h2>
+    ${today.map(p => { const d = doneToday(p.id); return `<div class="row"><div class="grow"><b>${esc(p.name)}</b><div class="sub">${pad(p.hour)}:${pad(p.minute)} · ${(p.exercises || []).length} gerakan${d ? ' · ✓ selesai' : ''}</div></div>
+      <button class="btn ${d ? 'ghost' : ''}" data-gym="log:${esc(p.id)}" style="min-height:40px;padding:6px 14px">${d ? 'Ubah' : 'Mulai'}</button></div>`; }).join('') || `<div class="empty">${ps.length ? 'Hari ini jadwal istirahat. Pemulihan juga bagian dari latihan.' : 'Belum ada program. Buat program di bawah.'}</div>`}
+  </div>
+  <div class="card stack"><h2>${ic('calendar','cyan')}Program latihan</h2>
+    ${ps.map(p => `<div class="row"><div class="grow" data-gym="plan:${esc(p.id)}" style="cursor:pointer;min-width:0"><b>${esc(p.name)}</b><div class="sub">${esc(daysTxt(p.days))} · ${pad(p.hour)}:${pad(p.minute)}${p.remind !== false ? ' · ada alarm' : ''}</div>
+      <div class="sub wrap">${(p.exercises || []).map(e => esc(e.name) + ' ' + (num(e.sets) || 3) + '×' + (num(e.reps) || 10) + (num(e.weight) ? ' @' + fmt1(num(e.weight)) + 'kg' : '')).join(' · ')}</div></div>
+      <button class="btn ghost" data-gym="log:${esc(p.id)}" style="min-height:38px;padding:6px 12px">Catat</button></div>`).join('')}
+    <button class="btn" data-gym="plan:">${ic('plus')}Program baru</button>
+    ${ps.length ? '' : `<div class="sub">Atau mulai dari contoh:</div><div class="chips">${Object.keys(GYM_TPL).map(k => `<button class="chip" data-gym="tpl:${esc(k)}">${esc(k)}</button>`).join('')}</div>`}
+  </div>`;
+}
+const GYM_TPL = {
+  'Full body': [['Squat', 3, 10], ['Bench press', 3, 10], ['Barbell row', 3, 10], ['Overhead press', 3, 10], ['Plank (detik)', 3, 45]],
+  'Push': [['Bench press', 4, 8], ['Incline dumbbell press', 3, 10], ['Overhead press', 3, 10], ['Lateral raise', 3, 15], ['Triceps pushdown', 3, 12]],
+  'Pull': [['Deadlift', 3, 5], ['Lat pulldown', 3, 10], ['Seated row', 3, 10], ['Face pull', 3, 15], ['Biceps curl', 3, 12]],
+  'Legs': [['Squat', 4, 8], ['Romanian deadlift', 3, 10], ['Leg press', 3, 12], ['Leg curl', 3, 12], ['Calf raise', 4, 15]],
+};
+const volOf = l => (l.ex || []).reduce((s, e) => s + (e.sets || []).reduce((a, x) => a + num(x.r) * num(x.w), 0), 0);
+
+function progressCard() {
+  const logs = gymLogs('workout');
+  if (!logs.length) return `<div class="card stack"><h2>${ic('chart','blue')}Progres latihan</h2><div class="empty">Catat latihan pertamamu. Grafik kekuatan & volume muncul di sini.</div></div>`;
+  const names = [...new Set(logs.flatMap(l => (l.ex || []).filter(e => (e.sets || []).some(s => num(s.r) > 0)).map(e => e.name)))];
+  if (!names.includes(gymEx)) gymEx = names[0] || '';
+  const pts = [], rows = [];
+  for (const l of logs) {
+    const e = (l.ex || []).find(x => x.name === gymEx); if (!e) continue;
+    const ss = (e.sets || []).filter(s => num(s.r) > 0);
+    if (!ss.length) continue;
+    const best = Math.max(...ss.map(s => e1rm(num(s.w), num(s.r)))), top = Math.max(...ss.map(s => num(s.w))), vol = ss.reduce((a, s) => a + num(s.r) * num(s.w), 0), reps = ss.reduce((a, s) => a + num(s.r), 0);
+    if (best > 0) pts.push({ d: l.date, v: best });
+    rows.push({ d: l.date, ss, top, vol, reps });
+  }
+  const pr = rows.length ? Math.max(...rows.map(r => r.top)) : 0, best1 = pts.length ? Math.max(...pts.map(p => p.v)) : 0;
+  const last = rows[rows.length - 1], prev = rows[rows.length - 2];
+  const wk = Date.now() - 7 * 864e5, week = logs.filter(l => +new Date(l.date + 'T12:00:00') >= wk);
+  return `<div class="card stack"><h2>${ic('chart','blue')}Progres latihan</h2>
+    <div class="gstats">${gymStat('Sesi 7 hari', week.length, '', '')}${gymStat('Volume 7 hari', Math.round(week.reduce((a, l) => a + volOf(l), 0)).toLocaleString('id-ID') + ' kg', '', '')}</div>
+    <div class="chips">${names.map(n => `<button class="chip ${n === gymEx ? 'on' : ''}" data-gymex="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    ${rows.length ? `<div class="gstats">
+      ${gymStat('Beban terberat', pr ? kg(pr) : '—', '', '')}
+      ${gymStat('Perkiraan 1RM', best1 ? kg(best1) : '—', 'rumus Epley', '')}
+      ${gymStat('Sesi terakhir', last.ss.map(s => num(s.r) + (num(s.w) ? '×' + fmt1(num(s.w)) : '')).join(', '), last.vol && prev && prev.vol ? (last.vol >= prev.vol ? '+' : '') + Math.round(100 * (last.vol - prev.vol) / prev.vol) + '% volume' : '', last.vol && prev && last.vol < prev.vol ? 'warn' : '')}
+      ${gymStat('Total repetisi', last.reps, dLbl(last.d), '')}
+    </div>
+    ${pts.length ? `<div><b>Perkiraan 1RM ${esc(gymEx)} (kg)</b>${miniLine(pts, 'kg', 'Perkiraan 1RM ' + gymEx)}</div>` : '<div class="sub wrap">Isi beban (kg) saat mencatat supaya grafik kekuatan muncul.</div>'}
+    ${rows.length > 1 ? `<div><b>Volume ${esc(gymEx)} per sesi (kg)</b>${miniLine(rows.filter(r => r.vol > 0).map(r => ({ d: r.d, v: r.vol })), 'kg', 'Volume ' + gymEx)}</div>` : ''}` : ''}
+    <details><summary class="sub">Riwayat latihan (${logs.length})</summary>${logs.slice().reverse().slice(0, 15).map(l => `<div class="row"><div class="grow"><b>${esc(l.planName || 'Latihan')}</b> <span class="sub">${esc(dLbl(l.date))} · ${(l.ex || []).length} gerakan · ${Math.round(volOf(l)).toLocaleString('id-ID')} kg</span></div><button class="btn ghost" data-gymdel="${esc(l.id)}" style="min-height:34px;padding:4px 10px">Hapus</button></div>`).join('')}</details>
+  </div>`;
+}
+
+function gymView() { return planCard() + progressCard() + bodyCard(); }
+
+// ---- lembar isian ----
+function gymProfileSheet() {
+  const b = bodyCfg() || { sex: 'l', activity: 1.375, goal: 'jaga' };
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Data badan</h2>
+    <div class="days" id="gSex"><button type="button" data-v="l" class="${b.sex !== 'p' ? 'on' : ''}">Laki-laki</button><button type="button" data-v="p" class="${b.sex === 'p' ? 'on' : ''}">Perempuan</button></div>
+    <div class="g2"><label class="sub">Umur (tahun)<input id="gAge" inputmode="numeric" value="${esc(ageOf(b) || '')}" placeholder="mis. 28"></label><label class="sub">Tinggi (cm)<input id="gH" inputmode="decimal" value="${esc(b.height || '')}" placeholder="mis. 170"></label></div>
+    <label class="sub">Aktivitas<select id="gAct">${ACT.map(a => `<option value="${a[0]}" ${num(b.activity) === a[0] ? 'selected' : ''}>${a[1]}</option>`).join('')}</select></label>
+    <label class="sub">Tujuan<select id="gGoal">${GOALS.map(g => `<option value="${g[0]}" ${b.goal === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></label>
+    <div class="err" id="gErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="gCancel" style="flex:1">Batal</button><button class="btn" id="gSave" style="flex:2">Simpan</button></div></div>`;
+  $('#sheet').classList.add('open');
+  let sex = b.sex === 'p' ? 'p' : 'l';
+  $('#gSex').onclick = e => { const t = e.target.closest('button'); if (!t) return; sex = t.dataset.v; $('#gSex').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t)); };
+  $('#gCancel').onclick = closeSheet;
+  $('#gSave').onclick = () => {
+    const age = num($('#gAge').value), h = num($('#gH').value);
+    if (age < 10 || age > 100) { $('#gErr').textContent = 'Isi umur 10–100 tahun.'; return; }
+    if (h < 100 || h > 230) { $('#gErr').textContent = 'Isi tinggi badan dalam cm (100–230).'; return; }
+    change('body', 'setting', { sex, birthYear: new Date().getFullYear() - Math.round(age), height: h, activity: num($('#gAct').value), goal: $('#gGoal').value }, false);
+    closeSheet();
+  };
+}
+function gymBodySheet() {
+  const c = bodyCalc(), female = c.b && c.b.sex === 'p';
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Catat berat & ukuran</h2>
+    <div class="g2"><label class="sub">Tanggal<input id="bD" type="date" value="${todayKey()}" max="${todayKey()}"></label><label class="sub">Berat (kg)<input id="bW" inputmode="decimal" placeholder="${c.w ? fmt1(c.w) : 'mis. 70,5'}"></label></div>
+    <div class="sub wrap">Untuk menghitung lemak tubuh, ukur dengan pita ukur (cm): pinggang setinggi pusar, leher di bawah jakun${female ? ', pinggul di bagian terlebar' : ''}. Boleh dikosongkan.</div>
+    <div class="g2"><label class="sub">Pinggang (cm)<input id="bWa" inputmode="decimal" placeholder="${c.waist ? fmt1(c.waist) : ''}"></label><label class="sub">Leher (cm)<input id="bN" inputmode="decimal" placeholder="${c.neck ? fmt1(c.neck) : ''}"></label></div>
+    ${female ? `<label class="sub">Pinggul (cm)<input id="bHi" inputmode="decimal" placeholder="${c.hip ? fmt1(c.hip) : ''}"></label>` : ''}
+    <div class="err" id="bErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="bCancel" style="flex:1">Batal</button><button class="btn" id="bSave" style="flex:2">Simpan</button></div></div>`;
+  $('#sheet').classList.add('open'); $('#bW').focus();
+  $('#bCancel').onclick = closeSheet;
+  $('#bSave').onclick = () => {
+    const w = num($('#bW').value), wa = num($('#bWa').value), ne = num($('#bN').value), hi = $('#bHi') ? num($('#bHi').value) : 0, d = $('#bD').value || todayKey();
+    if (!w && !wa && !ne && !hi) { $('#bErr').textContent = 'Isi minimal berat badan atau salah satu ukuran.'; return; }
+    if (w && (w < 25 || w > 300)) { $('#bErr').textContent = 'Berat badan harus 25–300 kg.'; return; }
+    if ((wa && (wa < 40 || wa > 250)) || (ne && (ne < 20 || ne > 70)) || (hi && (hi < 50 || hi > 250))) { $('#bErr').textContent = 'Cek lagi ukuran lingkar (cm).'; return; }
+    if (wa && ne && wa <= ne) { $('#bErr').textContent = 'Lingkar pinggang harus lebih besar dari leher.'; return; }
+    const id = uuid(); change(id, 'gymlog', { id, type: 'body', date: d, at: Date.now(), weight: w || '', waist: wa || '', neck: ne || '', hip: hi || '' }, false);
+    closeSheet();
+  };
+}
+function gymPlanSheet(pid, tpl) {
+  const cur = pid ? gymPlans().find(p => p.id === pid) : null;
+  const p = cur ? JSON.parse(JSON.stringify(cur)) : { id: uuid(), name: tpl || '', days: [2, 4, 6], hour: 17, minute: 0, remind: true, createdAt: Date.now(),
+    exercises: (GYM_TPL[tpl] || [['', 3, 10]]).map(e => ({ id: uuid(), name: e[0], sets: e[1], reps: e[2], weight: '' })) };
+  let days = [...(p.days || [])];
+  const exRow = e => `<div class="gex" data-eid="${esc(e.id)}"><input class="exN" value="${esc(e.name)}" placeholder="Gerakan, mis. Squat"><div class="gexn"><label>Set<input class="exS" inputmode="numeric" value="${esc(e.sets)}"></label><label>Rep<input class="exR" inputmode="numeric" value="${esc(e.reps)}"></label><label>Kg<input class="exW" inputmode="decimal" value="${esc(e.weight)}" placeholder="0"></label><button type="button" class="exDel" aria-label="Hapus gerakan">×</button></div></div>`;
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${cur ? 'Ubah program' : 'Program latihan baru'}</h2>
+    <input id="pN" value="${esc(p.name)}" placeholder="Nama, mis. Push day / Kaki">
+    <div class="days" id="pDays">${DAYS.map((d, i) => `<button type="button" data-d="${i + 1}" class="${days.includes(i + 1) ? 'on' : ''}">${d}</button>`).join('')}</div>
+    <div class="g2"><label class="sub">Jam latihan<input type="time" id="pT" value="${pad(p.hour)}:${pad(p.minute)}"></label><label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:18px"><input type="checkbox" id="pRem" ${p.remind !== false ? 'checked' : ''} style="width:20px;height:20px"> Alarm pengingat</label></div>
+    <b>Gerakan</b><div id="pEx" class="stack">${(p.exercises || []).map(exRow).join('')}</div>
+    <button type="button" class="btn ghost" id="pAdd">${ic('plus')}Tambah gerakan</button>
+    <div class="err" id="pErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="pCancel" style="flex:1">Batal</button><button class="btn" id="pSave" style="flex:2">Simpan</button></div>
+    ${cur ? '<button class="btn red" id="pDel" style="width:100%">Hapus program</button>' : ''}</div>`;
+  $('#sheet').classList.add('open'); if (!p.name) $('#pN').focus();
+  $('#pDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = +b.dataset.d; days = days.includes(d) ? days.filter(x => x !== d) : [...days, d].sort(); b.classList.toggle('on'); };
+  $('#pAdd').onclick = () => { $('#pEx').insertAdjacentHTML('beforeend', exRow({ id: uuid(), name: '', sets: 3, reps: 10, weight: '' })); const all = $('#pEx').querySelectorAll('.exN'); all[all.length - 1].focus(); };
+  $('#pEx').onclick = e => { const b = e.target.closest('.exDel'); if (b) b.closest('.gex').remove(); };
+  $('#pCancel').onclick = closeSheet;
+  $('#pSave').onclick = () => {
+    const ex = [...$('#pEx').querySelectorAll('.gex')].map(r => ({ id: r.dataset.eid, name: r.querySelector('.exN').value.trim(), sets: Math.max(1, Math.min(12, Math.round(num(r.querySelector('.exS').value)) || 3)), reps: Math.max(1, Math.min(200, Math.round(num(r.querySelector('.exR').value)) || 10)), weight: num(r.querySelector('.exW').value) || '' })).filter(x => x.name);
+    const name = $('#pN').value.trim();
+    if (!name) { $('#pErr').textContent = 'Beri nama programnya.'; return; }
+    if (!ex.length) { $('#pErr').textContent = 'Tambahkan minimal satu gerakan.'; return; }
+    if (!days.length) { $('#pErr').textContent = 'Pilih minimal satu hari latihan.'; return; }
+    const [h, m] = ($('#pT').value || '17:00').split(':').map(Number);
+    const np = Object.assign({}, p, { name, days, hour: h, minute: m, remind: $('#pRem').checked, exercises: ex });
+    change(np.id, 'gym', np, false);
+    gymSyncRem(np);
+    closeSheet();
+  };
+  const del = $('#pDel');
+  if (del) del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Ketuk lagi untuk menghapus (catatan latihan tetap ada)'; return; } change(p.id, 'gym', {}, true); gymSyncRem(Object.assign({}, p, { remind: false })); closeSheet(); };
+}
+/** Program gym dengan alarm = satu jadwal di daftar alarm (ikut Touch Bar, notifikasi HP & widget). */
+function gymSyncRem(p) {
+  const rid = 'gym-' + p.id, ex = list('reminder').find(r => r.id === rid);
+  if (p.remind === false) { if (ex) change(rid, 'reminder', {}, true); return; }
+  change(rid, 'reminder', Object.assign({}, ex || { enabled: true, sound: 'Glass', note: '' }, { id: rid, gymPlan: p.id, emoji: '🏋️', hour: p.hour, minute: p.minute, days: p.days,
+    title: 'Gym · ' + p.name, message: (p.exercises || []).slice(0, 4).map(e => e.name).join(', ') }), false);
+}
+function gymLogSheet(pid) {
+  const p = gymPlans().find(x => x.id === pid); if (!p) return;
+  const logs = gymLogs('workout'), tk = todayKey(), cur = logs.find(l => l.planId === pid && l.date === tk);
+  const lastOf = name => { for (let i = logs.length - 1; i >= 0; i--) { if (cur && logs[i].id === cur.id) continue; const e = (logs[i].ex || []).find(x => x.name === name); if (e) return e; } return null; };
+  const exs = (p.exercises || []).map(e => {
+    const done = cur && (cur.ex || []).find(x => x.name === e.name), prev = lastOf(e.name);
+    const n = done ? done.sets.length : Math.max(1, num(e.sets) || 3);
+    const sets = Array.from({ length: n }, (_, i) => done ? done.sets[i] : { r: '', w: '', pr: (prev && prev.sets[i] && num(prev.sets[i].r)) || num(e.reps) || 10, pw: (prev && prev.sets[i] && num(prev.sets[i].w)) || num(e.weight) || '' });
+    return { name: e.name, sets, prev };
+  });
+  const setRow = (s, i) => `<div class="gset"><span class="sub">Set ${i + 1}</span><input class="sR" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.pr || '')}" aria-label="Repetisi"><span class="sub">rep</span><input class="sW" inputmode="decimal" value="${esc(s.w)}" placeholder="${esc(s.pw || '')}" aria-label="Beban kg"><span class="sub">kg</span></div>`;
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${esc(p.name)}</h2>
+    <label class="sub">Tanggal<input id="lD" type="date" value="${esc(cur ? cur.date : tk)}" max="${tk}"></label>
+    <div class="sub wrap">Angka abu-abu = target/terakhir kali. Ketuk ✓ untuk menyalin, atau isi angka yang benar-benar kamu lakukan.</div>
+    ${exs.map((e, k) => `<div class="glog" data-k="${k}"><div style="display:flex;align-items:center;gap:8px"><b class="grow">${esc(e.name)}</b><button type="button" class="btn ghost lCopy" style="min-height:34px;padding:4px 10px">✓ Sesuai target</button></div>
+      ${e.prev ? `<div class="sub">Terakhir: ${e.prev.sets.map(s => num(s.r) + (num(s.w) ? '×' + fmt1(num(s.w)) : '')).join(', ')}</div>` : ''}
+      <div class="lSets">${e.sets.map(setRow).join('')}</div><button type="button" class="lnk lAdd" style="margin:0">+ set</button></div>`).join('')}
+    <div class="err" id="lErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="lCancel" style="flex:1">Batal</button><button class="btn" id="lSave" style="flex:2">Simpan latihan</button></div></div>`;
+  $('#sheet').classList.add('open');
+  $('#sheetBody').onclick = e => {
+    const g = e.target.closest('.glog'); if (!g) return;
+    if (e.target.closest('.lCopy')) g.querySelectorAll('.gset').forEach(r => { const R = r.querySelector('.sR'), W = r.querySelector('.sW'); if (!R.value) R.value = R.placeholder; if (!W.value) W.value = W.placeholder; });
+    if (e.target.closest('.lAdd')) { const box = g.querySelector('.lSets'), n = box.children.length, last = box.lastElementChild; box.insertAdjacentHTML('beforeend', setRow({ r: '', w: '', pr: last ? (last.querySelector('.sR').value || last.querySelector('.sR').placeholder) : 10, pw: last ? (last.querySelector('.sW').value || last.querySelector('.sW').placeholder) : '' }, n)); }
+  };
+  $('#lCancel').onclick = () => { $('#sheetBody').onclick = null; closeSheet(); };
+  $('#lSave').onclick = () => {
+    const ex = [...$('#sheetBody').querySelectorAll('.glog')].map(g => ({ name: exs[+g.dataset.k].name, sets: [...g.querySelectorAll('.gset')].map(r => ({ r: Math.round(num(r.querySelector('.sR').value)), w: num(r.querySelector('.sW').value) })).filter(s => s.r > 0 && s.r <= 500 && s.w >= 0 && s.w <= 1000) })).filter(e => e.sets.length);
+    if (!ex.length) { $('#lErr').textContent = 'Isi repetisi minimal satu set (atau ketuk ✓ Sesuai target).'; return; }
+    const id = cur ? cur.id : uuid();
+    change(id, 'gymlog', { id, type: 'workout', date: $('#lD').value || tk, at: cur ? cur.at : Date.now(), planId: p.id, planName: p.name, ex }, false);
+    gymEx = ex[0].name; $('#sheetBody').onclick = null; closeSheet();
+  };
 }
 
 // ---------- Sekolah ----------
@@ -1676,7 +1975,7 @@ function accView() {
     <input id="pwNew" type="password" autocomplete="new-password" placeholder="Kata sandi baru (min. 6)"><button class="btn ghost" data-act="setPass">Simpan kata sandi</button><div id="pwMsg" class="sub"></div></div>
   ${inviteCards()}${partnersCard()}
   ${uType() === 'pekerja' ? '' : famCard()}
-  <div class="card stack"><h2>${ic('cloud','cyan')}Sinkron</h2><div>${navigator.onLine ? ic('wifi','green') + ' Online' : ic('wifioff','gold') + ' Offline — perubahan disimpan di HP'}</div>
+  <div class="card stack"><h2>${ic('cloud','cyan')}Sinkron</h2><div id="syncStat">${syncStatHtml()}</div>
     <div class="sub">${S.lastSync ? 'Terakhir: ' + esc(new Date(S.lastSync).toLocaleString('id-ID')) : 'Belum pernah'}${Object.keys(S.pending).length ? ' · ' + Object.keys(S.pending).length + ' menunggu' : ''}</div>
     ${syncState === 'err' ? `<div class="err">${esc(syncMsg)}</div>` : ''}<button class="btn ghost" data-act="syncNow">Sinkron sekarang</button></div>
   <div class="card"><h2>${ic('phone','cyan')}Perangkat</h2>${(S.devices || []).map(d => `<div class="row">${d.platform === 'mac' ? ic('laptop','purple') : ic('phone','purple')}<div class="grow">${esc(d.label || 'Perangkat')}</div>${d.this ? '<span class="badge">ini</span>' : ''}</div>`).join('') || '<div class="empty">Memuat…</div>'}</div>
@@ -1758,9 +2057,13 @@ $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 // ---------- interaksi ----------
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; render(); if (['acc', 'sched', 'todo'].includes(tab) && !ctx) loadShare(); if (tab === 'acc' && !ctx) { loadMe(); loadPay(); loadFam(); } if (tab === 'school') refreshClasses(); scrollTo(0, 0); };
 $('#app').addEventListener('click', async e => {
-  const t = e.target.closest('[data-share],[data-pacc],[data-prej],[data-punlink],[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-goto],[data-hwdel],[data-hwedit],[data-grade],[data-lestask],[data-lesnone],[data-gsub],[data-gp],[data-plan],[data-member],[data-unlink],[data-invite],#logoutYes');
+  const t = e.target.closest('[data-stab],[data-gym],[data-gymdel],[data-gymex],[data-share],[data-pacc],[data-prej],[data-punlink],[data-toggle],[data-edit],[data-check],[data-del],[data-act],[data-prof],[data-day],[data-les],[data-hw],[data-goto],[data-hwdel],[data-hwedit],[data-grade],[data-lestask],[data-lesnone],[data-gsub],[data-gp],[data-plan],[data-member],[data-unlink],[data-invite],#logoutYes');
   if (!t) return;
   const d = t.dataset;
+  if (d.stab) { schedTab = d.stab; render(); return; }
+  if (d.gymex) { gymEx = d.gymex; render(); return; }
+  if (d.gymdel) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Yakin?'; return; } change(d.gymdel, 'gymlog', {}, true); return; }
+  if (d.gym) { const [k, v] = [d.gym.split(':')[0], d.gym.slice(d.gym.indexOf(':') + 1)]; if (k === 'profile') gymProfileSheet(); else if (k === 'body') { if (!bodyCfg()) gymProfileSheet(); else gymBodySheet(); } else if (k === 'plan') gymPlanSheet(v || null); else if (k === 'tpl') gymPlanSheet(null, v); else if (k === 'log') gymLogSheet(v); return; }
   if (d.share) { const [k, i] = d.share.split(':'); shareSheet(k, i); return; }
   if (d.pacc || d.prej) { const link = d.pacc || d.prej; if (!S.demo) { try { await rpc('pr_partner_respond', { p_key: S.key, p_link: link, p_accept: !!d.pacc }); } catch (e) {} } else if (shareData) shareData.partners = shareData.partners.map(p => p.link === link ? Object.assign(p, { status: d.pacc ? 'ok' : 'x' }) : p).filter(p => p.status !== 'x'); await loadShare(); render(); return; }
   if (d.punlink) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Yakin?'; return; } if (!S.demo) { try { await rpc('pr_partner_remove', { p_key: S.key, p_link: d.punlink }); } catch (e) {} } else if (shareData) shareData.partners = shareData.partners.filter(p => p.link !== d.punlink); await loadShare(); await sync(); render(); return; }

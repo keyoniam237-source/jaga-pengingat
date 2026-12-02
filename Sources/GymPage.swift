@@ -515,7 +515,10 @@ private struct BodyLogger: View {
     let onSave: (GymLog) -> Void
     let onClose: () -> Void
     @State private var date = Date()
-    @State private var w = "", waist = "", neck = "", hip = ""
+    @State private var w = ""
+    @State private var waist = ""
+    @State private var neck = ""
+    @State private var hip = ""
     @State private var err: String?
 
     var body: some View {

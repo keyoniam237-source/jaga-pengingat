@@ -64,9 +64,10 @@ struct GymSet: Codable, Equatable {
 struct GymLogExercise: Codable, Equatable {
     var name = ""
     var sets: [GymSet] = []
+    var note: String?
     init(name: String, sets: [GymSet]) { self.name = name; self.sets = sets }
-    enum CodingKeys: String, CodingKey { case name, sets }
-    init(from d: Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); name = c.v(.name, ""); sets = c.v(.sets, []) }
+    enum CodingKeys: String, CodingKey { case name, sets, note }
+    init(from d: Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); name = c.v(.name, ""); sets = c.v(.sets, []); note = try? c.decodeIfPresent(String.self, forKey: .note) }
 }
 
 /// Catatan latihan (type "workout") atau ukuran badan (type "body").
@@ -82,14 +83,18 @@ struct GymLog: Syncable, Identifiable {
     var waist: Double = 0
     var neck: Double = 0
     var hip: Double = 0
+    /// durasi latihan (menit) & rasa latihan, diisi dari HP
+    var dur: Int = 0
+    var feel: String?
     var updatedAt: Int64 = 0
     init() {}
-    enum CodingKeys: String, CodingKey { case id, type, date, at, planId, planName, ex, weight, waist, neck, hip, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, type, date, at, planId, planName, ex, weight, waist, neck, hip, dur, feel, updatedAt }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = c.v(.id, UUID()); type = c.v(.type, "workout"); date = c.v(.date, Store.todayKey); at = Int64(flexNum(c, .at))
         planId = try? c.decodeIfPresent(String.self, forKey: .planId); planName = try? c.decodeIfPresent(String.self, forKey: .planName)
         ex = c.v(.ex, []); weight = flexNum(c, .weight); waist = flexNum(c, .waist); neck = flexNum(c, .neck); hip = flexNum(c, .hip)
+        dur = Int(flexNum(c, .dur)); feel = try? c.decodeIfPresent(String.self, forKey: .feel)
         updatedAt = c.v(.updatedAt, 0)
     }
     func encode(to e: Encoder) throws {
@@ -98,6 +103,8 @@ struct GymLog: Syncable, Identifiable {
         try c.encode(updatedAt, forKey: .updatedAt)
         if type == "workout" {
             try c.encodeIfPresent(planId, forKey: .planId); try c.encodeIfPresent(planName, forKey: .planName); try c.encode(ex, forKey: .ex)
+            if dur > 0 { try c.encode(dur, forKey: .dur) }
+            try c.encodeIfPresent(feel, forKey: .feel)
         } else {
             for (k, v) in [(CodingKeys.weight, weight), (.waist, waist), (.neck, neck), (.hip, hip)] {
                 if v > 0 { try c.encode(v, forKey: k) } else { try c.encode("", forKey: k) }

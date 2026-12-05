@@ -77,7 +77,17 @@ input::placeholder,textarea::placeholder{color:#8a94a6;-webkit-text-fill-color:#
 .gexn input,.gset input{height:44px;padding:0 6px;font-size:16px;line-height:44px;text-align:center;width:100%;box-sizing:border-box}
 .gexn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px}.exDel{height:44px}
 .gex .exN{height:46px;padding:0 12px;font-size:16px}
-.gset{grid-template-columns:44px minmax(0,1fr) 40px minmax(0,1fr) 22px}
+.gset{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 48px 36px;gap:8px;align-items:center;margin-top:6px}
+.gset.gsh{margin-top:2px}.gset.gsh span{font-size:11.5px;color:var(--mute);text-align:center;font-weight:600}.gset.gsh span:first-child{text-align:left}
+.gset .gn{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);text-align:left;padding-left:4px}
+.gset .sOk{height:44px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--mute);font-size:18px;font-weight:800;cursor:pointer}
+.gset.ok .sOk{background:var(--green);border-color:var(--green);color:#fff}.gset.ok input{border-color:var(--green)}
+.gset .sDel{height:44px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;border-radius:10px}
+.glh{display:flex;align-items:center;gap:8px;justify-content:space-between}.glh b{font-size:16px;min-width:0;overflow-wrap:anywhere}.glh .lCopy{min-height:36px;padding:4px 10px;font-size:13px;flex:none}
+.glf{display:flex;justify-content:space-between;align-items:center;margin-top:6px}.glf .lnk{margin:0;font-weight:700}
+.lNote{margin-top:6px;height:44px;font-size:15px}
+.gsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gsum>div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.gsum b{font-size:17px;font-variant-numeric:tabular-nums}
+.rest{display:none;align-items:center;gap:8px;justify-content:center;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--green) 18%,transparent);font-size:15px}.rest.on{display:flex}.rest .lnk{margin:0}
 #pType{flex-wrap:wrap;overflow:visible}#pType .chip{flex:none}.gexn label{text-align:center}
 [data-wform] input{height:48px;padding:0 12px;font-size:16px}[data-wform] .btn{min-height:48px}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#141b27;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:.2s;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.25)}#toast.show{opacity:1;transform:translate(-50%,0)}
@@ -85,7 +95,7 @@ input::placeholder,textarea::placeholder{color:#8a94a6;-webkit-text-fill-color:#
 .gstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gst{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}.gst b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.gst .badge{align-self:flex-start;font-weight:600;white-space:normal}
 .badge.bad{background:light-dark(#fbe6e3,#3a1f1c);color:var(--bad)}
 .gex{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px}.gexn{display:grid;grid-template-columns:1fr 1fr 1fr 36px;gap:6px;align-items:end}.gexn label{font-size:12px;color:var(--mute);display:grid;gap:2px}.gexn input{min-width:0;padding:8px}.exDel{height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--bad);font-size:20px;cursor:pointer}
-.glog{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}.gset{display:grid;grid-template-columns:48px minmax(0,1fr) 28px minmax(0,1fr) 22px;gap:6px;align-items:center}.gset input{min-width:0;padding:8px;text-align:center}
+.glog{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}.gset input{min-width:0;padding:8px;text-align:center}
 details summary{cursor:pointer;padding:6px 0}
 .badge.sh{background:light-dark(#e6f0fb,#1a2a3d);color:var(--cyan);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .shb{width:38px;height:38px;flex:none;border-radius:12px;border:1px solid var(--line);background:none;color:var(--cyan);display:grid;place-items:center;cursor:pointer}.shb .ic{width:18px;height:18px}
@@ -1455,7 +1465,7 @@ function progressCard() {
     </div>
     ${pts.length ? `<div><b>Perkiraan 1RM ${esc(gymEx)} (kg)</b>${miniLine(pts, 'kg', 'Perkiraan 1RM ' + gymEx)}</div>` : '<div class="sub wrap">Isi beban (kg) saat mencatat supaya grafik kekuatan muncul.</div>'}
     ${rows.length > 1 ? `<div><b>Volume ${esc(gymEx)} per sesi (kg)</b>${miniLine(rows.filter(r => r.vol > 0).map(r => ({ d: r.d, v: r.vol })), 'kg', 'Volume ' + gymEx)}</div>` : ''}` : ''}
-    <details><summary class="sub">Riwayat latihan (${logs.length})</summary>${logs.slice().reverse().slice(0, 15).map(l => `<div class="row"><div class="grow"><b>${esc(l.planName || 'Latihan')}</b> <span class="sub">${esc(dLbl(l.date))} · ${(l.ex || []).length} gerakan · ${Math.round(volOf(l)).toLocaleString('id-ID')} kg</span></div><button class="btn ghost" data-gymdel="${esc(l.id)}" style="min-height:34px;padding:4px 10px">Hapus</button></div>`).join('')}</details>
+    <details><summary class="sub">Riwayat latihan (${logs.length})</summary>${logs.slice().reverse().slice(0, 15).map(l => `<div class="row"><div class="grow"><b>${esc(l.planName || 'Latihan')}</b> <span class="sub">${esc(dLbl(l.date))} · ${(l.ex || []).length} gerakan · ${Math.round(volOf(l)).toLocaleString('id-ID')} kg${l.dur ? ' · ' + l.dur + ' mnt' : ''}${l.feel ? ' · ' + esc(l.feel) : ''}</span></div><button class="btn ghost" data-gymdel="${esc(l.id)}" style="min-height:34px;padding:4px 10px">Hapus</button></div>`).join('')}</details>
   </div>`;
 }
 
@@ -1583,38 +1593,97 @@ function gymMigrate() {
   if (ctx) return;
   for (const p of gymPlans()) if (p.remind !== false && !p.remId) gymSyncRem(p);
 }
+let restT = null;
+function restTimer(sec) {
+  clearInterval(restT);
+  let left = sec, t = document.getElementById('restBar');
+  if (!t) return;
+  const draw = () => { t.innerHTML = left > 0 ? `${ic('hourglass')} Istirahat <b>${Math.floor(left / 60)}:${pad(left % 60)}</b> <button type="button" class="lnk" id="restStop">Lewati</button>` : `${ic('activity')} <b>Waktunya set berikutnya!</b>`; t.classList.toggle('on', true);
+    const st = document.getElementById('restStop'); if (st) st.onclick = () => { clearInterval(restT); t.classList.remove('on'); t.innerHTML = ''; }; };
+  draw();
+  restT = setInterval(() => { left--; if (!document.getElementById('restBar')) { clearInterval(restT); return; } draw(); if (left <= 0) { clearInterval(restT); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} setTimeout(() => { const b = document.getElementById('restBar'); if (b) { b.classList.remove('on'); b.innerHTML = ''; } }, 4000); } }, 1000);
+}
 function gymLogSheet(pid) {
   const p = gymPlans().find(x => x.id === pid); if (!p) return;
   const logs = gymLogs('workout'), tk = todayKey(), cur = logs.find(l => l.planId === pid && l.date === tk);
   const lastOf = name => { for (let i = logs.length - 1; i >= 0; i--) { if (cur && logs[i].id === cur.id) continue; const e = (logs[i].ex || []).find(x => x.name === name); if (e) return e; } return null; };
-  const exs = (p.exercises || []).map(e => {
-    const done = cur && (cur.ex || []).find(x => x.name === e.name), prev = lastOf(e.name);
-    const n = done ? done.sets.length : Math.max(1, num(e.sets) || 3);
-    const sets = Array.from({ length: n }, (_, i) => done ? done.sets[i] : { r: '', w: '', pr: (prev && prev.sets[i] && num(prev.sets[i].r)) || num(e.reps) || 10, pw: (prev && prev.sets[i] && num(prev.sets[i].w)) || num(e.weight) || '' });
-    return { name: e.name, sets, prev };
-  });
-  const setRow = (s, i) => `<div class="gset"><span class="sub">Set ${i + 1}</span><input class="sR" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.pr || '')}" aria-label="Repetisi"><span class="sub">${s.unit || 'rep'}</span><input class="sW" inputmode="decimal" value="${esc(s.w)}" placeholder="${esc(s.pw || '')}" aria-label="Beban kg"><span class="sub">kg</span></div>`;
-  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${esc(p.name)}</h2>
-    <label class="fld">Tanggal<input id="lD" type="date" value="${esc(cur ? cur.date : tk)}" max="${tk}"></label>
-    <div class="sub wrap">Angka abu-abu = target/terakhir kali. Ketuk ✓ untuk menyalin, atau isi angka yang benar-benar kamu lakukan.</div>
-    ${exs.map((e, k) => `<div class="glog" data-k="${k}"><div style="display:flex;align-items:center;gap:8px"><b class="grow">${esc(e.name)}</b><button type="button" class="btn ghost lCopy" style="min-height:34px;padding:4px 10px">✓ Sesuai target</button></div>
+  const mk = (name, target) => {
+    const done = cur && (cur.ex || []).find(x => x.name === name), prev = lastOf(name);
+    const n = done ? done.sets.length : Math.max(1, num(target.sets) || 3);
+    const sets = Array.from({ length: n }, (_, i) => done ? Object.assign({ ok: true }, done.sets[i]) : { r: '', w: '', ok: false,
+      pr: (prev && prev.sets[i] && num(prev.sets[i].r)) || num(target.reps) || 10, pw: (prev && prev.sets[i] && num(prev.sets[i].w)) || num(target.weight) || '' });
+    return { name, sets, prev, note: (done && done.note) || '', rest: num(target.rest) || 90 };
+  };
+  const exs = (p.exercises || []).map(e => mk(e.name, e));
+  for (const d of (cur && cur.ex) || []) if (!exs.some(x => x.name === d.name)) exs.push(mk(d.name, {}));
+  const t0 = Date.now();
+  const setRow = (s, i) => `<div class="gset ${s.ok ? 'ok' : ''}"><span class="gn">${i + 1}</span>
+    <input class="sR" inputmode="numeric" value="${esc(s.r)}" placeholder="${esc(s.pr || '')}" aria-label="Repetisi set ${i + 1}">
+    <input class="sW" inputmode="decimal" value="${s.w === '' || s.w == null || (s.ok && !num(s.w)) ? '' : esc(fmt1(num(s.w)))}" placeholder="${esc(s.pw === '' ? '0' : fmt1(num(s.pw)))}" aria-label="Beban kg set ${i + 1}">
+    <button type="button" class="sOk" aria-label="Tandai set ${i + 1} selesai">✓</button><button type="button" class="sDel" aria-label="Hapus set ${i + 1}">×</button></div>`;
+  const exCard = (e, k) => { const u = gymUnit(e.name); return `<div class="glog" data-k="${k}"><div class="glh"><b>${esc(e.name)}</b><button type="button" class="btn ghost lCopy">✓ Semua sesuai target</button></div>
       ${e.prev ? `<div class="sub">Terakhir: ${e.prev.sets.map(s => num(s.r) + (num(s.w) ? '×' + fmt1(num(s.w)) : '')).join(', ')}</div>` : ''}
-      <div class="lSets">${e.sets.map((x, i) => setRow(Object.assign({}, x, { unit: gymUnit(e.name) }), i)).join('')}</div><button type="button" class="lnk lAdd" style="margin:0">+ set</button></div>`).join('')}
+      <div class="gset gsh"><span>Set</span><span>${u === 'rep' ? 'Repetisi' : u === 'menit' ? 'Menit' : 'Detik'}</span><span>Beban (kg)</span><span>Selesai</span><span></span></div>
+      <div class="lSets">${e.sets.map(setRow).join('')}</div>
+      <div class="glf"><button type="button" class="lnk lAdd">+ Tambah set</button><span class="sub lVol"></span></div>
+      <input class="lNote" placeholder="Catatan (opsional)" value="${esc(e.note)}"></div>`; };
+  $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">${esc(p.name)}</h2>
+    <div class="g2"><label class="fld">Tanggal<input id="lD" type="date" value="${esc(cur ? cur.date : tk)}" max="${tk}"></label><label class="fld">Durasi (menit)<input id="lDur" inputmode="numeric" value="${esc(cur && cur.dur ? cur.dur : '')}" placeholder="otomatis"></label></div>
+    <div class="g2"><label class="fld">Istirahat antar set<select id="lRest">${[[0, 'Tanpa timer'], [60, '1 menit'], [90, '1,5 menit'], [120, '2 menit'], [180, '3 menit']].map(o => `<option value="${o[0]}" ${o[0] === 90 ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+      <label class="fld">Rasa latihan<select id="lFeel">${['', 'Ringan', 'Pas', 'Berat', 'Sangat berat'].map(f => `<option value="${f}" ${cur && cur.feel === f ? 'selected' : ''}>${f || '—'}</option>`).join('')}</select></label></div>
+    <div class="sub wrap">Angka abu-abu = target/terakhir kali. Ketuk <b>✓</b> di set yang selesai (angka kosong otomatis terisi target), lalu timer istirahat berjalan.</div>
+    <div id="lEx" class="stack">${exs.map(exCard).join('')}</div>
+    <div class="glog"><div class="glh"><b>Tambah gerakan lain</b></div><div style="display:flex;gap:8px"><input id="lNewEx" placeholder="mis. Pull-up" style="flex:1"><button type="button" class="btn ghost" id="lAddEx">Tambah</button></div></div>
+    <div class="gsum" id="lSum"></div>
     <div class="err" id="lErr"></div>
+    <div id="restBar" class="rest" role="status"></div>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="lCancel" style="flex:1">Batal</button><button class="btn" id="lSave" style="flex:2">Simpan latihan</button></div></div>`;
   $('#sheet').classList.add('open');
-  $('#sheetBody').onclick = e => {
-    const g = e.target.closest('.glog'); if (!g) return;
-    if (e.target.closest('.lCopy')) g.querySelectorAll('.gset').forEach(r => { const R = r.querySelector('.sR'), W = r.querySelector('.sW'); if (!R.value) R.value = R.placeholder; if (!W.value) W.value = W.placeholder; });
-    if (e.target.closest('.lAdd')) { const box = g.querySelector('.lSets'), n = box.children.length, last = box.lastElementChild; box.insertAdjacentHTML('beforeend', setRow({ unit: gymUnit(exs[+g.dataset.k].name), r: '', w: '', pr: last ? (last.querySelector('.sR').value || last.querySelector('.sR').placeholder) : 10, pw: last ? (last.querySelector('.sW').value || last.querySelector('.sW').placeholder) : '' }, n)); }
+  const sum = () => {
+    let vol = 0, sets = 0, reps = 0;
+    $('#sheetBody').querySelectorAll('#lEx .glog').forEach(g => {
+      let v = 0;
+      g.querySelectorAll('.lSets .gset').forEach(r => { const R = num(r.querySelector('.sR').value), W = num(r.querySelector('.sW').value); if (R > 0) { sets++; reps += R; v += R * W; } });
+      vol += v; const lv = g.querySelector('.lVol'); if (lv) lv.textContent = v ? 'Volume ' + Math.round(v).toLocaleString('id-ID') + ' kg' : '';
+    });
+    $('#lSum').innerHTML = `<div><span class="sub">Set</span><b>${sets}</b></div><div><span class="sub">Repetisi</span><b>${reps}</b></div><div><span class="sub">Volume</span><b>${Math.round(vol).toLocaleString('id-ID')} kg</b></div>`;
   };
-  $('#lCancel').onclick = () => { $('#sheetBody').onclick = null; closeSheet(); };
+  sum();
+  const body = $('#sheetBody');
+  body.oninput = e => { if (e.target.matches('.sR,.sW')) { const r = e.target.closest('.gset'); if (r && !r.querySelector('.sR').value) r.classList.remove('ok'); sum(); } };
+  body.onclick = e => {
+    if (e.target.closest('#lAddEx')) {
+      const nm = $('#lNewEx').value.trim(); if (!nm) { $('#lNewEx').focus(); return; }
+      const k = exs.length; exs.push(mk(nm, { sets: 3, reps: 10 }));
+      $('#lEx').insertAdjacentHTML('beforeend', exCard(exs[k], k)); $('#lNewEx').value = ''; sum(); return;
+    }
+    const g = e.target.closest('.glog'); if (!g || g.dataset.k == null) return;
+    const fill = r => { const R = r.querySelector('.sR'), W = r.querySelector('.sW'); if (!R.value) R.value = R.placeholder; if (!W.value && num(W.placeholder) > 0) W.value = W.placeholder; };
+    if (e.target.closest('.lCopy')) { g.querySelectorAll('.lSets .gset').forEach(r => { fill(r); r.classList.add('ok'); }); sum(); return; }
+    const ok = e.target.closest('.sOk');
+    if (ok) { const r = ok.closest('.gset'); if (r.classList.contains('ok')) r.classList.remove('ok'); else { fill(r); r.classList.add('ok'); const rs = num($('#lRest').value); if (rs) restTimer(rs); } sum(); return; }
+    const del = e.target.closest('.sDel');
+    if (del) { const box = g.querySelector('.lSets'); if (box.children.length > 1) { del.closest('.gset').remove(); [...box.children].forEach((r, i) => { r.querySelector('.gn').textContent = i + 1; }); } else { const r = del.closest('.gset'); r.querySelector('.sR').value = ''; r.querySelector('.sW').value = ''; r.classList.remove('ok'); } sum(); return; }
+    if (e.target.closest('.lAdd')) {
+      const box = g.querySelector('.lSets'), n = box.children.length, last = box.lastElementChild;
+      box.insertAdjacentHTML('beforeend', setRow({ r: '', w: '', ok: false, pr: last ? (last.querySelector('.sR').value || last.querySelector('.sR').placeholder) : 10, pw: last ? (last.querySelector('.sW').value || last.querySelector('.sW').placeholder) : '' }, n));
+      box.lastElementChild.querySelector('.sR').focus(); sum();
+    }
+  };
+  const close = () => { body.onclick = null; body.oninput = null; clearInterval(restT); closeSheet(); };
+  $('#lCancel').onclick = close;
   $('#lSave').onclick = () => {
-    const ex = [...$('#sheetBody').querySelectorAll('.glog')].map(g => ({ name: exs[+g.dataset.k].name, sets: [...g.querySelectorAll('.gset')].map(r => ({ r: Math.round(num(r.querySelector('.sR').value)), w: num(r.querySelector('.sW').value) })).filter(s => s.r > 0 && s.r <= 500 && s.w >= 0 && s.w <= 1000) })).filter(e => e.sets.length);
-    if (!ex.length) { $('#lErr').textContent = 'Isi repetisi minimal satu set (atau ketuk ✓ Sesuai target).'; return; }
+    const ex = [...body.querySelectorAll('#lEx .glog')].map(g => {
+      const sets = [...g.querySelectorAll('.lSets .gset')].map(r => ({ r: Math.round(num(r.querySelector('.sR').value)), w: num(r.querySelector('.sW').value) })).filter(s => s.r > 0 && s.r <= 500 && s.w >= 0 && s.w <= 1000);
+      const note = g.querySelector('.lNote').value.trim();
+      return Object.assign({ name: exs[+g.dataset.k].name, sets }, note ? { note } : {});
+    }).filter(e => e.sets.length);
+    if (!ex.length) { $('#lErr').textContent = 'Isi repetisi minimal satu set (atau ketuk ✓).'; return; }
+    const durIn = Math.round(num($('#lDur').value)), auto = Math.max(1, Math.round((Date.now() - t0) / 60000));
     const id = cur ? cur.id : uuid();
-    change(id, 'gymlog', { id, type: 'workout', date: $('#lD').value || tk, at: cur ? cur.at : Date.now(), planId: p.id, planName: p.name, ex }, false);
-    gymEx = ex[0].name; $('#sheetBody').onclick = null; closeSheet();
+    change(id, 'gymlog', Object.assign({ id, type: 'workout', date: $('#lD').value || tk, at: cur ? cur.at : Date.now(), planId: p.id, planName: p.name, ex,
+      dur: durIn > 0 ? Math.min(600, durIn) : (cur && cur.dur) || auto }, $('#lFeel').value ? { feel: $('#lFeel').value } : {}), false);
+    gymEx = ex[0].name; close(); toast('Latihan tersimpan ✓');
   };
 }
 

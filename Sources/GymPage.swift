@@ -236,7 +236,7 @@ struct GymPage: View {
                 DisclosureGroup("Riwayat latihan (\(workouts.count))") {
                     ForEach(workouts.reversed().prefix(15)) { l in
                         HStack {
-                            Text("\(l.planName ?? "Latihan") · \(dayLabel(l.date)) · \(l.ex.count) gerakan · \(fmt0(l.volume)) kg").font(.callout)
+                            Text("\(l.planName ?? "Latihan") · \(dayLabel(l.date)) · \(l.ex.count) gerakan · \(fmt0(l.volume)) kg\(l.dur > 0 ? " · \(l.dur) mnt" : "")\(l.feel.map { " · " + $0 } ?? "")").font(.callout)
                             Spacer()
                             Button("Hapus") { store.config.gymLogs.removeAll { $0.id == l.id } }
                         }

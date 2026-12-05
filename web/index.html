@@ -80,6 +80,7 @@ input::placeholder,textarea::placeholder{color:#8a94a6;-webkit-text-fill-color:#
 .gset{grid-template-columns:44px minmax(0,1fr) 40px minmax(0,1fr) 22px}
 #pType{flex-wrap:wrap;overflow:visible}#pType .chip{flex:none}.gexn label{text-align:center}
 [data-wform] input{height:48px;padding:0 12px;font-size:16px}[data-wform] .btn{min-height:48px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#141b27;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:.2s;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.25)}#toast.show{opacity:1;transform:translate(-50%,0)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}.seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:var(--navy);color:#fff}.seg .ic{width:18px;height:18px}
 .gstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gst{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}.gst b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.gst .badge{align-self:flex-start;font-weight:600;white-space:normal}
 .badge.bad{background:light-dark(#fbe6e3,#3a1f1c);color:var(--bad)}
@@ -1000,6 +1001,12 @@ const countdown = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math
 const isDoneTodo = (t, tk) => t.daily ? t.doneDay === tk : !!t.done;
 
 // ---------- tampilan ----------
+let toastT;
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
+}
 function syncStatHtml() {
   if (!navigator.onLine || syncState === 'off') return ic('wifioff','gold') + ' Offline — perubahan disimpan di HP';
   return syncState === 'run' ? ic('refresh','cyan') + ' Menyinkron…' : syncState === 'err' ? ic('wifi','gold') + ' Sinkron tertunda' : ic('wifi','green') + ' Tersinkron';
@@ -2260,6 +2267,7 @@ $('#app').addEventListener('click', async e => {
       <button class="btn ghost" data-act="newGuru">${ic('teacher')}Jadwal mengajar guru</button>
       <button class="btn ghost" id="ncClose">Batal</button></div>`;
     $('#sheet').classList.add('open'); $('#ncClose').onclick = closeSheet;
+    $('#sheetBody').querySelectorAll('[data-act]').forEach(b => b.onclick = () => newProfile(b.dataset.act));
   }
   else if (d.act === 'newChoice') {
     $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Profil baru</h2><p class="sub wrap">Untuk siapa jadwal ini?</p>
@@ -2305,7 +2313,11 @@ $('#app').addEventListener('click', async e => {
   else if (d.act === 'pushOff') disablePush();
   else if (d.act === 'pushTest') testPush();
   else if (d.act === 'pushHide') { S.pushHide = true; save(); render(); }
-  else if (d.act === 'syncNow') sync();
+  else if (d.act === 'syncNow') {
+    if (S.demo || !S.key) toast('Mode coba: masuk dengan akun dulu supaya data tersinkron.');
+    else if (!navigator.onLine) toast('Sedang offline. Perubahan tersimpan di HP dan dikirim saat online.');
+    else { toast('Menyinkron…'); sync().then(() => toast(syncState === 'err' ? 'Sinkron tertunda, coba lagi sebentar.' : 'Tersinkron ✓')); }
+  }
   else if (d.act === 'saveName') { const n = $('#nm').value.trim(); S.account = Object.assign({}, S.account, { name: n }); save(); if (!S.demo) rpc('pr_set_name', { p_key: S.key, p_name: n }).then(r => { S.account = r.account; save(); }).catch(() => {}); t.textContent = 'Tersimpan ✓'; }
   else if (d.act === 'logout') $('#logoutAsk').innerHTML = '<p class="sub wrap">Data di HP ini akan dihapus. Jadwal tetap aman di akun dan Mac kamu.</p><button class="btn red" id="logoutYes" style="width:100%">Ya, keluar</button>';
   else if (t.id === 'logoutYes') { if (!S.demo) { await disablePush().catch(() => {}); rpc('pr_logout', { p_key: S.key }).catch(() => {}); } S = blank(); ctx = null; fam = null; try { localStorage.removeItem(LS); } catch (e) {} render(); }
@@ -2320,14 +2332,14 @@ $('#app').addEventListener('submit', async e => {
     const id = uuid(); change(id, 'todo', { id, title: v, done: false, daily: false, doneDay: '', createdAt: Date.now() }, false);
     const n = $('#tqnew'); if (n) n.focus();
   } else if (e.target.id === 'tform') {
-    const v = $('#tnew').value.trim(); if (!v) return;
+    const v = $('#tnew').value.trim(); if (!v) { const n = $('#tnew'); n.placeholder = 'Tulis to-do dulu, mis. Beli galon'; n.focus(); toast('Tulis isi to-do dulu.'); return; }
     const id = uuid(); change(id, 'todo', { id, title: v, done: false, daily: $('#tdaily').checked, doneDay: '', createdAt: Date.now() }, false);
     const n = $('#tnew'); if (n) n.focus();
   } else if (e.target.id === 'hwForm') {
-    const sub = $('#hwSub').value.trim(), ti = $('#hwTitle').value.trim(); if (!sub && !ti) return;
+    const sub = $('#hwSub').value.trim(), ti = $('#hwTitle').value.trim(); if (!sub && !ti) { $('#hwSub').focus(); toast('Isi nama tugas atau keterangannya dulu.'); return; }
     const id = uuid(); change(id, 'homework', { id, profileId: curProf, subject: sub, title: ti, kind: $('#hwKind').value, due: $('#hwDue').value, done: false }, false);
   } else if (e.target.id === 'linkForm') {
-    const code = $('#linkCode').value.trim().toUpperCase(); if (code.length < 4) return;
+    const code = $('#linkCode').value.trim().toUpperCase(); if (code.length < 4) { $('#linkCode').focus(); toast('Masukkan kode dari orang tua/guru (minimal 4 huruf).'); return; }
     if (S.demo) { famMsg = 'Pratinjau: kode tidak dikirim ke server.'; render(); return; }
     try {
       const r = await rpc('pr_link_join', { p_key: S.key, p_code: code }); if (!r.ok) throw new Error(r.error);

@@ -775,11 +775,11 @@ function partnersCard() {
       <button class="btn ghost" data-punlink="${esc(p.link)}" style="min-height:34px;padding:4px 10px">${p.status === 'ok' ? 'Lepas' : 'Batal'}</button></div>`).join('') || '<div class="empty">Belum ada teman berbagi.</div>'}
     ${partnerForm('pf')}</div>`;
 }
-const partnerForm = id => `<form class="stack" id="${id}Form" data-pform="1"><div style="display:flex;gap:8px"><input id="${id}Wa" inputmode="tel" placeholder="No. WhatsApp teman, mis. 0812…" autocomplete="off" style="flex:1"><button class="btn cyan" type="submit">Ajak</button></div>
+const partnerForm = id => `<form class="stack" id="${id}Form" data-pform="1"><div style="display:flex;gap:8px"><input id="${id}Wa" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Nama pengguna atau no. WA teman" autocomplete="off" style="flex:1"><button class="btn cyan" type="submit">Ajak</button></div>
   <div class="sub wrap" id="${id}Msg"></div></form>`;
 async function partnerAsk(form) {
   const inp = form.querySelector('input'), msg = form.querySelector('.sub'), wa = inp.value.trim();
-  if (wa.replace(/\D/g, '').length < 9) { msg.textContent = 'Isi nomor WhatsApp teman yang sudah daftar Jagaku.'; return; }
+  if (!/^@?[A-Za-z]/.test(wa) && wa.replace(/\D/g, '').length < 9) { msg.textContent = 'Isi nama pengguna atau nomor WhatsApp teman yang sudah daftar Jagaku.'; return; }
   if (S.demo) { msg.textContent = 'Mode coba: masuk dulu untuk berbagi dengan teman.'; return; }
   msg.textContent = 'Mengirim…';
   try {
@@ -1758,7 +1758,7 @@ function profEditor() {
     <select id="pHour">${[17,18,19,20,21].map(h => `<option value="${h}" ${p.bringHour === h ? 'selected' : ''}>${h}:00</option>`).join('')}</select>
     <label class="sub wrap" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pLes" style="width:20px;height:20px" ${p.lessonPush !== false ? 'checked' : ''}> ${PW ? 'Notifikasi saat kegiatan mulai dan selesai (catat tugas lanjutan)' : 'Notifikasi saat pelajaran mulai (fokus) dan selesai (catat tugas)'}</label>
     <label class="sub wrap" style="display:${PW ? 'none' : 'flex'};gap:8px;align-items:center"><input type="checkbox" id="pWa" style="width:20px;height:20px" ${p.waReminder ? 'checked' : ''}> Kirim pengingat PR & ujian ke WhatsApp (sore hari, Pro)</label>
-    <input id="pWaNum" ${PW ? 'hidden' : ''} inputmode="tel" value="${esc(p.waNumber || '')}" placeholder="No. WA murid/orang tua (kosong = nomor akun)">
+    <input id="pWaNum" ${PW ? 'hidden' : ''} inputmode="tel" value="${esc(p.waNumber || '')}" placeholder="${(S.account || {}).wa ? 'No. WA murid/orang tua (kosong = nomor akun)' : 'No. WA murid/orang tua untuk pengingat WhatsApp'}">
     ${p.classCode ? '<button class="btn ghost" id="pUnlink" type="button">Lepas dari kode kelas (ubah jadwal sendiri)</button>' : ''}
     <div style="display:flex;gap:8px"><button class="btn ghost" id="pCancel" style="flex:1">Batal</button><button class="btn" id="pSave" style="flex:2">Simpan</button></div>
     <button class="btn red" id="pDel" style="width:100%">Hapus profil</button></div>`;
@@ -2191,13 +2191,14 @@ function accView() {
   const wa = (a.wa || '').replace(/^62/, '0');
   const pi = payInfo || { plans: [] };
   return `<div class="card stack"><h2>${ic('user','cyan')}Profil</h2><input id="nm" value="${esc(a.name || '')}" placeholder="Nama panggilan"><button class="btn ghost" data-act="saveName">Simpan nama</button>
-    <div class="sub">WhatsApp: ${esc(wa)}</div><div><span class="badge ${a.is_pro ? '' : 'warn'}">${esc(plan)}</span>${(a.plan === 'trial' || a.plan === 'pro') && until ? ' <span class="sub">sampai ' + esc(until.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })) + '</span>' : ''}</div></div>
+    ${a.username ? `<div class="sub">Nama pengguna: <b>@${esc(a.username)}</b></div>` : `<div class="stack" style="gap:6px"><div class="sub wrap">Buat nama pengguna supaya bisa masuk dan diajak teman tanpa nomor WhatsApp.</div><input id="unNew" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Nama pengguna, mis. rian.jaga"><button class="btn ghost" data-act="setUser">Simpan nama pengguna</button><div id="unMsg" class="sub"></div></div>`}
+    ${wa ? `<div class="sub">WhatsApp: ${esc(wa)}</div>` : ''}<div><span class="badge ${a.is_pro ? '' : 'warn'}">${esc(plan)}</span>${(a.plan === 'trial' || a.plan === 'pro') && until ? ' <span class="sub">sampai ' + esc(until.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })) + '</span>' : ''}</div></div>
   <div class="card stack"><h2>${ic('sliders','cyan')}Saya menggunakan Jagaku sebagai</h2>${utPick(uType(), 'ut')}<p class="sub wrap">Tampilan jadwal, tugas dan pengingat mengikuti pilihan ini. Data lama tetap tersimpan.</p></div>
   ${a.plan !== 'lifetime' ? `<div class="card stack"><h2>${ic('star','gold')}Upgrade ke Pro</h2><p class="sub wrap">Pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.</p>
     <div class="g2">${pi.plans.map(x => `<div class="plan stack"><div>${esc(x.label)}</div><b>${esc(rupiah(x.price))}</b><button class="btn" data-plan="${esc(x.plan)}">Pilih</button></div>`).join('') || '<div class="empty">Memuat harga…</div>'}</div>
     ${bill ? `<div class="bill stack"><div class="sub">Kode tagihan</div><div class="code">${esc(bill.code)}</div>
       <div><b>${esc(bill.plan_label)} · ${esc(rupiah(bill.amount))}</b></div><div class="wrap">${esc(pi.pay_info || 'Info pembayaran belum diatur JAGA. Hubungi JAGA lewat WhatsApp.')}</div>
-      ${pi.owner_wa ? `<a class="btn cyan" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(waNum(pi.owner_wa))}?text=${encodeURIComponent('Halo JAGA, saya sudah bayar Jagaku ' + bill.plan_label + '. Kode: ' + bill.code + ', WA akun: ' + wa)}">${ic('message')}Kirim bukti lewat WhatsApp</a>` : ''}
+      ${pi.owner_wa ? `<a class="btn cyan" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(waNum(pi.owner_wa))}?text=${encodeURIComponent('Halo JAGA, saya sudah bayar Jagaku ' + bill.plan_label + '. Kode: ' + bill.code + ', akun: ' + (a.username ? '@' + a.username : wa))}">${ic('message')}Kirim bukti lewat WhatsApp</a>` : ''}
       <div class="sub wrap">Setelah JAGA mengonfirmasi, akunmu otomatis jadi Pro.</div></div>` : ''}
     ${payErr ? `<div class="err">${esc(payErr)}</div>` : ''}</div>` : ''}
   ${pushCard(false)}
@@ -2222,7 +2223,8 @@ function loginView() {
   return `<div class="login stack"><img class="brandL" src="${LOGO}" alt="Jagaku" width="68" height="76">
     <h1>Jagaku</h1><p class="sub wrap" style="font-size:15px">Jadwal, alarm, waktu sholat, sekolah dan to-do dari HP — semuanya muncul di Touch Bar Mac kamu.</p>
     <div class="days"><button type="button" data-mode="0" class="${regMode ? '' : 'on'}">Masuk</button><button type="button" data-mode="1" class="${regMode ? 'on' : ''}">Daftar</button></div>
-    <form id="lform" class="stack"><input id="wa" inputmode="tel" autocomplete="tel" placeholder="Nomor WhatsApp, mis. 0812xxxxxxx" value="${esc(window._wa || '')}">
+    <form id="lform" class="stack"><input id="wa" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="${regMode ? 'Nama pengguna, mis. rian.jaga' : 'Nama pengguna atau nomor WhatsApp'}" value="${esc(window._wa || '')}">
+    ${regMode ? '<div class="sub" style="text-align:left;margin-top:-4px">3–20 karakter: huruf kecil, angka, titik atau garis bawah. Dipakai untuk masuk dan diajak teman.</div>' : ''}
     ${regMode ? `<input id="nmReg" placeholder="Nama panggilan" value="${esc(window._nm || '')}"><div class="sub" style="text-align:left;font-weight:600">Daftar sebagai</div>${utPick(window._ut || '', 'rut')}` : ''}
     <input id="pw" type="password" autocomplete="${regMode ? 'new-password' : 'current-password'}" placeholder="${regMode ? 'Buat kata sandi (min. 6 karakter)' : 'Kata sandi'}">
     <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Tunggu…' : regMode ? 'Daftar' : 'Masuk'}</button></form>
@@ -2236,13 +2238,16 @@ function bindLogin() {
     window._wa = $('#wa').value; if ($('#nmReg')) window._nm = $('#nmReg').value;
     const pw = $('#pw').value;
     if (regMode && !UT_INFO[window._ut]) { loginErr = 'Pilih dulu kamu daftar sebagai apa: Guru / wali murid, Pelajar, atau Pekerja.'; render(); return; }
+    const idv = window._wa.trim().replace(/^@/, '');
+    if (!idv) { loginErr = regMode ? 'Isi nama pengguna.' : 'Isi nama pengguna atau nomor WhatsApp.'; render(); return; }
+    if (regMode && !/^[a-z][a-z0-9._]{2,19}$/.test(idv.toLowerCase())) { loginErr = 'Nama pengguna 3–20 karakter: huruf kecil, angka, titik atau garis bawah, diawali huruf.'; render(); return; }
     if (pw.length < 6) { loginErr = 'Kata sandi minimal 6 karakter.'; render(); return; }
     loginErr = ''; busy = true; render();
     try {
       const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
       const dev = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Browser';
       const r = regMode
-        ? await rpc('pr_register', { p_wa: window._wa, p_name: window._nm || '', p_pass: pw, p_key: key, p_dev: dev, p_platform: window.JagakuAndroid ? 'android' : 'web', p_type: window._ut })
+        ? await rpc('pr_register', { p_username: window._wa.trim().replace(/^@/, '').toLowerCase(), p_wa: '', p_name: window._nm || '', p_pass: pw, p_key: key, p_dev: dev, p_platform: window.JagakuAndroid ? 'android' : 'web', p_type: window._ut })
         : await rpc('pr_login_pass', { p_wa: window._wa, p_pass: pw, p_key: key, p_dev: dev, p_platform: window.JagakuAndroid ? 'android' : 'web' });
       if (!r.ok) throw new Error(r.error || 'Gagal masuk.');
       S.key = key; S.account = r.account; S.cursor = 0; S.pendingType = ''; save(); tab = regMode ? 'school' : 'today';
@@ -2361,6 +2366,13 @@ $('#app').addEventListener('click', async e => {
     if (S.demo) { $('#pwMsg').textContent = 'Pratinjau: tidak disimpan.'; return; }
     try { const r = await rpc('pr_set_pass', { p_key: S.key, p_old: od, p_new: nw }); if (!r.ok) throw new Error(r.error); S.account = r.account; save(); render(); }
     catch (err) { $('#pwMsg').textContent = err.message; }
+  }
+  else if (d.act === 'setUser') {
+    const u = ($('#unNew').value || '').trim().replace(/^@/, '').toLowerCase();
+    if (!/^[a-z][a-z0-9._]{2,19}$/.test(u)) { $('#unMsg').textContent = 'Nama pengguna 3–20 karakter: huruf kecil, angka, titik atau garis bawah, diawali huruf.'; return; }
+    if (S.demo) { $('#unMsg').textContent = 'Pratinjau: tidak disimpan.'; return; }
+    try { const r = await rpc('pr_set_username', { p_key: S.key, p_username: u }); if (!r.ok) throw new Error(r.error); S.account = r.account; save(); render(); }
+    catch (err) { $('#unMsg').textContent = err.message === 'Failed to fetch' ? 'Tidak ada internet. Coba lagi.' : err.message; }
   }
   else if (d.act === 'ctxBack') closeMember();
   else if (d.member) { const m = (fam && fam.members || []).find(x => x.id === d.member); if (m) openMember(m); }

@@ -1173,7 +1173,7 @@ function render() {
   html += tab === 'today' ? todayView() : tab === 'sched' ? schedView() : tab === 'school' ? schoolView() : tab === 'todo' ? todoView() : ctx ? ctxAccView() : accView();
   app.innerHTML = html;
   renderHead();
-  app.querySelectorAll('[data-ut]').forEach(b => b.onclick = () => { if (b.dataset.ut !== uType()) setType(b.dataset.ut); });
+  app.querySelectorAll('[data-ut]').forEach(b => b.onclick = () => { window._utOpen = false; if (b.dataset.ut !== uType()) setType(b.dataset.ut); else render(); });
   { const sp = sList(), ut = ctx ? '' : uType(), lb = $('#schoolTabLbl'); if (lb) lb.textContent = ut === 'pekerja' ? 'Kerja' : ut ? 'Sekolah' : sp.length && sp.every(isWorkP) ? 'Kerja' : sp.some(isWorkP) ? 'Kegiatan' : 'Sekolah'; }
   document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.style.display = ctx && ctx.role === 'guru' && !['today', 'school'].includes(b.dataset.tab) ? 'none' : ''; });
   $('#nav div').style.gridTemplateColumns = ctx && ctx.role === 'guru' ? 'repeat(2,1fr)' : '';
@@ -2193,7 +2193,9 @@ function accView() {
   return `<div class="card stack"><h2>${ic('user','cyan')}Profil</h2><input id="nm" value="${esc(a.name || '')}" placeholder="Nama panggilan"><button class="btn ghost" data-act="saveName">Simpan nama</button>
     ${a.username ? `<div class="sub">Nama pengguna: <b>@${esc(a.username)}</b></div>` : `<div class="stack" style="gap:6px"><div class="sub wrap">Buat nama pengguna supaya bisa masuk dan diajak teman tanpa nomor WhatsApp.</div><input id="unNew" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Nama pengguna, mis. rian.jaga"><button class="btn ghost" data-act="setUser">Simpan nama pengguna</button><div id="unMsg" class="sub"></div></div>`}
     ${wa ? `<div class="sub">WhatsApp: ${esc(wa)}</div>` : ''}<div><span class="badge ${a.is_pro ? '' : 'warn'}">${esc(plan)}</span>${(a.plan === 'trial' || a.plan === 'pro') && until ? ' <span class="sub">sampai ' + esc(until.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })) + '</span>' : ''}</div></div>
-  <div class="card stack"><h2>${ic('sliders','cyan')}Saya menggunakan Jagaku sebagai</h2>${utPick(uType(), 'ut')}<p class="sub wrap">Tampilan jadwal, tugas dan pengingat mengikuti pilihan ini. Data lama tetap tersimpan.</p></div>
+  <div class="card stack"><h2>${ic('sliders','cyan')}Saya menggunakan Jagaku sebagai</h2>${uType() && !window._utOpen && UT_INFO[uType()]
+    ? `<div class="row">${ic(UT_INFO[uType()].ic, 'cyan')}<div class="grow"><b>${UT_INFO[uType()].lbl}</b></div><button class="btn ghost" data-act="utOpen" style="min-height:34px;padding:4px 12px">Ubah</button></div>`
+    : `${utPick(uType(), 'ut')}<p class="sub wrap">Tampilan jadwal, tugas dan pengingat mengikuti pilihan ini. Data lama tetap tersimpan.</p>`}</div>
   ${a.plan !== 'lifetime' ? `<div class="card stack"><h2>${ic('star','gold')}Upgrade ke Pro</h2><p class="sub wrap">Pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.</p>
     <div class="g2">${pi.plans.map(x => `<div class="plan stack"><div>${esc(x.label)}</div><b>${esc(rupiah(x.price))}</b><button class="btn" data-plan="${esc(x.plan)}">Pilih</button></div>`).join('') || '<div class="empty">Memuat harga…</div>'}</div>
     ${bill ? `<div class="bill stack"><div class="sub">Kode tagihan</div><div class="code">${esc(bill.code)}</div>
@@ -2367,6 +2369,7 @@ $('#app').addEventListener('click', async e => {
     try { const r = await rpc('pr_set_pass', { p_key: S.key, p_old: od, p_new: nw }); if (!r.ok) throw new Error(r.error); S.account = r.account; save(); render(); }
     catch (err) { $('#pwMsg').textContent = err.message; }
   }
+  else if (d.act === 'utOpen') { window._utOpen = true; render(); }
   else if (d.act === 'setUser') {
     const u = ($('#unNew').value || '').trim().replace(/^@/, '').toLowerCase();
     if (!/^[a-z][a-z0-9._]{2,19}$/.test(u)) { $('#unMsg').textContent = 'Nama pengguna 3–20 karakter: huruf kecil, angka, titik atau garis bawah, diawali huruf.'; return; }

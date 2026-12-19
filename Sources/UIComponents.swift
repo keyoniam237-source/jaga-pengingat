@@ -36,7 +36,7 @@ extension View {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case home, schedule, gym, todo, school, prayer, tasbih, focus, notif, account, settings
+    case home, schedule, gym, todo, school, prayer, tasbih, focus, notif, voice, account, settings
     var id: String { rawValue }
 
     var title: String {
@@ -52,6 +52,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .notif: return "Pesan di Touch Bar"
         case .account: return "Akun & Sinkron"
         case .settings: return "Pengaturan"
+        case .voice: return "Asisten Suara"
         }
     }
 
@@ -68,6 +69,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .notif: return "bubble.left.and.bubble.right"
         case .account: return "person.crop.circle"
         case .settings: return "gearshape"
+        case .voice: return "mic.circle"
         }
     }
 }

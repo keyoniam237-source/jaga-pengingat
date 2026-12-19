@@ -15,9 +15,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0</string>
+    <string>2.1</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>LSApplicationCategoryType</key>
@@ -28,6 +28,10 @@
     <string>Jagaku memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Jagaku memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Jagaku memakai mikrofon supaya kamu bisa memberi perintah ke Asisten Suara.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Jagaku mengubah ucapanmu menjadi teks untuk perintah Asisten Suara.</string>
     <key>NSHumanReadableCopyright</key>
     <string>© 2026 JAGA · jagapatner.my.id</string>
 </dict>

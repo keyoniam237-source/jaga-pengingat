@@ -21,7 +21,7 @@ struct MainView: View {
                     item(.prayer); item(.tasbih)
                 }
                 Section(header: Text("Produktif")) {
-                    item(.focus); item(.notif)
+                    item(.voice); item(.focus); item(.notif)
                 }
                 Section(header: Text("Akun")) {
                     item(.account); item(.settings)
@@ -54,6 +54,7 @@ struct MainView: View {
         case .notif: NotifPage(store: store, watcher: watcher, sync: sync, router: router, actions: actions)
         case .account: AccountPage(sync: sync)
         case .settings: SettingsPage(store: store)
+        case .voice: VoicePage()
         }
     }
 }

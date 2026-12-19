@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         wireActions()
         wireTouchBar()
         wireTools()
+        wireVoice()
 
         scheduler.onFire = { [weak self] item in self?.fire(item) }
         scheduler.start()
@@ -60,6 +61,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              detail: "Ketuk ikon jam di Touch Bar untuk Agenda, To-do, Sekolah, Tasbih & Fokus",
                              duration: 4, symbol: "checkmark.seal"))
     }
+
+    private func wireVoice() {
+        VoiceHotKey.register()
+        VoiceAssistant.shared.onStatus = { [weak self] title, detail, symbol in
+            self?.touchBar.show(Banner(kind: .info, title: title, detail: detail, duration: 6, symbol: symbol))
+        }
+        VoiceAssistant.shared.checkClaude()
+    }
+
+    @objc func talkToAssistant() { VoiceAssistant.shared.toggle() }
+    @objc func openVoice() { router.page = .voice; showMainWindow() }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showMainWindow()
@@ -290,6 +302,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
         }
         add(menu, "Buka \(JagaInfo.appName)", #selector(openMain), key: "o")
+        add(menu, "Bicara ke Asisten (\(VoiceHotKey.label))", #selector(talkToAssistant))
+        add(menu, "Asisten Suara…", #selector(openVoice))
         add(menu, "Menu Touch Bar", #selector(showHub))
         add(menu, "Agenda di Touch Bar", #selector(showAgendaMenu))
         add(menu, "Tes banner pengingat", #selector(testBanner))

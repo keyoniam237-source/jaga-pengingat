@@ -1,0 +1,457 @@
+import AppKit
+import SwiftUI
+import Speech
+import AVFoundation
+import Carbon
+
+// MARK: - Asisten Suara
+// Bicara ke Jagaku → suara diubah jadi teks (Speech, bahasa Indonesia) →
+// dikirim ke Claude Code di Mac ini (perintah `claude`, memakai akun Claude pemilik) →
+// Claude mengerjakan di folder proyek → jawabannya dibacakan.
+// Aturan: tidak pernah menerbitkan (git push) sebelum pemilik bilang "acc".
+
+final class VoiceAssistant: NSObject, ObservableObject {
+    static let shared = VoiceAssistant()
+
+    enum Phase: Equatable { case idle, listening, working, speaking }
+
+    struct Entry: Identifiable {
+        let id = UUID()
+        let fromUser: Bool
+        let text: String
+        let date = Date()
+    }
+
+    @Published var phase: Phase = .idle
+    @Published var liveText = ""
+    @Published var entries: [Entry] = []
+    @Published var claudePath: String? = nil
+    @Published var checkedClaude = false
+    @Published var lastError: String? = nil
+    @Published var hasPendingChanges = false
+    @AppStorage("voice.folder") var folder: String = NSHomeDirectory() + "/JagaProjects"
+    @AppStorage("voice.speak") var speakReplies = true
+
+    /// Dipanggil untuk menampilkan status di Touch Bar.
+    var onStatus: ((String, String, String) -> Void)?
+
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "id-ID"))
+    private let audio = AVAudioEngine()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var silenceTimer: Timer?
+    private var process: Process?
+    private var hasSession = false
+    private let synth = AVSpeechSynthesizer()
+
+    override init() {
+        super.init()
+        synth.delegate = self
+    }
+
+    // MARK: Claude Code
+
+    private static let pathPrefix = "export PATH=\"$HOME/.local/bin:$HOME/.claude/local:/opt/homebrew/bin:/usr/local/bin:$PATH\"; "
+
+    func checkClaude() {
+        DispatchQueue.global().async {
+            let out = Self.runShell(Self.pathPrefix + "command -v claude", args: [])
+            DispatchQueue.main.async {
+                let p = out.trimmingCharacters(in: .whitespacesAndNewlines)
+                self.claudePath = p.isEmpty ? nil : p
+                self.checkedClaude = true
+            }
+        }
+    }
+
+    private static func runShell(_ script: String, args: [String]) -> String {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        p.arguments = ["-l", "-c", script, "jagaku"] + args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = Pipe()
+        do { try p.run() } catch { return "" }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+
+    private static let systemPrompt = """
+    Kamu asisten kerja JAGA yang dipanggil lewat suara dari aplikasi Jagaku di Mac pemilik.
+    Folder kerja ini berisi repo website dan aplikasi milik pemilik (misalnya jagapatner, udangkejumassenno, jaga-pengingat). \
+    Kalau repo yang dimaksud belum ada di folder ini, clone dari github.com/keyoniam237-source/<nama-repo>.
+    Kerjakan perintah pemilik langsung, tanpa banyak bertanya. Kalau perintahnya benar-benar tidak jelas, tanyakan satu hal saja.
+    ATURAN PENTING: jangan pernah menjalankan git push atau menerbitkan ke situs live sebelum pemilik bilang "acc". \
+    Setelah mengubah file website, commit di lokal boleh, lalu buka pratinjaunya dengan perintah `open <file.html>` supaya pemilik bisa melihat.
+    Jawaban akhirmu akan DIBACAKAN dengan suara: tulis dalam Bahasa Indonesia, maksimal 3 kalimat pendek, tanpa markdown, tanpa kode, tanpa daftar. \
+    Kalau ada perubahan yang menunggu persetujuan, akhiri dengan: "Bilang acc kalau mau diterbitkan."
+    """
+
+    private static let baseTools = [
+        "Read", "Edit", "Write", "Glob", "Grep", "WebFetch",
+        "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git add:*)",
+        "Bash(git commit:*)", "Bash(git pull:*)", "Bash(git clone:*)", "Bash(git checkout:*)",
+        "Bash(ls:*)", "Bash(open:*)", "Bash(mkdir:*)"
+    ]
+
+    func send(_ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { phase = .idle; return }
+        guard phase != .working else { return }
+        entries.append(Entry(fromUser: true, text: t))
+        if Self.isApproval(t) && hasSession {
+            run(prompt: "Pemilik bilang acc. Terbitkan perubahan yang tadi: commit kalau belum, lalu git push ke cabang utama repo yang diubah. Laporkan singkat apa yang sudah terbit.", allowPush: true)
+        } else {
+            run(prompt: t, allowPush: false)
+        }
+    }
+
+    func approve() {
+        guard hasSession, phase != .working else { return }
+        send("acc")
+    }
+
+    func newConversation() {
+        cancelWork()
+        hasSession = false
+        hasPendingChanges = false
+        entries.removeAll()
+    }
+
+    static func isApproval(_ s: String) -> Bool {
+        let n = s.lowercased()
+            .components(separatedBy: CharacterSet.letters.inverted).joined(separator: " ")
+            .split(separator: " ").joined(separator: " ")
+        let exact: Set<String> = ["acc", "ac", "ak", "akk", "a c c", "ace", "oke acc", "acc ya", "ya acc", "acc terbitkan", "accept", "ok acc", "aksep"]
+        return exact.contains(n) || n.hasPrefix("acc ") || n == "terbitkan" || n == "terbitkan sekarang" || n == "publish"
+    }
+
+    private func run(prompt: String, allowPush: Bool) {
+        lastError = nil
+        let dir = (folder as NSString).expandingTildeInPath
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+
+        var args: [String] = ["-p", prompt, "--permission-mode", "acceptEdits",
+                              "--append-system-prompt", Self.systemPrompt]
+        if hasSession { args.append("--continue") }
+        var tools = Self.baseTools
+        if allowPush { tools.append("Bash(git push:*)") }
+        args.append("--allowedTools"); args.append(contentsOf: tools)
+        if !allowPush { args.append("--disallowedTools"); args.append("Bash(git push:*)") }
+
+        let script = Self.pathPrefix + "cd \"$1\" || exit 9; shift; command -v claude >/dev/null || exit 127; exec claude \"$@\""
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        p.arguments = ["-l", "-c", script, "jagaku", dir] + args
+        let out = Pipe(), err = Pipe()
+        p.standardOutput = out
+        p.standardError = err
+        p.standardInput = FileHandle.nullDevice
+
+        phase = .working
+        onStatus?("Asisten bekerja…", prompt, "hammer")
+
+        p.terminationHandler = { [weak self] proc in
+            let o = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            let e = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            DispatchQueue.main.async { self?.finished(status: proc.terminationStatus, reason: proc.terminationReason, out: o, err: e, pushed: allowPush) }
+        }
+        do {
+            try p.run()
+            process = p
+        } catch {
+            phase = .idle
+            lastError = "Tidak bisa menjalankan Claude: \(error.localizedDescription)"
+        }
+    }
+
+    private func finished(status: Int32, reason: Process.TerminationReason, out: String, err: String, pushed: Bool) {
+        process = nil
+        if reason == .uncaughtSignal { phase = .idle; return }   // dibatalkan
+        let reply: String
+        switch status {
+        case 0:
+            hasSession = true
+            hasPendingChanges = !pushed
+            reply = out.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Selesai." : out.trimmingCharacters(in: .whitespacesAndNewlines)
+        case 127:
+            claudePath = nil
+            reply = "Claude Code belum terpasang di Mac ini. Lihat langkah pemasangan di halaman Asisten Suara."
+        case 9:
+            reply = "Folder proyek tidak bisa dibuka. Pilih folder lain di halaman Asisten Suara."
+        default:
+            let msg = (err.isEmpty ? out : err).trimmingCharacters(in: .whitespacesAndNewlines)
+            lastError = String(msg.suffix(600))
+            reply = msg.lowercased().contains("login") || msg.lowercased().contains("auth")
+                ? "Claude Code belum masuk akun. Buka Terminal, ketik claude, lalu masuk dulu."
+                : "Maaf, ada kendala saat mengerjakan. Detailnya ada di halaman Asisten Suara."
+        }
+        entries.append(Entry(fromUser: false, text: reply))
+        onStatus?("Asisten", reply, "checkmark.bubble")
+        speak(reply)
+    }
+
+    func cancelWork() {
+        if let p = process, p.isRunning { p.terminate() }
+        process = nil
+        synth.stopSpeaking(at: .immediate)
+        stopAudio()
+        phase = .idle
+    }
+
+    // MARK: Suara keluar
+
+    private func speak(_ text: String) {
+        guard speakReplies else { phase = .idle; return }
+        let clean = text.replacingOccurrences(of: "`", with: "")
+            .replacingOccurrences(of: "*", with: "")
+            .replacingOccurrences(of: "#", with: "")
+        let u = AVSpeechUtterance(string: String(clean.prefix(700)))
+        u.voice = AVSpeechSynthesisVoice(language: "id-ID")
+        u.rate = AVSpeechUtteranceDefaultSpeechRate
+        phase = .speaking
+        synth.speak(u)
+    }
+
+    // MARK: Suara masuk
+
+    func toggle() {
+        switch phase {
+        case .idle: startListening()
+        case .listening: finishListening()
+        case .speaking: synth.stopSpeaking(at: .immediate); startListening()
+        case .working: break
+        }
+    }
+
+    func startListening() {
+        guard phase == .idle || phase == .speaking else { return }
+        lastError = nil
+        SFSpeechRecognizer.requestAuthorization { auth in
+            DispatchQueue.main.async {
+                guard auth == .authorized else {
+                    self.lastError = "Izinkan Pengenalan Ucapan untuk Jagaku di Pengaturan Sistem › Privasi & Keamanan."
+                    return
+                }
+                AVCaptureDevice.requestAccess(for: .audio) { ok in
+                    DispatchQueue.main.async {
+                        guard ok else {
+                            self.lastError = "Izinkan Mikrofon untuk Jagaku di Pengaturan Sistem › Privasi & Keamanan."
+                            return
+                        }
+                        self.beginAudio()
+                    }
+                }
+            }
+        }
+    }
+
+    private func beginAudio() {
+        guard let rec = recognizer, rec.isAvailable else {
+            lastError = "Pengenalan suara bahasa Indonesia belum tersedia. Pastikan Mac tersambung internet."
+            return
+        }
+        stopAudio()
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.shouldReportPartialResults = true
+        request = req
+        liveText = ""
+
+        let input = audio.inputNode
+        let format = input.outputFormat(forBus: 0)
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buf, _ in req.append(buf) }
+        audio.prepare()
+        do { try audio.start() } catch {
+            lastError = "Mikrofon tidak bisa dipakai: \(error.localizedDescription)"
+            return
+        }
+        phase = .listening
+        onStatus?("Mendengarkan…", "Bicara sekarang. Diam sebentar untuk mengirim.", "mic")
+        restartSilenceTimer(after: 6)
+
+        task = rec.recognitionTask(with: req) { [weak self] result, error in
+            DispatchQueue.main.async {
+                guard let self = self, self.phase == .listening else { return }
+                if let r = result {
+                    self.liveText = r.bestTranscription.formattedString
+                    if r.isFinal { self.finishListening(); return }
+                    self.restartSilenceTimer(after: 1.8)
+                }
+                if error != nil { self.finishListening() }
+            }
+        }
+    }
+
+    private func restartSilenceTimer(after s: TimeInterval) {
+        silenceTimer?.invalidate()
+        let t = Timer(timeInterval: s, repeats: false) { [weak self] _ in self?.finishListening() }
+        RunLoop.main.add(t, forMode: .common)
+        silenceTimer = t
+    }
+
+    func finishListening() {
+        guard phase == .listening else { return }
+        stopAudio()
+        let text = liveText
+        liveText = ""
+        if text.trimmingCharacters(in: .whitespaces).isEmpty {
+            phase = .idle
+            onStatus?("Asisten", "Tidak ada suara yang tertangkap.", "mic.slash")
+        } else {
+            phase = .idle
+            send(text)
+        }
+    }
+
+    private func stopAudio() {
+        silenceTimer?.invalidate(); silenceTimer = nil
+        if audio.isRunning { audio.stop() }
+        audio.inputNode.removeTap(onBus: 0)
+        request?.endAudio(); request = nil
+        task?.cancel(); task = nil
+    }
+}
+
+extension VoiceAssistant: AVSpeechSynthesizerDelegate {
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
+        DispatchQueue.main.async { if self.phase == .speaking { self.phase = .idle } }
+    }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
+        DispatchQueue.main.async { if self.phase == .speaking { self.phase = .idle } }
+    }
+}
+
+// MARK: - Tombol pintas ⌥⌘J (tanpa izin Aksesibilitas)
+
+enum VoiceHotKey {
+    private static var ref: EventHotKeyRef?
+    static let label = "⌥⌘J"
+
+    static func register() {
+        var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+            DispatchQueue.main.async { VoiceAssistant.shared.toggle() }
+            return noErr
+        }, 1, &type, nil, nil)
+        let id = EventHotKeyID(signature: OSType(0x4A414741), id: 1)   // "JAGA"
+        RegisterEventHotKey(UInt32(kVK_ANSI_J), UInt32(cmdKey | optionKey), id, GetApplicationEventTarget(), 0, &ref)
+    }
+}
+
+// MARK: - Halaman
+
+struct VoicePage: View {
+    @ObservedObject var va = VoiceAssistant.shared
+
+    var body: some View {
+        PageScroll("Asisten Suara", subtitle: "Bicara, lalu Claude mengerjakan website & aplikasi JAGA. Tombol pintas: \(VoiceHotKey.label)") {
+            Card {
+                VStack(spacing: 14) {
+                    Button { va.toggle() } label: {
+                        ZStack {
+                            Circle().fill(micColor).frame(width: 110, height: 110)
+                                .shadow(color: micColor.opacity(0.45), radius: va.phase == .listening ? 18 : 6)
+                            Image(systemName: micIcon).font(.system(size: 44, weight: .semibold)).foregroundColor(.white)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(va.phase == .working || va.claudePath == nil)
+
+                    Text(statusText).font(.title3.weight(.semibold))
+                    if !va.liveText.isEmpty {
+                        Text("“\(va.liveText)”").foregroundColor(.secondary).multilineTextAlignment(.center)
+                    }
+                    HStack(spacing: 10) {
+                        if va.phase == .working || va.phase == .speaking {
+                            Button("Hentikan") { va.cancelWork() }
+                        }
+                        if va.hasPendingChanges && va.phase == .idle {
+                            Button { va.approve() } label: { Label("Terbitkan (acc)", systemImage: "paperplane") }
+                        }
+                        Button("Percakapan baru") { va.newConversation() }.disabled(va.entries.isEmpty)
+                    }
+                    if let e = va.lastError {
+                        Text(e).font(.caption).foregroundColor(.neonPink).textSelection(.enabled)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+
+            if va.checkedClaude && va.claudePath == nil { setupCard }
+
+            if !va.entries.isEmpty {
+                Card("Percakapan", icon: "bubble.left.and.bubble.right") {
+                    ForEach(va.entries) { e in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: e.fromUser ? "person.wave.2" : "sparkles")
+                                .foregroundColor(e.fromUser ? .neonCyan : .jagaGold).frame(width: 20)
+                            Text(e.text).textSelection(.enabled)
+                            Spacer()
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            }
+
+            Card("Pengaturan asisten", icon: "gearshape") {
+                HStack {
+                    Text("Folder proyek:")
+                    Text(va.folder).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button("Pilih…") { pickFolder() }
+                }
+                Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
+                Text("Perubahan website tidak pernah langsung terbit. Asisten membuka pratinjau dulu; bilang “acc” atau tekan Terbitkan untuk menerbitkan.")
+                    .font(.caption).foregroundColor(.secondary)
+            }
+        }
+        .onAppear { if !va.checkedClaude { va.checkClaude() } }
+    }
+
+    private var setupCard: some View {
+        Card("Pasang Claude Code dulu (sekali saja)", icon: "wrench.and.screwdriver") {
+            Text("Asisten memakai Claude Code di Mac ini dan akun Claude kamu. Buka Terminal, tempel perintah ini, tekan Enter:")
+            Text("curl -fsSL https://claude.ai/install.sh | bash")
+                .font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                .padding(8).background(Color.primary.opacity(0.06)).cornerRadius(8)
+            Text("Lalu ketik  claude  di Terminal dan masuk dengan akun Claude kamu. Setelah itu tekan Cek lagi.")
+            Button("Cek lagi") { va.checkClaude() }
+        }
+    }
+
+    private var micColor: Color {
+        switch va.phase {
+        case .listening: return .neonPink
+        case .working: return .jagaGold
+        case .speaking: return .neonGreen
+        case .idle: return va.claudePath == nil ? .gray : .neonCyan
+        }
+    }
+    private var micIcon: String {
+        switch va.phase {
+        case .listening: return "waveform"
+        case .working: return "hourglass"
+        case .speaking: return "speaker.wave.2"
+        case .idle: return "mic"
+        }
+    }
+    private var statusText: String {
+        switch va.phase {
+        case .listening: return "Mendengarkan… diam sebentar untuk mengirim"
+        case .working: return "Sedang dikerjakan…"
+        case .speaking: return "Membacakan jawaban"
+        case .idle: return va.claudePath == nil && va.checkedClaude ? "Claude Code belum terpasang" : "Tekan untuk bicara (\(VoiceHotKey.label))"
+        }
+    }
+
+    private func pickFolder() {
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true
+        p.canChooseFiles = false
+        p.canCreateDirectories = true
+        p.prompt = "Pilih"
+        if p.runModal() == .OK, let u = p.url { va.folder = u.path }
+    }
+}

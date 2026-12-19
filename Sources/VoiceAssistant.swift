@@ -32,6 +32,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @AppStorage("voice.folder") var folder: String = NSHomeDirectory() + "/JagaProjects"
     @AppStorage("voice.speak") var speakReplies = true
     @AppStorage("voice.clap") var clapEnabled = true
+    @AppStorage("voice.macControl") var macControl = true
+    @AppStorage("voice.voiceID") var voiceID = ""
+    @AppStorage("voice.rate") var voiceRate = 0.5
+    @AppStorage("voice.pitch") var voicePitch = 1.0
     @AppStorage("voice.clapSens") var clapSensitivity = 0.5
     @Published var clapActive = false
     private let clap = ClapDetector()
@@ -122,6 +126,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         var t = " " + text.lowercased() + " "
         for (a, b) in [(" titik ", "."), (" dot ", "."), (" garis miring ", "/")] { t = t.replacingOccurrences(of: a, with: b) }
         t = t.components(separatedBy: CharacterSet(charactersIn: ",!?")).joined()
+        if let v = volumeAction(t) { return v }
         let verbs = ["tolong bukain ", "tolong buka ", "please open ", "bukain ", "bukakan ", "buka ", "open ", "jalankan ", "launch "]
         guard let v = verbs.first(where: { t.contains(" " + $0) || t.hasPrefix(" " + $0) }),
               let r = t.range(of: v) else { return nil }
@@ -175,6 +180,23 @@ final class VoiceAssistant: NSObject, ObservableObject {
         return nil
     }
 
+    private func volumeAction(_ t: String) -> String? {
+        func run(_ src: String) { var e: NSDictionary?; NSAppleScript(source: src)?.executeAndReturnError(&e) }
+        let up = ["volume naik", "naikkan volume", "keraskan", "besarin suara", "volume up", "louder"]
+        let down = ["volume turun", "turunkan volume", "kecilkan", "kecilin suara", "volume down", "quieter"]
+        let mute = ["bisukan", "mute", "matikan suara"]
+        if mute.contains(where: { t.contains($0) }) { run("set volume with output muted"); return "Oke, suara dibisukan." }
+        if up.contains(where: { t.contains($0) }) {
+            run("set volume without output muted\nset volume output volume ((output volume of (get volume settings)) + 15)")
+            return "Oke, volume aku naikkan."
+        }
+        if down.contains(where: { t.contains($0) }) {
+            run("set volume output volume ((output volume of (get volume settings)) - 15)")
+            return "Oke, volume aku turunkan."
+        }
+        return nil
+    }
+
     private static func norm(_ s: String) -> String {
         s.lowercased().filter { $0.isLetter || $0.isNumber }
     }
@@ -214,9 +236,27 @@ final class VoiceAssistant: NSObject, ObservableObject {
     Kerjakan perintah pemilik langsung, tanpa banyak bertanya. Kalau perintahnya benar-benar tidak jelas, tanyakan satu hal saja.
     ATURAN PENTING: jangan pernah menjalankan git push atau menerbitkan ke situs live sebelum pemilik bilang "acc". \
     Setelah mengubah file website, commit di lokal boleh, lalu buka pratinjaunya dengan perintah `open <file.html>` supaya pemilik bisa melihat.
-    Jawaban akhirmu akan DIBACAKAN dengan suara: tulis dalam Bahasa Indonesia, maksimal 3 kalimat pendek, tanpa markdown, tanpa kode, tanpa daftar. \
+    Jawaban akhirmu akan DIBACAKAN dengan suara: tulis dalam Bahasa Indonesia sehari-hari yang santai dan natural (seperti ngobrol dengan teman), maksimal 3 kalimat pendek, tanpa markdown, tanpa kode, tanpa daftar, tanpa simbol. \
     Kalau ada perubahan yang menunggu persetujuan, akhiri dengan: "Bilang acc kalau mau diterbitkan."
     """
+
+    private static let macPrompt = """
+    Kamu juga boleh MENGOPERASIKAN Mac ini sesuai perintah pemilik: membuka dan menutup aplikasi, mengatur jendela, \
+    memutar atau menjeda musik, mengatur volume, membuka file dan folder, mencari file (mdfind), menyalin atau memindahkan file, \
+    membuat catatan, pengingat, atau acara kalender, mengambil tangkapan layar, dan sebagainya. Pakai `open` dan `osascript` (AppleScript/JXA). \
+    Kalau macOS meminta izin "Jagaku ingin mengontrol …", beri tahu pemilik untuk klik OK.
+    BATASAN: jangan menghapus file, jangan mengirim pesan, email, atau postingan atas nama pemilik, jangan membayar atau membeli apa pun, \
+    dan jangan mengubah pengaturan keamanan atau kata sandi. Kalau diminta, siapkan saja (misalnya draf pesan dibuka tapi belum dikirim) \
+    lalu bilang pemilik yang menekan tombol terakhirnya.
+    """
+
+    private static let macTools = [
+        "Bash(osascript:*)", "Bash(mdfind:*)", "Bash(find:*)", "Bash(cp:*)", "Bash(mv:*)", "Bash(touch:*)",
+        "Bash(cat:*)", "Bash(head:*)", "Bash(pbcopy:*)", "Bash(pbpaste:*)", "Bash(screencapture:*)",
+        "Bash(defaults read:*)", "Bash(say:*)", "Bash(date:*)", "Bash(pwd:*)", "Bash(du:*)", "Bash(df:*)"
+    ]
+
+    private static let blockedTools = ["Bash(rm:*)", "Bash(sudo:*)", "Bash(rmdir:*)", "Bash(git push:*)"]
 
     private static let baseTools = [
         "Read", "Edit", "Write", "Glob", "Grep", "WebFetch",
@@ -269,12 +309,15 @@ final class VoiceAssistant: NSObject, ObservableObject {
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
 
         var args: [String] = ["-p", prompt, "--permission-mode", "acceptEdits",
-                              "--append-system-prompt", Self.systemPrompt]
+                              "--append-system-prompt", Self.systemPrompt + (macControl ? "\n" + Self.macPrompt : "")]
         if hasSession { args.append("--continue") }
+        if macControl { args.append("--add-dir"); args.append(NSHomeDirectory()) }
         var tools = Self.baseTools
+        if macControl { tools += Self.macTools }
         if allowPush { tools.append("Bash(git push:*)") }
         args.append("--allowedTools"); args.append(contentsOf: tools)
-        if !allowPush { args.append("--disallowedTools"); args.append("Bash(git push:*)") }
+        args.append("--disallowedTools")
+        args.append(contentsOf: Self.blockedTools.filter { !(allowPush && $0 == "Bash(git push:*)") })
 
         let script = Self.pathPrefix + "cd \"$1\" || exit 9; shift; command -v claude >/dev/null || exit 127; exec claude \"$@\""
         let p = Process()
@@ -344,11 +387,44 @@ final class VoiceAssistant: NSObject, ObservableObject {
             .replacingOccurrences(of: "*", with: "")
             .replacingOccurrences(of: "#", with: "")
         let u = AVSpeechUtterance(string: String(clean.prefix(700)))
-        u.voice = AVSpeechSynthesisVoice(language: "id-ID")
-        u.rate = AVSpeechUtteranceDefaultSpeechRate
+        u.voice = currentVoice
+        u.rate = Float(voiceRate)
+        u.pitchMultiplier = Float(voicePitch)
+        u.preUtteranceDelay = 0.05
         clap.stop(); clapActive = false
         phase = .speaking
         synth.speak(u)
+    }
+
+    // MARK: Pilihan suara
+
+    /// Suara bahasa Indonesia & Inggris yang ada di Mac, yang paling natural (Premium/Enhanced) di atas.
+    var availableVoices: [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("id") || $0.language.hasPrefix("en") || $0.language.hasPrefix("ms") }
+            .sorted {
+                let a = ($0.language.hasPrefix("id") ? 10 : 0) + $0.quality.rawValue
+                let b = ($1.language.hasPrefix("id") ? 10 : 0) + $1.quality.rawValue
+                return a != b ? a > b : $0.name < $1.name
+            }
+    }
+
+    var currentVoice: AVSpeechSynthesisVoice? {
+        if !voiceID.isEmpty, let v = AVSpeechSynthesisVoice(identifier: voiceID) { return v }
+        return availableVoices.first(where: { $0.language.hasPrefix("id") }) ?? AVSpeechSynthesisVoice(language: "id-ID")
+    }
+
+    static func qualityLabel(_ v: AVSpeechSynthesisVoice) -> String {
+        switch v.quality.rawValue {
+        case 3...: return "Premium"
+        case 2: return "Enhanced"
+        default: return "Standar"
+        }
+    }
+
+    func testVoice() {
+        synth.stopSpeaking(at: .immediate)
+        speak("Hai! Aku asisten Jagaku. Mau dibantuin apa hari ini?", force: true)
     }
 
     // MARK: Suara masuk
@@ -613,6 +689,26 @@ struct VoicePage: View {
                     Button("Pilih…") { pickFolder() }
                 }
                 Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
+                HStack {
+                    Picker("Suara", selection: Binding(get: { va.currentVoice?.identifier ?? "" }, set: { va.voiceID = $0 })) {
+                        ForEach(va.availableVoices, id: \.identifier) { v in
+                            Text("\(v.name) · \(v.language) · \(VoiceAssistant.qualityLabel(v))").tag(v.identifier)
+                        }
+                    }
+                    Button("Tes suara") { va.testVoice() }
+                }
+                HStack {
+                    Text("Kecepatan").font(.caption)
+                    Slider(value: va.$voiceRate, in: 0.38...0.6)
+                    Text("Nada").font(.caption)
+                    Slider(value: va.$voicePitch, in: 0.8...1.3)
+                }
+                Text("Biar lebih natural: buka Pengaturan Sistem › Aksesibilitas › Konten Lisan › Suara Sistem › Kelola Suara…, centang suara Bahasa Indonesia versi Enhanced/Premium (misalnya Damayanti), tunggu unduhan selesai, lalu pilih di sini. Tutup dan buka lagi halaman ini kalau suaranya belum muncul.")
+                    .font(.caption).foregroundColor(.secondary)
+                Divider()
+                Toggle("Boleh mengoperasikan Mac (buka/atur aplikasi, file, musik, volume, kalender…)", isOn: va.$macControl)
+                Text("Asisten tidak akan menghapus file, mengirim pesan, atau membayar apa pun. Kalau macOS bertanya “Jagaku ingin mengontrol …”, klik OK.")
+                    .font(.caption).foregroundColor(.secondary)
                 Toggle(isOn: Binding(get: { va.clapEnabled }, set: { va.setClap($0) })) {
                     Text("Tepuk tangan 2× untuk membangunkan Jagaku") + Text(va.clapActive ? "  · aktif" : "").foregroundColor(.neonGreen)
                 }

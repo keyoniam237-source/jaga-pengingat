@@ -68,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.touchBar.show(Banner(kind: .info, title: title, detail: detail, duration: 6, symbol: symbol))
         }
         VoiceAssistant.shared.checkClaude()
+        VoiceAssistant.shared.startClapIfAllowed()
     }
 
     @objc func talkToAssistant() { VoiceAssistant.shared.toggle() }

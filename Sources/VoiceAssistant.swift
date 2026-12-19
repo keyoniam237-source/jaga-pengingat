@@ -22,7 +22,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let date = Date()
     }
 
-    @Published var phase: Phase = .idle
+    @Published var phase: Phase = .idle { didSet { if phase != oldValue { phaseChanged() } } }
     @Published var liveText = ""
     @Published var entries: [Entry] = []
     @Published var claudePath: String? = nil
@@ -31,6 +31,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @Published var hasPendingChanges = false
     @AppStorage("voice.folder") var folder: String = NSHomeDirectory() + "/JagaProjects"
     @AppStorage("voice.speak") var speakReplies = true
+    @AppStorage("voice.clap") var clapEnabled = true
+    @AppStorage("voice.clapSens") var clapSensitivity = 0.5
+    @Published var clapActive = false
+    private let clap = ClapDetector()
+    private var listenAfterSpeech = false
 
     /// Dipanggil untuk menampilkan status di Touch Bar.
     var onStatus: ((String, String, String) -> Void)?
@@ -47,6 +52,131 @@ final class VoiceAssistant: NSObject, ObservableObject {
     override init() {
         super.init()
         synth.delegate = self
+        clap.onDoubleClap = { [weak self] in self?.wakeByClap() }
+    }
+
+    // MARK: Tepuk tangan dua kali → bangun
+
+    /// Dipanggil saat aplikasi mulai: nyalakan pendengar tepuk tangan kalau izin mikrofon sudah ada.
+    func startClapIfAllowed() {
+        guard clapEnabled else { return }
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { phaseChanged() }
+    }
+
+    func setClap(_ on: Bool) {
+        clapEnabled = on
+        if on {
+            AVCaptureDevice.requestAccess(for: .audio) { ok in
+                DispatchQueue.main.async {
+                    if !ok { self.lastError = "Izinkan Mikrofon untuk Jagaku di Pengaturan Sistem › Privasi & Keamanan." }
+                    self.phaseChanged()
+                }
+            }
+        } else { phaseChanged() }
+    }
+
+    private func phaseChanged() {
+        let want = clapEnabled && phase == .idle && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        clap.sensitivity = clapSensitivity
+        if want { clapActive = clap.start() } else { clap.stop(); clapActive = false }
+    }
+
+    private func wakeByClap() {
+        guard phase == .idle else { return }
+        onStatus?("Jagaku siap", "Hai, ada yang bisa aku bantu?", "hands.clap")
+        listenAfterSpeech = true
+        speak("Hai, ada yang bisa aku bantu?", force: true)
+    }
+
+    // MARK: Perintah cepat di Mac (buka website, aplikasi, folder)
+
+    private static let sites: [(keys: [String], url: String, name: String)] = [
+        (["udang", "senno", "mas seno", "masseno"], "https://udangkejumassenno.my.id", "website Udang Keju Mas Senno"),
+        (["jaga kasir", "jagakasir", "kasir"], "https://jagakasir.my.id", "Jaga Kasir"),
+        (["kosan", "jaga kos"], "https://jagapatner.my.id/kosan", "Jaga Kosan"),
+        (["patner game", "partner game", "game"], "https://jagapatner.my.id/game", "Patner Game"),
+        (["jagaku web", "pengingat"], "https://jagapatner.my.id/pengingat", "Jagaku versi web"),
+        (["coffspot", "cofspot", "coffee spot", "kopi spot"], "https://coffspot.my.id", "Coffspot"),
+        (["jagapatner", "jaga patner", "jaga partner", "jagapartner", "website jaga", "web jaga"], "https://jagapatner.my.id", "website Jaga Partner"),
+        (["youtube"], "https://youtube.com", "YouTube"),
+        (["instagram"], "https://instagram.com", "Instagram"),
+        (["whatsapp web", "wa web"], "https://web.whatsapp.com", "WhatsApp Web"),
+        (["github"], "https://github.com/keyoniam237-source", "GitHub"),
+        (["supabase"], "https://supabase.com/dashboard", "Supabase"),
+        (["gmail", "email"], "https://mail.google.com", "Gmail"),
+        (["google"], "https://google.com", "Google")
+    ]
+
+    private static let folders: [(keys: [String], path: String, name: String)] = [
+        (["download", "unduhan"], "Downloads", "folder Downloads"),
+        (["dokumen", "document"], "Documents", "folder Dokumen"),
+        (["desktop", "layar"], "Desktop", "Desktop"),
+        (["gambar", "foto", "picture", "photo"], "Pictures", "folder Gambar"),
+        (["video", "movie", "film"], "Movies", "folder Video"),
+        (["musik", "music", "lagu"], "Music", "folder Musik"),
+        (["proyek", "project", "jagaprojects"], "JagaProjects", "folder proyek")
+    ]
+
+    /// Mengembalikan teks jawaban kalau perintah bisa langsung dikerjakan di Mac, atau nil.
+    func quickAction(_ text: String) -> String? {
+        var t = " " + text.lowercased() + " "
+        for (a, b) in [(" titik ", "."), (" dot ", "."), (" garis miring ", "/")] { t = t.replacingOccurrences(of: a, with: b) }
+        t = t.components(separatedBy: CharacterSet(charactersIn: ",!?")).joined()
+        let verbs = ["tolong bukain ", "tolong buka ", "please open ", "bukain ", "bukakan ", "buka ", "open ", "jalankan ", "launch "]
+        guard let v = verbs.first(where: { t.contains(" " + $0) || t.hasPrefix(" " + $0) }),
+              let r = t.range(of: v) else { return nil }
+        var rest = String(t[r.upperBound...])
+        for w in ["website ", "web ", "situs ", "aplikasi ", "app ", "the ", "my ", "folder ", "dong", " ya", " please", " sekarang", " aku", " saya"] {
+            rest = rest.replacingOccurrences(of: w, with: " ")
+        }
+        rest = rest.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        guard !rest.isEmpty else { return nil }
+        let isFolderAsk = t.contains("folder")
+        let fm = FileManager.default
+        let home = NSHomeDirectory()
+
+        // 1. Alamat web yang diucapkan langsung (mis. "udangkejumassenno.my.id")
+        let squashed = rest.replacingOccurrences(of: " ", with: "")
+        if !isFolderAsk, squashed.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?$"#, options: .regularExpression) != nil,
+           let u = URL(string: "https://" + squashed) {
+            NSWorkspace.shared.open(u); return "Oke, aku buka \(squashed)."
+        }
+        // 2. Folder
+        if isFolderAsk || Self.folders.contains(where: { f in f.keys.contains { rest.contains($0) } }) {
+            if let f = Self.folders.first(where: { f in f.keys.contains { rest.contains($0) } }) {
+                let path = home + "/" + f.path
+                try? fm.createDirectory(atPath: path, withIntermediateDirectories: true)
+                NSWorkspace.shared.open(URL(fileURLWithPath: path)); return "Oke, aku buka \(f.name)."
+            }
+            for base in [folder, home, home + "/Documents", home + "/Desktop"] {
+                let b = (base as NSString).expandingTildeInPath
+                if let items = try? fm.contentsOfDirectory(atPath: b),
+                   let hit = items.first(where: { Self.norm($0).contains(Self.norm(rest)) || Self.norm(rest).contains(Self.norm($0)) && Self.norm($0).count > 3 }) {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: b + "/" + hit)); return "Oke, aku buka folder \(hit)."
+                }
+            }
+            if isFolderAsk { return "Aku belum menemukan folder \(rest)." }
+        }
+        // 3. Website JAGA & situs umum
+        if let s = Self.sites.first(where: { s in s.keys.contains { rest.contains($0) } }), let u = URL(string: s.url) {
+            NSWorkspace.shared.open(u); return "Oke, aku buka \(s.name)."
+        }
+        // 4. Aplikasi di Mac
+        let key = Self.norm(rest)
+        for dir in ["/Applications", "/System/Applications", "/System/Applications/Utilities", home + "/Applications"] {
+            guard let apps = try? fm.contentsOfDirectory(atPath: dir) else { continue }
+            if let hit = apps.filter({ $0.hasSuffix(".app") }).first(where: {
+                let n = Self.norm(String($0.dropLast(4)))
+                return n == key || (key.count > 3 && (n.contains(key) || key.contains(n) && n.count > 3))
+            }) {
+                NSWorkspace.shared.open(URL(fileURLWithPath: dir + "/" + hit)); return "Oke, aku buka \(hit.dropLast(4))."
+            }
+        }
+        return nil
+    }
+
+    private static func norm(_ s: String) -> String {
+        s.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
     // MARK: Claude Code
@@ -100,6 +230,12 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard !t.isEmpty else { phase = .idle; return }
         guard phase != .working else { return }
         entries.append(Entry(fromUser: true, text: t))
+        if let done = quickAction(t) {
+            entries.append(Entry(fromUser: false, text: done))
+            onStatus?("Asisten", done, "arrow.up.forward.app")
+            speak(done)
+            return
+        }
         if Self.isApproval(t) && hasSession {
             run(prompt: "Pemilik bilang acc. Terbitkan perubahan yang tadi: commit kalau belum, lalu git push ke cabang utama repo yang diubah. Laporkan singkat apa yang sudah terbit.", allowPush: true)
         } else {
@@ -202,14 +338,15 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     // MARK: Suara keluar
 
-    private func speak(_ text: String) {
-        guard speakReplies else { phase = .idle; return }
+    private func speak(_ text: String, force: Bool = false) {
+        guard speakReplies || force else { phase = .idle; return }
         let clean = text.replacingOccurrences(of: "`", with: "")
             .replacingOccurrences(of: "*", with: "")
             .replacingOccurrences(of: "#", with: "")
         let u = AVSpeechUtterance(string: String(clean.prefix(700)))
         u.voice = AVSpeechSynthesisVoice(language: "id-ID")
         u.rate = AVSpeechUtteranceDefaultSpeechRate
+        clap.stop(); clapActive = false
         phase = .speaking
         synth.speak(u)
     }
@@ -218,7 +355,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     func toggle() {
         switch phase {
-        case .idle: startListening()
+        case .idle: listenAfterSpeech = false; startListening()
         case .listening: finishListening()
         case .speaking: synth.stopSpeaking(at: .immediate); startListening()
         case .working: break
@@ -253,6 +390,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             return
         }
         stopAudio()
+        clap.stop(); clapActive = false
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         request = req
@@ -316,10 +454,82 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
 extension VoiceAssistant: AVSpeechSynthesizerDelegate {
     func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
-        DispatchQueue.main.async { if self.phase == .speaking { self.phase = .idle } }
+        DispatchQueue.main.async {
+            guard self.phase == .speaking else { return }
+            self.phase = .idle
+            if self.listenAfterSpeech {
+                self.listenAfterSpeech = false
+                // jeda sedikit supaya suara sendiri tidak ikut terekam
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.startListening() }
+            }
+        }
     }
     func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
-        DispatchQueue.main.async { if self.phase == .speaking { self.phase = .idle } }
+        DispatchQueue.main.async { self.listenAfterSpeech = false; if self.phase == .speaking { self.phase = .idle } }
+    }
+}
+
+// MARK: - Pendeteksi tepuk tangan dua kali
+
+final class ClapDetector {
+    var onDoubleClap: (() -> Void)?
+    /// 0 = kurang peka, 1 = sangat peka
+    var sensitivity: Double = 0.5
+    private var engine: AVAudioEngine?
+    private var background: Float = 0.01
+    private var lastClap: TimeInterval = 0
+    private var lastLoud: TimeInterval = 0
+    private var cooldownUntil: TimeInterval = 0
+
+    @discardableResult
+    func start() -> Bool {
+        if engine != nil { return true }
+        let e = AVAudioEngine()
+        let input = e.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0 else { return false }
+        input.installTap(onBus: 0, bufferSize: 512, format: format) { [weak self] buf, _ in self?.analyze(buf) }
+        e.prepare()
+        do { try e.start() } catch { input.removeTap(onBus: 0); return false }
+        engine = e
+        return true
+    }
+
+    func stop() {
+        guard let e = engine else { return }
+        e.inputNode.removeTap(onBus: 0)
+        e.stop()
+        engine = nil
+    }
+
+    private func analyze(_ buf: AVAudioPCMBuffer) {
+        guard let ch = buf.floatChannelData?[0] else { return }
+        let n = Int(buf.frameLength)
+        guard n > 0 else { return }
+        var peak: Float = 0, sum: Float = 0
+        for i in 0..<n { let v = abs(ch[i]); sum += v; if v > peak { peak = v } }
+        let avg = sum / Float(n)
+        let now = Date().timeIntervalSince1970
+
+        // ambang: tepukan harus jauh lebih keras dari suara latar dan tajam (puncak >> rata-rata)
+        let s = Float(min(max(sensitivity, 0), 1))
+        let minPeak: Float = 0.55 - 0.40 * s          // 0.15 … 0.55
+        let ratio: Float = 12 - 6 * s                 // 6 … 12
+        let isClap = peak > minPeak && peak > background * ratio && peak > avg * 3.5
+
+        if isClap && now - lastLoud > 0.12 && now > cooldownUntil {
+            let gap = now - lastClap
+            if gap > 0.15 && gap < 0.8 {
+                lastClap = 0
+                cooldownUntil = now + 2.5
+                DispatchQueue.main.async { self.onDoubleClap?() }
+            } else {
+                lastClap = now
+            }
+        }
+        if peak > minPeak { lastLoud = now }
+        // suara latar diperbarui pelan-pelan (tidak ikut naik saat tepukan)
+        if !isClap { background = background * 0.97 + avg * 0.03 }
     }
 }
 
@@ -346,7 +556,7 @@ struct VoicePage: View {
     @ObservedObject var va = VoiceAssistant.shared
 
     var body: some View {
-        PageScroll("Asisten Suara", subtitle: "Bicara, lalu Claude mengerjakan website & aplikasi JAGA. Tombol pintas: \(VoiceHotKey.label)") {
+        PageScroll("Asisten Suara", subtitle: "Tepuk tangan 2× atau tekan \(VoiceHotKey.label), lalu bicara. Contoh: “buka website udang”, “buka folder Downloads”, “ganti warna tombol di Jaga Kasir”.") {
             Card {
                 VStack(spacing: 14) {
                     Button { va.toggle() } label: {
@@ -403,6 +613,15 @@ struct VoicePage: View {
                     Button("Pilih…") { pickFolder() }
                 }
                 Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
+                Toggle(isOn: Binding(get: { va.clapEnabled }, set: { va.setClap($0) })) {
+                    Text("Tepuk tangan 2× untuk membangunkan Jagaku") + Text(va.clapActive ? "  · aktif" : "").foregroundColor(.neonGreen)
+                }
+                if va.clapEnabled {
+                    HStack {
+                        Text("Kepekaan tepukan").font(.caption)
+                        Slider(value: va.$clapSensitivity, in: 0...1)
+                    }
+                }
                 Text("Perubahan website tidak pernah langsung terbit. Asisten membuka pratinjau dulu; bilang “acc” atau tekan Terbitkan untuk menerbitkan.")
                     .font(.caption).foregroundColor(.secondary)
             }

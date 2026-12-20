@@ -65,6 +65,15 @@ final class VoiceAssistant: NSObject, ObservableObject {
     /// Dipanggil untuk menampilkan status di Touch Bar.
     var onStatus: ((String, String, String) -> Void)?
 
+    /// Mode senyap ala Jarvis: tanpa jawaban suara & tanpa tulisan — cukup bola berdetak, perintah langsung dikerjakan.
+    @AppStorage("voice.silent") var silent = true
+    /// Sapaan saat dipanggil ("Hai Jaga" / tepuk tangan)
+    @AppStorage("voice.greeting") var greeting = "Hey, Mister Aim."
+
+    private func notify(_ title: String, _ detail: String, _ symbol: String) {
+        if !silent { onStatus?(title, detail, symbol) }
+    }
+
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "id-ID"))
     private let audio = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -131,9 +140,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private func wakeByClap(symbol: String = "hands.clap") {
         guard phase == .idle else { return }
-        let hi = L("Hai, ada yang bisa aku bantu?", "Hi, what can I do for you?")
-        onStatus?("Jagaku siap", hi, symbol)
-        if !speakReplies {
+        let custom = greeting.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hi = custom.isEmpty ? L("Hai, ada yang bisa aku bantu?", "Hi, what can I do for you?") : custom
+        notify("Jagaku siap", hi, symbol)
+        if !speakReplies && !silent {
             // mode senyap: cukup bunyi "tink" pendek, lalu langsung mendengarkan perintah
             NSSound(named: "Tink")?.play()
             isFollowUp = false
@@ -254,7 +264,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? q
         guard let searchURL = URL(string: "https://www.youtube.com/results?search_query=\(enc)") else { return }
         phase = .working
-        onStatus?("YouTube", q, "play.rectangle")
+        notify("YouTube", q, "play.rectangle")
         var req = URLRequest(url: searchURL)
         req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
         req.setValue("id-ID,id;q=0.9,en;q=0.8", forHTTPHeaderField: "Accept-Language")
@@ -275,7 +285,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
                     reply = self.L("Aku buka hasil pencarian \(q) di YouTube, tinggal pilih videonya.", "I opened YouTube results for \(q). Just pick a video.")
                 }
                 self.entries.append(Entry(fromUser: false, text: reply))
-                self.onStatus?("Asisten", reply, "play.rectangle")
+                self.notify("Asisten", reply, "play.rectangle")
                 // jangan bacakan panjang-panjang supaya tidak menimpa lagunya
                 self.speak(self.L("Oke.", "Okay."))
             }
@@ -452,7 +462,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
         if let done = quickAction(t) {
             entries.append(Entry(fromUser: false, text: done))
-            onStatus?("Asisten", done, "arrow.up.forward.app")
+            notify("Asisten", done, "arrow.up.forward.app")
             listenAfterSpeech = followUp
             speak(done)
             return
@@ -510,7 +520,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         p.standardInput = FileHandle.nullDevice
 
         phase = .working
-        onStatus?("Asisten bekerja…", prompt, "hammer")
+        notify("Asisten bekerja…", prompt, "hammer")
 
         p.terminationHandler = { [weak self] proc in
             let o = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
@@ -548,7 +558,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
                 : "Maaf, ada kendala saat mengerjakan. Detailnya ada di halaman Asisten Suara."
         }
         entries.append(Entry(fromUser: false, text: reply))
-        onStatus?("Asisten", reply, "checkmark.bubble")
+        if silent && status != 0 { NSSound(named: "Basso")?.play() }
+        notify("Asisten", reply, "checkmark.bubble")
         listenAfterSpeech = followUp && status == 0
         speak(reply)
     }
@@ -566,7 +577,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     // MARK: Suara keluar
 
     private func speak(_ text: String, force: Bool = false) {
-        guard speakReplies || force else {
+        guard (speakReplies && !silent) || force else {
             phase = .idle
             if listenAfterSpeech { listenAfterSpeech = false; isFollowUp = true; startListening() }
             return
@@ -681,7 +692,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             return
         }
         phase = .listening
-        onStatus?("Mendengarkan…", "Bicara sekarang. Diam sebentar untuk mengirim.", "mic")
+        notify("Mendengarkan…", "Bicara sekarang. Diam sebentar untuk mengirim.", "mic")
         // beri waktu mulai bicara; saat lanjutan percakapan sedikit lebih lama
         restartSilenceTimer(after: max(isFollowUp ? 8 : 6, pauseSeconds + 3))
 
@@ -714,7 +725,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         isFollowUp = false
         if text.trimmingCharacters(in: .whitespaces).isEmpty {
             phase = .idle
-            if !wasFollowUp { onStatus?("Asisten", "Tidak ada suara yang tertangkap.", "mic.slash") }
+            if !wasFollowUp { notify("Asisten", "Tidak ada suara yang tertangkap.", "mic.slash") }
         } else {
             phase = .idle
             send(text)
@@ -978,7 +989,14 @@ struct VoicePage: View {
                     Spacer()
                     Button("Pilih…") { pickFolder() }
                 }
-                Toggle("Bacakan jawaban dengan suara (matikan untuk mode senyap: cukup bunyi “tink”, langsung dikerjakan tanpa dijawab)", isOn: va.$speakReplies)
+                Toggle("Mode senyap ala Jarvis: tidak menjawab dengan suara atau tulisan, cukup bola berdetak lalu dikerjakan", isOn: va.$silent)
+                HStack {
+                    Text("Sapaan saat dipanggil")
+                    TextField("Hey, Mister Aim.", text: va.$greeting).textFieldStyle(.roundedBorder)
+                }
+                if !va.silent {
+                    Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
+                }
                 Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
                 HStack {
                     Text("Tunggu diam \(String(format: "%.1f", va.pauseSeconds)) detik sebelum dikirim").font(.caption)
@@ -1110,8 +1128,12 @@ struct JagaOrb: View {
     var body: some View {
         TimelineView(.animation) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
-            let speed: Double = phase == .working ? 2.2 : phase == .idle ? 0.6 : 1.3
-            let pulse: CGFloat = phase == .speaking ? CGFloat(0.06 * (sin(t * 9) + sin(t * 5.3))) : 0
+            let speed: Double = phase == .working ? 1.0 : phase == .idle ? 0.6 : 1.3
+            // detak jantung saat bekerja: dua denyut cepat lalu jeda (±72 bpm)
+            let beatPhase = (t * 1.2).truncatingRemainder(dividingBy: 1)
+            let beat = exp(-pow((beatPhase - 0.08) / 0.05, 2)) + 0.6 * exp(-pow((beatPhase - 0.30) / 0.05, 2))
+            let pulse: CGFloat = phase == .speaking ? CGFloat(0.06 * (sin(t * 9) + sin(t * 5.3)))
+                               : phase == .working ? CGFloat(0.16 * beat) : 0
             let lv = CGFloat(level)
             let grow = 1 + (phase == .listening ? lv * 0.35 : 0) + pulse
             let c = palette
@@ -1167,7 +1189,7 @@ final class OrbPanel {
     }
 
     private func build() {
-        let size = NSSize(width: 260, height: 300)
+        let size = NSSize(width: 220, height: 220)
         let p = NSPanel(contentRect: NSRect(origin: .zero, size: size),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.isOpaque = false
@@ -1178,7 +1200,7 @@ final class OrbPanel {
         p.isMovableByWindowBackground = true
         p.contentView = NSHostingView(rootView: OrbOverlay())
         if let scr = NSScreen.main?.visibleFrame {
-            p.setFrameOrigin(NSPoint(x: scr.maxX - size.width - 24, y: scr.minY + 24))
+            p.setFrameOrigin(NSPoint(x: scr.midX - size.width / 2, y: scr.maxY - size.height - 8))   // tengah atas
         }
         panel = p
     }
@@ -1187,28 +1209,10 @@ final class OrbPanel {
 private struct OrbOverlay: View {
     @ObservedObject var va = VoiceAssistant.shared
 
+    // hanya bola — tanpa tulisan apa pun
     var body: some View {
-        VStack(spacing: 6) {
-            JagaOrb(phase: va.phase, level: va.level, size: 150)
-                .onTapGesture { va.phase == .listening ? va.finishListening() : va.cancelWork() }
-            Text(caption)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Capsule().fill(Color.black.opacity(0.55)))
-                .frame(maxWidth: 240)
-        }
-        .frame(width: 260, height: 300)
-    }
-
-    private var caption: String {
-        switch va.phase {
-        case .listening: return va.liveText.isEmpty ? va.L("Aku dengerin…", "Listening…") : va.liveText
-        case .working: return va.L("Sedang dikerjakan…", "Working on it…")
-        case .speaking: return va.entries.last(where: { !$0.fromUser })?.text ?? ""
-        case .idle: return ""
-        }
+        JagaOrb(phase: va.phase, level: va.level, size: 140)
+            .onTapGesture { va.phase == .listening ? va.finishListening() : va.cancelWork() }
+            .frame(width: 220, height: 220)
     }
 }

@@ -52,6 +52,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @AppStorage("voice.clapSens") var clapSensitivity = 0.5
     @AppStorage("voice.wake") var wakeEnabled = true
     @Published var clapActive = false
+    /// Level suara 0…1 (mikrofon saat mendengarkan) untuk animasi bola
+    @Published var level: Float = 0
     private let clap = ClapDetector()
     private var listenAfterSpeech = false
 
@@ -72,6 +74,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         synth.delegate = self
         clap.onDoubleClap = { [weak self] in self?.wakeByClap() }
         clap.onWakeWord = { [weak self] in self?.wakeByClap(symbol: "waveform") }
+        clap.onLevel = { [weak self] v in self?.level = v }
     }
 
     // MARK: Tepuk tangan dua kali → bangun
@@ -109,7 +112,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
     }
 
+    private let orb = OrbPanel()
+
     private func phaseChanged() {
+        orb.update(phase: phase)
         let wakeOK = wakeEnabled && SFSpeechRecognizer.authorizationStatus() == .authorized
         let want = (clapEnabled || wakeOK) && phase == .idle && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         clap.sensitivity = clapSensitivity
@@ -564,7 +570,15 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let input = audio.inputNode
         let format = input.outputFormat(forBus: 0)
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buf, _ in req.append(buf) }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buf, _ in
+            req.append(buf)
+            if let ch = buf.floatChannelData?[0] {
+                var peak: Float = 0
+                for k in 0..<Int(buf.frameLength) { peak = max(peak, abs(ch[k])) }
+                let lv = min(1, peak * 3)
+                DispatchQueue.main.async { self?.level = lv }
+            }
+        }
         audio.prepare()
         do { try audio.start() } catch {
             lastError = "Mikrofon tidak bisa dipakai: \(error.localizedDescription)"
@@ -730,34 +744,57 @@ final class ClapDetector {
         engine = nil
     }
 
+    /// Level mikrofon 0…1 untuk tampilan (dibaca dari thread utama)
+    var onLevel: ((Float) -> Void)?
+    private var levelTick: TimeInterval = 0
+    private var floor: Float = 0.003
+
     private func analyze(_ buf: AVAudioPCMBuffer) {
         guard let ch = buf.floatChannelData?[0] else { return }
         let n = Int(buf.frameLength)
         guard n > 0 else { return }
-        var peak: Float = 0, sum: Float = 0
-        for i in 0..<n { let v = abs(ch[i]); sum += v; if v > peak { peak = v } }
-        let avg = sum / Float(n)
-        let now = Date().timeIntervalSince1970
-
-        // ambang: tepukan harus jauh lebih keras dari suara latar dan tajam (puncak >> rata-rata)
+        let rate = buf.format.sampleRate > 0 ? buf.format.sampleRate : 44100
+        let chunk = max(64, Int(rate / 100))            // ±10 ms
+        let base = Date().timeIntervalSince1970 - Double(n) / rate
         let s = Float(min(max(sensitivity, 0), 1))
-        let minPeak: Float = 0.55 - 0.40 * s          // 0.15 … 0.55
-        let ratio: Float = 12 - 6 * s                 // 6 … 12
-        let isClap = peak > minPeak && peak > background * ratio && peak > avg * 3.5
-
-        if isClap && now - lastLoud > 0.12 && now > cooldownUntil {
-            let gap = now - lastClap
-            if gap > 0.15 && gap < 0.8 {
-                lastClap = 0
-                cooldownUntil = now + 2.5
-                DispatchQueue.main.async { self.onDoubleClap?() }
+        let minAbs: Float = 0.015 + 0.12 * (1 - s)      // 0.015 … 0.135
+        let ratio: Float = 5 + 7 * (1 - s)              // 5 … 12 × suara latar
+        var maxPeak: Float = 0
+        var i = 0
+        while i < n {
+            let end = min(n, i + chunk)
+            var peak: Float = 0, sq: Float = 0
+            for k in i..<end { let v = ch[k]; let a = abs(v); sq += v * v; if a > peak { peak = a } }
+            let rms = (sq / Float(end - i)).squareRoot()
+            maxPeak = max(maxPeak, peak)
+            let t = base + Double(i) / rate
+            // tepukan = lonjakan tajam & singkat jauh di atas suara latar
+            let isClap = peak > minAbs && rms > floor * ratio && peak > rms * 2.2
+            if isClap {
+                if t - lastLoud > 0.09 && t > cooldownUntil {
+                    let gap = t - lastClap
+                    if gap > 0.12 && gap < 0.9 {
+                        lastClap = 0
+                        cooldownUntil = t + 2.0
+                        DispatchQueue.main.async { self.onDoubleClap?() }
+                    } else {
+                        lastClap = t
+                    }
+                }
+                lastLoud = t
+            } else if rms > floor * ratio {
+                lastLoud = t                             // suara panjang (bicara/musik) bukan tepukan
             } else {
-                lastClap = now
+                floor = max(0.0005, floor * 0.995 + rms * 0.005)
             }
+            i = end
         }
-        if peak > minPeak { lastLoud = now }
-        // suara latar diperbarui pelan-pelan (tidak ikut naik saat tepukan)
-        if !isClap { background = background * 0.97 + avg * 0.03 }
+        let now = Date().timeIntervalSince1970
+        if now - levelTick > 0.08 {
+            levelTick = now
+            let lv = min(1, maxPeak * 3)
+            DispatchQueue.main.async { self.onLevel?(lv) }
+        }
     }
 }
 
@@ -789,9 +826,10 @@ struct VoicePage: View {
                 VStack(spacing: 14) {
                     Button { va.toggle() } label: {
                         ZStack {
-                            Circle().fill(micColor).frame(width: 110, height: 110)
-                                .shadow(color: micColor.opacity(0.45), radius: va.phase == .listening ? 18 : 6)
-                            Image(systemName: micIcon).font(.system(size: 44, weight: .semibold)).foregroundColor(.white)
+                            JagaOrb(phase: va.phase, level: va.level, size: 170)
+                            if va.phase == .idle {
+                                Image(systemName: micIcon).font(.system(size: 30, weight: .semibold)).foregroundColor(.white.opacity(0.9))
+                            }
                         }
                     }
                     .buttonStyle(.plain)
@@ -880,6 +918,19 @@ struct VoicePage: View {
                         Text("Kepekaan tepukan").font(.caption)
                         Slider(value: va.$clapSensitivity, in: 0...1)
                     }
+                    HStack(spacing: 8) {
+                        Text("Mikrofon").font(.caption)
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.primary.opacity(0.08))
+                                Capsule().fill(Color.neonGreen).frame(width: g.size.width * CGFloat(va.clapActive || va.phase == .listening ? va.level : 0))
+                            }
+                        }
+                        .frame(height: 6)
+                        Text(va.clapActive ? "mendengar" : "mati").font(.caption).foregroundColor(va.clapActive ? .neonGreen : .secondary)
+                    }
+                    Text("Bar hijau harus melonjak saat kamu tepuk. Kalau tidak bergerak sama sekali, cek izin Mikrofon untuk Jagaku.")
+                        .font(.caption).foregroundColor(.secondary)
                 }
                 Text("Perubahan website tidak pernah langsung terbit. Asisten membuka pratinjau dulu; bilang “acc” atau tekan Terbitkan untuk menerbitkan.")
                     .font(.caption).foregroundColor(.secondary)
@@ -931,5 +982,128 @@ struct VoicePage: View {
         p.canCreateDirectories = true
         p.prompt = "Pilih"
         if p.runModal() == .OK, let u = p.url { va.folder = u.path }
+    }
+}
+
+
+// MARK: - Bola asisten bercahaya & berasap
+
+struct JagaOrb: View {
+    var phase: VoiceAssistant.Phase
+    var level: Float
+    var size: CGFloat = 160
+
+    private var palette: [Color] {
+        switch phase {
+        case .listening: return [Color(red: 0.25, green: 0.85, blue: 1.0), Color(red: 0.45, green: 0.40, blue: 1.0), Color(red: 0.95, green: 0.35, blue: 0.85)]
+        case .working:   return [Color(red: 1.0, green: 0.78, blue: 0.30), Color(red: 0.98, green: 0.45, blue: 0.25), Color(red: 0.55, green: 0.35, blue: 0.95)]
+        case .speaking:  return [Color(red: 0.30, green: 0.95, blue: 0.65), Color(red: 0.20, green: 0.70, blue: 1.0), Color(red: 0.60, green: 0.45, blue: 1.0)]
+        case .idle:      return [Color(red: 0.30, green: 0.55, blue: 0.95), Color(red: 0.35, green: 0.30, blue: 0.75), Color(red: 0.20, green: 0.75, blue: 0.85)]
+        }
+    }
+
+    var body: some View {
+        TimelineView(.animation) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            let speed: Double = phase == .working ? 2.2 : phase == .idle ? 0.6 : 1.3
+            let pulse: CGFloat = phase == .speaking ? CGFloat(0.06 * (sin(t * 9) + sin(t * 5.3))) : 0
+            let lv = CGFloat(level)
+            let grow = 1 + (phase == .listening ? lv * 0.35 : 0) + pulse
+            let c = palette
+            ZStack {
+                // asap di luar
+                ForEach(0..<6, id: \.self) { i in
+                    let a = t * speed * 0.5 + Double(i) * .pi / 3
+                    Ellipse()
+                        .fill(c[i % 3].opacity(0.30))
+                        .frame(width: size * 0.75, height: size * 0.45)
+                        .rotationEffect(.radians(a * 0.7))
+                        .offset(x: CGFloat(cos(a)) * size * 0.16 * grow, y: CGFloat(sin(a * 1.3)) * size * 0.16 * grow)
+                        .blur(radius: size * 0.12)
+                }
+                // inti bercahaya
+                ForEach(0..<3, id: \.self) { i in
+                    let a = t * speed + Double(i) * 2.1
+                    Circle()
+                        .fill(RadialGradient(colors: [c[i].opacity(0.95), c[i].opacity(0)], center: .center, startRadius: 0, endRadius: size * 0.35))
+                        .frame(width: size * 0.62, height: size * 0.62)
+                        .offset(x: CGFloat(cos(a)) * size * 0.08, y: CGFloat(sin(a)) * size * 0.08)
+                        .blendMode(.screen)
+                }
+                Circle()
+                    .fill(RadialGradient(colors: [.white.opacity(0.85), .white.opacity(0)], center: .center, startRadius: 0, endRadius: size * 0.18))
+                    .frame(width: size * 0.36, height: size * 0.36)
+                    .blur(radius: 4)
+            }
+            .scaleEffect(grow)
+            .frame(width: size * 1.3, height: size * 1.3)
+            .compositingGroup()
+            .shadow(color: c[0].opacity(0.5), radius: size * 0.15)
+        }
+        .animation(.easeOut(duration: 0.12), value: level)
+    }
+}
+
+/// Bola melayang di layar saat asisten mendengar, bekerja, atau bicara (seperti Siri/Jarvis).
+final class OrbPanel {
+    private var panel: NSPanel?
+    private var hideWork: DispatchWorkItem?
+
+    func update(phase: VoiceAssistant.Phase) {
+        hideWork?.cancel()
+        if phase == .idle {
+            let w = DispatchWorkItem { [weak self] in self?.panel?.orderOut(nil) }
+            hideWork = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
+            return
+        }
+        if panel == nil { build() }
+        panel?.orderFrontRegardless()
+    }
+
+    private func build() {
+        let size = NSSize(width: 260, height: 300)
+        let p = NSPanel(contentRect: NSRect(origin: .zero, size: size),
+                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = false
+        p.level = .floating
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.isMovableByWindowBackground = true
+        p.contentView = NSHostingView(rootView: OrbOverlay())
+        if let scr = NSScreen.main?.visibleFrame {
+            p.setFrameOrigin(NSPoint(x: scr.maxX - size.width - 24, y: scr.minY + 24))
+        }
+        panel = p
+    }
+}
+
+private struct OrbOverlay: View {
+    @ObservedObject var va = VoiceAssistant.shared
+
+    var body: some View {
+        VStack(spacing: 6) {
+            JagaOrb(phase: va.phase, level: va.level, size: 150)
+                .onTapGesture { va.phase == .listening ? va.finishListening() : va.cancelWork() }
+            Text(caption)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Capsule().fill(Color.black.opacity(0.55)))
+                .frame(maxWidth: 240)
+        }
+        .frame(width: 260, height: 300)
+    }
+
+    private var caption: String {
+        switch va.phase {
+        case .listening: return va.liveText.isEmpty ? va.L("Aku dengerin…", "Listening…") : va.liveText
+        case .working: return va.L("Sedang dikerjakan…", "Working on it…")
+        case .speaking: return va.entries.last(where: { !$0.fromUser })?.text ?? ""
+        case .idle: return ""
+        }
     }
 }

@@ -50,6 +50,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @AppStorage("voice.rate") var voiceRate = 0.5
     @AppStorage("voice.pitch") var voicePitch = 1.0
     @AppStorage("voice.clapSens") var clapSensitivity = 0.5
+    @AppStorage("voice.wake") var wakeEnabled = true
     @Published var clapActive = false
     private let clap = ClapDetector()
     private var listenAfterSpeech = false
@@ -70,13 +71,14 @@ final class VoiceAssistant: NSObject, ObservableObject {
         super.init()
         synth.delegate = self
         clap.onDoubleClap = { [weak self] in self?.wakeByClap() }
+        clap.onWakeWord = { [weak self] in self?.wakeByClap(symbol: "waveform") }
     }
 
     // MARK: Tepuk tangan dua kali → bangun
 
     /// Dipanggil saat aplikasi mulai: nyalakan pendengar tepuk tangan kalau izin mikrofon sudah ada.
     func startClapIfAllowed() {
-        guard clapEnabled else { return }
+        guard clapEnabled || wakeEnabled else { return }
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { phaseChanged() }
     }
 
@@ -92,16 +94,34 @@ final class VoiceAssistant: NSObject, ObservableObject {
         } else { phaseChanged() }
     }
 
+    func setWake(_ on: Bool) {
+        wakeEnabled = on
+        guard on else { phaseChanged(); return }
+        SFSpeechRecognizer.requestAuthorization { auth in
+            AVCaptureDevice.requestAccess(for: .audio) { ok in
+                DispatchQueue.main.async {
+                    if auth != .authorized || !ok {
+                        self.lastError = "Izinkan Mikrofon dan Pengenalan Ucapan untuk Jagaku di Pengaturan Sistem › Privasi & Keamanan."
+                    }
+                    self.phaseChanged()
+                }
+            }
+        }
+    }
+
     private func phaseChanged() {
-        let want = clapEnabled && phase == .idle && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        let wakeOK = wakeEnabled && SFSpeechRecognizer.authorizationStatus() == .authorized
+        let want = (clapEnabled || wakeOK) && phase == .idle && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         clap.sensitivity = clapSensitivity
+        clap.clapOn = clapEnabled
+        clap.wakeOn = wakeOK
         if want { clapActive = clap.start() } else { clap.stop(); clapActive = false }
     }
 
-    private func wakeByClap() {
+    private func wakeByClap(symbol: String = "hands.clap") {
         guard phase == .idle else { return }
         let hi = L("Hai, ada yang bisa aku bantu?", "Hi, what can I do for you?")
-        onStatus?("Jagaku siap", hi, "hands.clap")
+        onStatus?("Jagaku siap", hi, symbol)
         listenAfterSpeech = true
         speak(hi, force: true)
     }
@@ -618,6 +638,59 @@ extension VoiceAssistant: AVSpeechSynthesizerDelegate {
 
 final class ClapDetector {
     var onDoubleClap: (() -> Void)?
+    var onWakeWord: (() -> Void)?
+    var clapOn = true
+    var wakeOn = false
+
+    // "Hai Jaga" — pengenalan ucapan berjalan terus selama Jagaku menunggu
+    private let wakeRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "id-ID"))
+    private var wakeRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var wakeTask: SFSpeechRecognitionTask?
+    private var wakeRestart: Timer?
+    private var wakeFiredAt: TimeInterval = 0
+    private static let wakePattern = #"(^|\s)(hai|hay|hey|hei|halo|hallo|hello|hi|oke|ok|ayo)\s*,?\s*(jaga|jagaku|jagak|jogja|jagal|jagat|jaka)(\s|$|\.|,|!|\?)"#
+
+    private func startWake() {
+        stopWake()
+        guard wakeOn, let rec = wakeRecognizer, rec.isAvailable else { return }
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.shouldReportPartialResults = true
+        if #available(macOS 13.0, *) { req.addsPunctuation = false }
+        if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+        req.contextualStrings = ["Hai Jaga", "Hey Jaga", "Halo Jaga", "Jagaku"]
+        wakeRequest = req
+        wakeTask = rec.recognitionTask(with: req) { [weak self] result, error in
+            guard let self = self else { return }
+            if let r = result {
+                let text = r.bestTranscription.formattedString.lowercased()
+                let tail = String(text.suffix(60))
+                if tail.range(of: Self.wakePattern, options: .regularExpression) != nil {
+                    let now = Date().timeIntervalSince1970
+                    if now - self.wakeFiredAt > 3 {
+                        self.wakeFiredAt = now
+                        DispatchQueue.main.async { self.onWakeWord?() }
+                    }
+                    return
+                }
+                if r.isFinal { DispatchQueue.main.async { if self.engine != nil { self.startWake() } } }
+            } else if error != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if self.engine != nil { self.startWake() } }
+            }
+        }
+        // pengenalan ucapan Apple dibatasi ±1 menit per sesi: mulai ulang berkala
+        let t = Timer(timeInterval: 50, repeats: false) { [weak self] _ in
+            guard let self = self, self.engine != nil else { return }
+            self.startWake()
+        }
+        RunLoop.main.add(t, forMode: .common)
+        wakeRestart = t
+    }
+
+    private func stopWake() {
+        wakeRestart?.invalidate(); wakeRestart = nil
+        wakeRequest?.endAudio(); wakeRequest = nil
+        wakeTask?.cancel(); wakeTask = nil
+    }
     /// 0 = kurang peka, 1 = sangat peka
     var sensitivity: Double = 0.5
     private var engine: AVAudioEngine?
@@ -628,19 +701,29 @@ final class ClapDetector {
 
     @discardableResult
     func start() -> Bool {
-        if engine != nil { return true }
+        if engine != nil {
+            if wakeOn && wakeTask == nil { startWake() }
+            if !wakeOn && wakeTask != nil { stopWake() }
+            return true
+        }
         let e = AVAudioEngine()
         let input = e.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0 else { return false }
-        input.installTap(onBus: 0, bufferSize: 512, format: format) { [weak self] buf, _ in self?.analyze(buf) }
+        input.installTap(onBus: 0, bufferSize: 512, format: format) { [weak self] buf, _ in
+            guard let self = self else { return }
+            if self.clapOn { self.analyze(buf) }
+            self.wakeRequest?.append(buf)
+        }
         e.prepare()
         do { try e.start() } catch { input.removeTap(onBus: 0); return false }
         engine = e
+        startWake()
         return true
     }
 
     func stop() {
+        stopWake()
         guard let e = engine else { return }
         e.inputNode.removeTap(onBus: 0)
         e.stop()
@@ -701,7 +784,7 @@ struct VoicePage: View {
     @ObservedObject var va = VoiceAssistant.shared
 
     var body: some View {
-        PageScroll("Asisten Suara", subtitle: "Tepuk tangan 2× atau tekan \(VoiceHotKey.label), lalu bicara. Contoh: “buka website udang”, “buka folder Downloads”, “ganti warna tombol di Jaga Kasir”.") {
+        PageScroll("Asisten Suara", subtitle: "Bilang “Hai Jaga”, tepuk tangan 2×, atau tekan \(VoiceHotKey.label), lalu bicara. Contoh: “buka website udang”, “buka folder Downloads”, “ganti warna tombol di Jaga Kasir”.") {
             Card {
                 VStack(spacing: 14) {
                     Button { va.toggle() } label: {
@@ -786,6 +869,9 @@ struct VoicePage: View {
                 Toggle("Boleh mengoperasikan Mac (buka/atur aplikasi, file, musik, volume, kalender…)", isOn: va.$macControl)
                 Text("Asisten tidak akan menghapus file, mengirim pesan, atau membayar apa pun. Kalau macOS bertanya “Jagaku ingin mengontrol …”, klik OK.")
                     .font(.caption).foregroundColor(.secondary)
+                Toggle(isOn: Binding(get: { va.wakeEnabled }, set: { va.setWake($0); va.objectWillChange.send() })) {
+                    Text("Panggil dengan suara: “Hai Jaga” / “Hey Jaga” / “Halo Jaga”") + Text(va.clapActive && va.wakeEnabled ? "  · aktif" : "").foregroundColor(.neonGreen)
+                }
                 Toggle(isOn: Binding(get: { va.clapEnabled }, set: { va.setClap($0) })) {
                     Text("Tepuk tangan 2× untuk membangunkan Jagaku") + Text(va.clapActive ? "  · aktif" : "").foregroundColor(.neonGreen)
                 }

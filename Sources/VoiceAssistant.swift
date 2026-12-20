@@ -33,6 +33,19 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @AppStorage("voice.speak") var speakReplies = true
     @AppStorage("voice.clap") var clapEnabled = true
     @AppStorage("voice.macControl") var macControl = true
+    /// Bahasa balasan: "id" Indonesia, "en" English, "auto" ikut bahasa perintah
+    @AppStorage("voice.replyLang") var replyLang = "id"
+
+    func L(_ id: String, _ en: String) -> String { replyLang == "en" ? en : id }
+    func opened(_ what: String) -> String { L("Oke, aku buka \(what).", "Okay, opening \(what).") }
+
+    private var languageRule: String {
+        switch replyLang {
+        case "en": return "\nPENTING SOAL BAHASA: pemilik boleh bicara bahasa Indonesia atau campuran, tapi SELALU jawab dalam bahasa Inggris (English) yang santai dan natural. Kalau ada perubahan yang menunggu persetujuan, akhiri dengan: \"Say acc if you want it published.\""
+        case "auto": return "\nPENTING SOAL BAHASA: jawab dalam bahasa yang sama dengan bahasa yang dipakai pemilik di perintah terakhirnya."
+        default: return ""
+        }
+    }
     @AppStorage("voice.voiceID") var voiceID = ""
     @AppStorage("voice.rate") var voiceRate = 0.5
     @AppStorage("voice.pitch") var voicePitch = 1.0
@@ -87,9 +100,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private func wakeByClap() {
         guard phase == .idle else { return }
-        onStatus?("Jagaku siap", "Hai, ada yang bisa aku bantu?", "hands.clap")
+        let hi = L("Hai, ada yang bisa aku bantu?", "Hi, what can I do for you?")
+        onStatus?("Jagaku siap", hi, "hands.clap")
         listenAfterSpeech = true
-        speak("Hai, ada yang bisa aku bantu?", force: true)
+        speak(hi, force: true)
     }
 
     // MARK: Perintah cepat di Mac (buka website, aplikasi, folder)
@@ -144,27 +158,27 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let squashed = rest.replacingOccurrences(of: " ", with: "")
         if !isFolderAsk, squashed.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?$"#, options: .regularExpression) != nil,
            let u = URL(string: "https://" + squashed) {
-            NSWorkspace.shared.open(u); return "Oke, aku buka \(squashed)."
+            NSWorkspace.shared.open(u); return opened("\(squashed)")
         }
         // 2. Folder
         if isFolderAsk || Self.folders.contains(where: { f in f.keys.contains { rest.contains($0) } }) {
             if let f = Self.folders.first(where: { f in f.keys.contains { rest.contains($0) } }) {
                 let path = home + "/" + f.path
                 try? fm.createDirectory(atPath: path, withIntermediateDirectories: true)
-                NSWorkspace.shared.open(URL(fileURLWithPath: path)); return "Oke, aku buka \(f.name)."
+                NSWorkspace.shared.open(URL(fileURLWithPath: path)); return opened("\(f.name)")
             }
             for base in [folder, home, home + "/Documents", home + "/Desktop"] {
                 let b = (base as NSString).expandingTildeInPath
                 if let items = try? fm.contentsOfDirectory(atPath: b),
                    let hit = items.first(where: { Self.norm($0).contains(Self.norm(rest)) || Self.norm(rest).contains(Self.norm($0)) && Self.norm($0).count > 3 }) {
-                    NSWorkspace.shared.open(URL(fileURLWithPath: b + "/" + hit)); return "Oke, aku buka folder \(hit)."
+                    NSWorkspace.shared.open(URL(fileURLWithPath: b + "/" + hit)); return opened("folder \(hit)")
                 }
             }
-            if isFolderAsk { return "Aku belum menemukan folder \(rest)." }
+            if isFolderAsk { return L("Aku belum menemukan folder \(rest).", "I couldn't find the folder \(rest).") }
         }
         // 3. Website JAGA & situs umum
         if let s = Self.sites.first(where: { s in s.keys.contains { rest.contains($0) } }), let u = URL(string: s.url) {
-            NSWorkspace.shared.open(u); return "Oke, aku buka \(s.name)."
+            NSWorkspace.shared.open(u); return opened("\(s.name)")
         }
         // 4. Aplikasi di Mac
         let key = Self.norm(rest)
@@ -174,10 +188,58 @@ final class VoiceAssistant: NSObject, ObservableObject {
                 let n = Self.norm(String($0.dropLast(4)))
                 return n == key || (key.count > 3 && (n.contains(key) || key.contains(n) && n.count > 3))
             }) {
-                NSWorkspace.shared.open(URL(fileURLWithPath: dir + "/" + hit)); return "Oke, aku buka \(hit.dropLast(4))."
+                NSWorkspace.shared.open(URL(fileURLWithPath: dir + "/" + hit)); return opened("\(hit.dropLast(4))")
             }
         }
         return nil
+    }
+
+    /// "putar lagu X", "mainkan X di youtube", "play X on youtube" → kata kunci lagu/video
+    static func youtubeQuery(_ text: String) -> String? {
+        let t = " " + text.lowercased().trimmingCharacters(in: .punctuationCharacters) + " "
+        let verbs = [" putarkan ", " putar ", " puterin ", " puter ", " mainkan ", " setel ", " play "]
+        guard let v = verbs.first(where: { t.contains($0) }), let r = t.range(of: v) else { return nil }
+        var q = " " + String(t[r.upperBound...])
+        let mentionsYT = t.contains("youtube")
+        for w in [" di youtube", " on youtube", " youtube", " lagu ", " video ", " musik ", " the song ", " song ", " dong", " please", " ya ", " tolong "] {
+            q = q.replacingOccurrences(of: w, with: " ")
+        }
+        q = q.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        if q.isEmpty || ["musik", "music", "lagu", "videonya", "video", "lagi"].contains(q) { return nil }   // "putar musik" saja → biar Claude yang atur
+        guard mentionsYT || t.contains(" lagu ") || t.contains(" video ") || t.contains(" song ") else { return nil }
+        return q
+    }
+
+    private func playYouTube(_ q: String) {
+        let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? q
+        guard let searchURL = URL(string: "https://www.youtube.com/results?search_query=\(enc)") else { return }
+        phase = .working
+        onStatus?("YouTube", q, "play.rectangle")
+        var req = URLRequest(url: searchURL)
+        req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
+        req.setValue("id-ID,id;q=0.9,en;q=0.8", forHTTPHeaderField: "Accept-Language")
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            let html = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            var videoID: String?
+            if let r = html.range(of: #""videoId":"([A-Za-z0-9_-]{11})""#, options: .regularExpression) {
+                videoID = String(html[r].dropFirst(11).prefix(11))
+            }
+            DispatchQueue.main.async {
+                self.phase = .idle
+                let reply: String
+                if let id = videoID, let u = URL(string: "https://www.youtube.com/watch?v=\(id)") {
+                    NSWorkspace.shared.open(u)
+                    reply = self.L("Oke, aku putar \(q) di YouTube.", "Okay, playing \(q) on YouTube.")
+                } else {
+                    NSWorkspace.shared.open(searchURL)
+                    reply = self.L("Aku buka hasil pencarian \(q) di YouTube, tinggal pilih videonya.", "I opened YouTube results for \(q). Just pick a video.")
+                }
+                self.entries.append(Entry(fromUser: false, text: reply))
+                self.onStatus?("Asisten", reply, "play.rectangle")
+                // jangan bacakan panjang-panjang supaya tidak menimpa lagunya
+                self.speak(self.L("Oke.", "Okay."))
+            }
+        }.resume()
     }
 
     private func volumeAction(_ t: String) -> String? {
@@ -185,14 +247,14 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let up = ["volume naik", "naikkan volume", "keraskan", "besarin suara", "volume up", "louder"]
         let down = ["volume turun", "turunkan volume", "kecilkan", "kecilin suara", "volume down", "quieter"]
         let mute = ["bisukan", "mute", "matikan suara"]
-        if mute.contains(where: { t.contains($0) }) { run("set volume with output muted"); return "Oke, suara dibisukan." }
+        if mute.contains(where: { t.contains($0) }) { run("set volume with output muted"); return L("Oke, suara dibisukan.", "Okay, sound muted.") }
         if up.contains(where: { t.contains($0) }) {
             run("set volume without output muted\nset volume output volume ((output volume of (get volume settings)) + 15)")
-            return "Oke, volume aku naikkan."
+            return L("Oke, volume aku naikkan.", "Okay, volume up.")
         }
         if down.contains(where: { t.contains($0) }) {
             run("set volume output volume ((output volume of (get volume settings)) - 15)")
-            return "Oke, volume aku turunkan."
+            return L("Oke, volume aku turunkan.", "Okay, volume down.")
         }
         return nil
     }
@@ -270,6 +332,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard !t.isEmpty else { phase = .idle; return }
         guard phase != .working else { return }
         entries.append(Entry(fromUser: true, text: t))
+        if let q = Self.youtubeQuery(t) {
+            playYouTube(q)
+            return
+        }
         if let done = quickAction(t) {
             entries.append(Entry(fromUser: false, text: done))
             onStatus?("Asisten", done, "arrow.up.forward.app")
@@ -309,7 +375,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
 
         var args: [String] = ["-p", prompt, "--permission-mode", "acceptEdits",
-                              "--append-system-prompt", Self.systemPrompt + (macControl ? "\n" + Self.macPrompt : "")]
+                              "--append-system-prompt", Self.systemPrompt + (macControl ? "\n" + Self.macPrompt : "") + languageRule]
         if hasSession { args.append("--continue") }
         if macControl { args.append("--add-dir"); args.append(NSHomeDirectory()) }
         var tools = Self.baseTools
@@ -411,7 +477,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     var currentVoice: AVSpeechSynthesisVoice? {
         if !voiceID.isEmpty, let v = AVSpeechSynthesisVoice(identifier: voiceID) { return v }
-        return availableVoices.first(where: { $0.language.hasPrefix("id") }) ?? AVSpeechSynthesisVoice(language: "id-ID")
+        let lang = replyLang == "en" ? "en" : "id"
+        let best = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(lang) }
+            .max { $0.quality.rawValue < $1.quality.rawValue }
+        return best ?? AVSpeechSynthesisVoice(language: lang == "en" ? "en-US" : "id-ID")
     }
 
     static func qualityLabel(_ v: AVSpeechSynthesisVoice) -> String {
@@ -424,7 +493,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     func testVoice() {
         synth.stopSpeaking(at: .immediate)
-        speak("Hai! Aku asisten Jagaku. Mau dibantuin apa hari ini?", force: true)
+        speak(L("Hai! Aku asisten Jagaku. Mau dibantuin apa hari ini?", "Hi! I'm your Jagaku assistant. What can I help you with today?"), force: true)
     }
 
     // MARK: Suara masuk
@@ -689,6 +758,14 @@ struct VoicePage: View {
                     Button("Pilih…") { pickFolder() }
                 }
                 Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
+                Picker("Bahasa balasan", selection: Binding(get: { va.replyLang }, set: { va.replyLang = $0; va.voiceID = ""; va.objectWillChange.send() })) {
+                    Text("Bahasa Indonesia").tag("id")
+                    Text("English").tag("en")
+                    Text("Ikuti bahasaku").tag("auto")
+                }
+                .pickerStyle(.segmented)
+                Text("Kamu tetap boleh bicara bahasa Indonesia. Kalau pilih English, Jagaku menjawab dan bersuara dalam bahasa Inggris.")
+                    .font(.caption).foregroundColor(.secondary)
                 HStack {
                     Picker("Suara", selection: Binding(get: { va.currentVoice?.identifier ?? "" }, set: { va.voiceID = $0 })) {
                         ForEach(va.availableVoices, id: \.identifier) { v in

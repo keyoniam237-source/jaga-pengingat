@@ -51,6 +51,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @AppStorage("voice.pitch") var voicePitch = 1.0
     @AppStorage("voice.clapSens") var clapSensitivity = 0.5
     @AppStorage("voice.wake") var wakeEnabled = true
+    /// Berapa detik diam sebelum ucapan dianggap selesai
+    @AppStorage("voice.pause") var pauseSeconds = 3.0
+    /// Setelah menjawab, langsung mendengarkan lagi tanpa dipanggil ulang
+    @AppStorage("voice.followUp") var followUp = true
+    private var isFollowUp = false
     @Published var clapActive = false
     /// Level suara 0…1 (mikrofon saat mendengarkan) untuk animasi bola
     @Published var level: Float = 0
@@ -130,6 +135,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         onStatus?("Jagaku siap", hi, symbol)
         listenAfterSpeech = true
         speak(hi, force: true)
+        DispatchQueue.main.async { self.isFollowUp = false }
     }
 
     // MARK: Perintah cepat di Mac (buka website, aplikasi, folder)
@@ -365,6 +371,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         if let done = quickAction(t) {
             entries.append(Entry(fromUser: false, text: done))
             onStatus?("Asisten", done, "arrow.up.forward.app")
+            listenAfterSpeech = followUp
             speak(done)
             return
         }
@@ -460,10 +467,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
         entries.append(Entry(fromUser: false, text: reply))
         onStatus?("Asisten", reply, "checkmark.bubble")
+        listenAfterSpeech = followUp && status == 0
         speak(reply)
     }
 
     func cancelWork() {
+        listenAfterSpeech = false
+        isFollowUp = false
         if let p = process, p.isRunning { p.terminate() }
         process = nil
         synth.stopSpeaking(at: .immediate)
@@ -474,7 +484,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
     // MARK: Suara keluar
 
     private func speak(_ text: String, force: Bool = false) {
-        guard speakReplies || force else { phase = .idle; return }
+        guard speakReplies || force else {
+            phase = .idle
+            if listenAfterSpeech { listenAfterSpeech = false; isFollowUp = true; startListening() }
+            return
+        }
         let clean = text.replacingOccurrences(of: "`", with: "")
             .replacingOccurrences(of: "*", with: "")
             .replacingOccurrences(of: "#", with: "")
@@ -586,7 +600,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
         phase = .listening
         onStatus?("Mendengarkan…", "Bicara sekarang. Diam sebentar untuk mengirim.", "mic")
-        restartSilenceTimer(after: 6)
+        // beri waktu mulai bicara; saat lanjutan percakapan sedikit lebih lama
+        restartSilenceTimer(after: max(isFollowUp ? 8 : 6, pauseSeconds + 3))
 
         task = rec.recognitionTask(with: req) { [weak self] result, error in
             DispatchQueue.main.async {
@@ -594,7 +609,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
                 if let r = result {
                     self.liveText = r.bestTranscription.formattedString
                     if r.isFinal { self.finishListening(); return }
-                    self.restartSilenceTimer(after: 1.8)
+                    self.restartSilenceTimer(after: max(1.2, self.pauseSeconds))
                 }
                 if error != nil { self.finishListening() }
             }
@@ -613,9 +628,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
         stopAudio()
         let text = liveText
         liveText = ""
+        let wasFollowUp = isFollowUp
+        isFollowUp = false
         if text.trimmingCharacters(in: .whitespaces).isEmpty {
             phase = .idle
-            onStatus?("Asisten", "Tidak ada suara yang tertangkap.", "mic.slash")
+            if !wasFollowUp { onStatus?("Asisten", "Tidak ada suara yang tertangkap.", "mic.slash") }
         } else {
             phase = .idle
             send(text)
@@ -638,6 +655,7 @@ extension VoiceAssistant: AVSpeechSynthesizerDelegate {
             self.phase = .idle
             if self.listenAfterSpeech {
                 self.listenAfterSpeech = false
+                self.isFollowUp = true
                 // jeda sedikit supaya suara sendiri tidak ikut terekam
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.startListening() }
             }
@@ -879,6 +897,11 @@ struct VoicePage: View {
                     Button("Pilih…") { pickFolder() }
                 }
                 Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
+                Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
+                HStack {
+                    Text("Tunggu diam \(String(format: "%.1f", va.pauseSeconds)) detik sebelum dikirim").font(.caption)
+                    Slider(value: va.$pauseSeconds, in: 1.5...5, step: 0.5)
+                }
                 Picker("Bahasa balasan", selection: Binding(get: { va.replyLang }, set: { va.replyLang = $0; va.voiceID = ""; va.objectWillChange.send() })) {
                     Text("Bahasa Indonesia").tag("id")
                     Text("English").tag("en")

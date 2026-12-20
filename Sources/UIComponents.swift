@@ -17,22 +17,34 @@ enum JagaInfo {
     }
 }
 
+/// Tema tampilan: "" = Natural (bawaan), "jarvis" = gelap futuristik ala HUD Jarvis.
+enum JagaTheme {
+    static let key = "ui.theme"
+    static var jarvis: Bool { UserDefaults.standard.string(forKey: key) == "jarvis" }
+
+    static func applyAppearance() {
+        NSApp.appearance = jarvis ? NSAppearance(named: .darkAqua) : nil
+    }
+}
+
 extension Color {
     static let jagaNavy = Color(red: 20 / 255, green: 36 / 255, blue: 72 / 255)
     static let jagaNavy2 = Color(red: 34 / 255, green: 62 / 255, blue: 118 / 255)
-    static let jagaGold = Color(red: 0.79, green: 0.60, blue: 0.16)
-    // palet natural & profesional (nama lama dipertahankan agar kode lain tetap jalan)
-    static let neonPink = Color(red: 0.78, green: 0.35, blue: 0.27)     // merah bata
-    static let neonCyan = Color(red: 0.19, green: 0.42, blue: 0.70)     // biru JAGA
-    static let neonPurple = Color(red: 0.24, green: 0.33, blue: 0.58)   // navy lembut
-    static let neonGreen = Color(red: 0.18, green: 0.55, blue: 0.36)    // hijau daun
-    static let neonBg = Color(NSColor.windowBackgroundColor)
-    static let neonCard = Color(NSColor.controlBackgroundColor)
+    static var jagaGold: Color { JagaTheme.jarvis ? Color(red: 1.0, green: 0.78, blue: 0.30) : Color(red: 0.79, green: 0.60, blue: 0.16) }
+    // palet natural & profesional (nama lama dipertahankan agar kode lain tetap jalan); tema Jarvis = cahaya HUD
+    static var neonPink: Color { JagaTheme.jarvis ? Color(red: 1.0, green: 0.42, blue: 0.35) : Color(red: 0.78, green: 0.35, blue: 0.27) }
+    static var neonCyan: Color { JagaTheme.jarvis ? Color(red: 0.22, green: 0.86, blue: 1.0) : Color(red: 0.19, green: 0.42, blue: 0.70) }
+    static var neonPurple: Color { JagaTheme.jarvis ? Color(red: 0.50, green: 0.60, blue: 1.0) : Color(red: 0.24, green: 0.33, blue: 0.58) }
+    static var neonGreen: Color { JagaTheme.jarvis ? Color(red: 0.28, green: 0.96, blue: 0.68) : Color(red: 0.18, green: 0.55, blue: 0.36) }
+    static var neonBg: Color { JagaTheme.jarvis ? Color(red: 0.015, green: 0.035, blue: 0.075) : Color(NSColor.windowBackgroundColor) }
+    static var neonCard: Color { JagaTheme.jarvis ? Color(red: 0.04, green: 0.09, blue: 0.16) : Color(NSColor.controlBackgroundColor) }
 }
 
 extension View {
-    /// Dulu efek neon; sekarang sengaja tanpa efek agar tampilan bersih & profesional.
-    func neonGlow(_ c: Color, radius: CGFloat = 8) -> some View { self }
+    /// Tema Natural: tanpa efek. Tema Jarvis: cahaya lembut di sekitar ikon & angka.
+    @ViewBuilder func neonGlow(_ c: Color, radius: CGFloat = 8) -> some View {
+        if JagaTheme.jarvis { self.shadow(color: c.opacity(0.75), radius: radius * 0.7) } else { self }
+    }
 }
 
 enum Page: String, CaseIterable, Identifiable {
@@ -126,7 +138,8 @@ struct Card<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(Color.primary.opacity(0.08), lineWidth: 1))
+            .stroke(JagaTheme.jarvis ? Color.neonCyan.opacity(0.35) : Color.primary.opacity(0.08), lineWidth: 1))
+        .overlay(JagaTheme.jarvis ? HUDCorners().stroke(Color.neonCyan.opacity(0.8), lineWidth: 2) : nil)
         .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
     }
 }
@@ -235,5 +248,19 @@ struct ProGate<Content: View>: View {
                 }
             }
         }
+    }
+}
+
+
+/// Sudut-sudut garis ala HUD untuk tema Jarvis
+struct HUDCorners: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let l: CGFloat = 16, i: CGFloat = 6
+        p.move(to: CGPoint(x: r.minX + i, y: r.minY + i + l)); p.addLine(to: CGPoint(x: r.minX + i, y: r.minY + i)); p.addLine(to: CGPoint(x: r.minX + i + l, y: r.minY + i))
+        p.move(to: CGPoint(x: r.maxX - i - l, y: r.minY + i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.minY + i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.minY + i + l))
+        p.move(to: CGPoint(x: r.minX + i, y: r.maxY - i - l)); p.addLine(to: CGPoint(x: r.minX + i, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.minX + i + l, y: r.maxY - i))
+        p.move(to: CGPoint(x: r.maxX - i - l, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.maxY - i - l))
+        return p
     }
 }

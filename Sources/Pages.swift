@@ -867,6 +867,7 @@ struct SettingsPage: View {
         let g = $store.config.general
         return PageScroll("Pengaturan") {
             Card("Tampilan", icon: "macwindow") {
+                ThemePicker()
                 Toggle("Tampilkan ikon di Dock", isOn: g.showInDock)
                 Toggle("Buka jendela ini saat aplikasi dimulai", isOn: g.openWindowOnLaunch)
                 Toggle("Tampilkan juga banner di layar (untuk Mac tanpa Touch Bar)", isOn: g.screenBanner)
@@ -914,5 +915,17 @@ struct SettingsPage: View {
                 Button("Kunjungi jagapatner.my.id") { openURL(JagaInfo.website) }.buttonStyle(.link)
             }
         }
+    }
+}
+
+
+struct ThemePicker: View {
+    @AppStorage(JagaTheme.key) private var theme = ""
+    var body: some View {
+        Picker("Tema", selection: $theme) {
+            Text("Natural").tag("")
+            Text("Jarvis (gelap, futuristik)").tag("jarvis")
+        }
+        .pickerStyle(.segmented)
     }
 }

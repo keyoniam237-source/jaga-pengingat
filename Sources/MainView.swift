@@ -4,6 +4,7 @@ import AppKit
 struct MainView: View {
     @ObservedObject var router: Router
     @AppStorage(UserType.key) private var userType = ""
+    @AppStorage(JagaTheme.key) private var theme = ""
     let store: Store
     let sync: SyncService
     let watcher: NotificationWatcher
@@ -33,6 +34,9 @@ struct MainView: View {
             HomePage(store: store, sync: sync, tasbih: tasbih, focus: focus, actions: actions, router: router)
         }
         .frame(minWidth: 960, minHeight: 640)
+        .id(theme)   // bangun ulang semua halaman saat tema diganti
+        .onAppear { JagaTheme.applyAppearance() }
+        .onChange(of: theme) { _ in JagaTheme.applyAppearance() }
     }
 
     private func item(_ p: Page) -> some View {
@@ -162,8 +166,11 @@ struct HomePage: View {
             }
         }
         .padding(24)
-        .background(LinearGradient(colors: [Color(red: 0.12, green: 0.23, blue: 0.42), Color(red: 0.17, green: 0.31, blue: 0.54)],
+        .background(LinearGradient(colors: JagaTheme.jarvis
+                                        ? [Color(red: 0.02, green: 0.10, blue: 0.18), Color(red: 0.03, green: 0.20, blue: 0.30)]
+                                        : [Color(red: 0.12, green: 0.23, blue: 0.42), Color(red: 0.17, green: 0.31, blue: 0.54)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))
+        .overlay(JagaTheme.jarvis ? RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.neonCyan.opacity(0.6), lineWidth: 1.5) : nil)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .shadow(color: Color.black.opacity(0.12), radius: 10, y: 4)
     }

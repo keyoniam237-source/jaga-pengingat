@@ -133,6 +133,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard phase == .idle else { return }
         let hi = L("Hai, ada yang bisa aku bantu?", "Hi, what can I do for you?")
         onStatus?("Jagaku siap", hi, symbol)
+        if !speakReplies {
+            // mode senyap: cukup bunyi "tink" pendek, lalu langsung mendengarkan perintah
+            NSSound(named: "Tink")?.play()
+            isFollowUp = false
+            startListening()
+            return
+        }
         listenAfterSpeech = true
         speak(hi, force: true)
         DispatchQueue.main.async { self.isFollowUp = false }
@@ -971,7 +978,7 @@ struct VoicePage: View {
                     Spacer()
                     Button("Pilih…") { pickFolder() }
                 }
-                Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
+                Toggle("Bacakan jawaban dengan suara (matikan untuk mode senyap: cukup bunyi “tink”, langsung dikerjakan tanpa dijawab)", isOn: va.$speakReplies)
                 Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
                 HStack {
                     Text("Tunggu diam \(String(format: "%.1f", va.pauseSeconds)) detik sebelum dikirim").font(.caption)

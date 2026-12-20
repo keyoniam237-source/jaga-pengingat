@@ -41,7 +41,10 @@ struct MainView: View {
 
     private func item(_ p: Page) -> some View {
         NavigationLink(destination: destination(p), tag: p, selection: $router.page) {
-            Label(p.title, systemImage: p.icon)
+            HStack(spacing: 10) {
+                GlassIcon(symbol: p.icon, size: 24, active: router.page == p)
+                Text(p.title)
+            }
         }
     }
 

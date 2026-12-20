@@ -126,8 +126,7 @@ struct Card<Content: View>: View {
             if let t = title {
                 HStack(spacing: 8) {
                     if let i = icon {
-                        Image(systemName: i.replacingOccurrences(of: ".fill", with: ""))
-                            .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6)
+                        GlassIcon(symbol: i.replacingOccurrences(of: ".fill", with: ""), size: 28)
                     }
                     Text(t).font(.headline)
                 }
@@ -196,7 +195,7 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundColor(color).neonGlow(color, radius: 8)
+                GlassIcon(symbol: icon, size: 34)
                 Text(title).font(.subheadline).foregroundColor(.secondary)
             }
             Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(.primary)
@@ -262,5 +261,33 @@ struct HUDCorners: Shape {
         p.move(to: CGPoint(x: r.minX + i, y: r.maxY - i - l)); p.addLine(to: CGPoint(x: r.minX + i, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.minX + i + l, y: r.maxY - i))
         p.move(to: CGPoint(x: r.maxX - i - l, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.maxY - i - l))
         return p
+    }
+}
+
+
+/// Ikon kaca buram: kotak membulat transparan biru keabuan, garis tepi putih tipis, ikon garis putih.
+struct GlassIcon: View {
+    let symbol: String
+    var size: CGFloat = 32
+    var active: Bool = true
+
+    var body: some View {
+        let r = size * 0.28
+        ZStack {
+            RoundedRectangle(cornerRadius: r, style: .continuous)
+                .fill(.ultraThinMaterial)
+            RoundedRectangle(cornerRadius: r, style: .continuous)
+                .fill(LinearGradient(colors: [Color(red: 0.60, green: 0.67, blue: 0.88).opacity(active ? 0.70 : 0.40),
+                                              Color(red: 0.27, green: 0.36, blue: 0.59).opacity(active ? 0.60 : 0.30)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+            RoundedRectangle(cornerRadius: r, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.70), .white.opacity(0.25)],
+                                             startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.46, weight: .light))
+                .foregroundColor(.white.opacity(active ? 0.95 : 0.75))
+        }
+        .frame(width: size, height: size)
+        .shadow(color: Color(red: 0.08, green: 0.14, blue: 0.28).opacity(0.18), radius: 4, y: 2)
     }
 }

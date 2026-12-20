@@ -130,6 +130,15 @@ nav button span{display:block;margin-bottom:2px}nav button .ic{width:23px;height
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
 .i-pink{color:var(--brick)}.i-cyan{color:var(--blue)}.i-gold{color:var(--gold)}.i-green{color:var(--green)}.i-purple{color:var(--mute)}
 .logo .i-gold,header .logo .ic{color:#f2cf7a}
+/* ikon kaca buram (glass): kotak membulat transparan, garis tepi putih tipis, ikon garis putih */
+.tl .e .ic,.row>.ic,.utp button .ic,nav button .ic,.tl-k .ic,.seg .ic,h2>.ic{box-sizing:border-box;border-radius:28%;color:#fff;stroke-width:1.5;background:linear-gradient(150deg,rgba(153,171,225,.78),rgba(69,92,150,.62));border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(20,35,70,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tl .e .ic{width:36px;height:36px;padding:8px}
+.row>.ic{width:40px;height:40px;padding:9px}
+.utp button .ic{width:44px;height:44px;padding:10px}
+.tl-k .ic,.seg .ic{width:24px;height:24px;padding:4px}
+h2>.ic{width:34px;height:34px;padding:7px;margin-right:4px}
+nav button .ic{width:34px;height:34px;padding:7px;opacity:.55}
+nav button.on .ic{opacity:1;background:linear-gradient(150deg,rgba(130,155,230,.95),rgba(44,70,140,.85))}
 .mascot{display:flex;gap:12px;align-items:center;background:light-dark(#f3f6fb,#1a2232);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .mascot img{width:64px;height:64px;flex:none}
 .ctxbar{display:flex;gap:10px;align-items:center;background:light-dark(#eef3fb,#1a2436);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:14px;padding:10px 12px;margin-bottom:6px}

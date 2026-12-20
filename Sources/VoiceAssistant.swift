@@ -173,6 +173,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         for (a, b) in [(" titik ", "."), (" dot ", "."), (" garis miring ", "/")] { t = t.replacingOccurrences(of: a, with: b) }
         t = t.components(separatedBy: CharacterSet(charactersIn: ",!?")).joined()
         if let v = volumeAction(t) { return v }
+        if let c = calculate(text) { return c }
         let verbs = ["tolong bukain ", "tolong buka ", "please open ", "bukain ", "bukakan ", "buka ", "open ", "jalankan ", "launch "]
         guard let v = verbs.first(where: { t.contains(" " + $0) || t.hasPrefix(" " + $0) }),
               let r = t.range(of: v) else { return nil }
@@ -272,6 +273,80 @@ final class VoiceAssistant: NSObject, ObservableObject {
                 self.speak(self.L("Oke.", "Okay."))
             }
         }.resume()
+    }
+
+    // MARK: Kalkulator lisan ("hitung 23 kali 4 kali 9 tambah 2 kali 4")
+
+    func calculate(_ text: String) -> String? {
+        var t = " " + text.lowercased() + " "
+        let asks = ["hitung", "berapa", "calculate", "what is", "what's", "how much is", "kalkulasi", "jumlahkan"]
+        let words: [(String, String)] = [
+            (" dikali ", " * "), (" dikalikan ", " * "), (" kali ", " * "), (" times ", " * "), (" multiplied by ", " * "), ("×", " * "), (" x ", " * "),
+            (" ditambah ", " + "), (" tambah ", " + "), (" plus ", " + "),
+            (" dikurangi ", " - "), (" kurang ", " - "), (" minus ", " - "),
+            (" dibagi ", " / "), (" bagi ", " / "), (" divided by ", " / "), (" over ", " / "), ("÷", " / "), (":", " / "),
+            (" koma ", "."), (" point ", "."), (" buka kurung ", " ( "), (" tutup kurung ", " ) ")
+        ]
+        // angka yang diucapkan sebagai kata (0–20, puluhan sederhana tidak didukung)
+        let nums: [(String, String)] = [("nol","0"),("satu","1"),("dua","2"),("tiga","3"),("empat","4"),("lima","5"),("enam","6"),("tujuh","7"),
+            ("delapan","8"),("sembilan","9"),("sepuluh","10"),("sebelas","11"),("seratus","100"),("seribu","1000"),
+            ("zero","0"),("one","1"),("two","2"),("three","3"),("four","4"),("five","5"),("six","6"),("seven","7"),("eight","8"),("nine","9"),("ten","10")]
+        for (a, b) in words { t = t.replacingOccurrences(of: a, with: b) }
+        for (a, b) in nums { t = t.replacingOccurrences(of: " \(a) ", with: " \(b) ") ; t = t.replacingOccurrences(of: " \(a) ", with: " \(b) ") }
+        t = t.replacingOccurrences(of: #"(\d)\.(\d{3})(?!\d)"#, with: "$1$2", options: .regularExpression)   // 1.000 → 1000
+        t = t.replacingOccurrences(of: #"(\d),(\d)"#, with: "$1.$2", options: .regularExpression)           // 2,5 → 2.5
+        // ambil bagian yang berupa ekspresi saja
+        let allowed = CharacterSet(charactersIn: "0123456789.+-*/() ")
+        guard let r = t.range(of: #"[\d(][\d\s.+\-*/()]*"#, options: .regularExpression) else { return nil }
+        let expr = String(t[r]).trimmingCharacters(in: .whitespaces)
+        guard expr.unicodeScalars.allSatisfy({ allowed.contains($0) }),
+              expr.rangeOfCharacter(from: CharacterSet(charactersIn: "+-*/")) != nil,
+              asks.contains(where: { t.contains($0) }) || expr.count >= t.trimmingCharacters(in: .whitespaces).count - 2,
+              let v = Self.evaluate(expr), v.isFinite else { return nil }
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: replyLang == "en" ? "en_US" : "id_ID")
+        f.numberStyle = .decimal
+        f.maximumFractionDigits = 4
+        let out = f.string(from: NSNumber(value: v)) ?? String(v)
+        return L("Hasilnya \(out).", "That's \(out).")
+    }
+
+    /// Penghitung sederhana: + - * / dan kurung, urutan operasi benar.
+    static func evaluate(_ s: String) -> Double? {
+        var tokens: [String] = []
+        var num = ""
+        for ch in s {
+            if ch.isNumber || ch == "." { num.append(ch); continue }
+            if !num.isEmpty { tokens.append(num); num = "" }
+            if "+-*/()".contains(ch) { tokens.append(String(ch)) }
+        }
+        if !num.isEmpty { tokens.append(num) }
+        var i = 0
+        func peek() -> String? { i < tokens.count ? tokens[i] : nil }
+        func factor() -> Double? {
+            guard let tk = peek() else { return nil }
+            if tk == "-" { i += 1; return factor().map { -$0 } }
+            if tk == "(" { i += 1; let v = expr(); if peek() == ")" { i += 1 }; return v }
+            i += 1; return Double(tk)
+        }
+        func term() -> Double? {
+            guard var v = factor() else { return nil }
+            while let op = peek(), op == "*" || op == "/" {
+                i += 1; guard let r = factor() else { return nil }
+                v = op == "*" ? v * r : v / r
+            }
+            return v
+        }
+        func expr() -> Double? {
+            guard var v = term() else { return nil }
+            while let op = peek(), op == "+" || op == "-" {
+                i += 1; guard let r = term() else { return nil }
+                v = op == "+" ? v + r : v - r
+            }
+            return v
+        }
+        let v = expr()
+        return i == tokens.count ? v : nil
     }
 
     private func volumeAction(_ t: String) -> String? {

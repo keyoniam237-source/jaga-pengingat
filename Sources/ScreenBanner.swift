@@ -7,7 +7,7 @@ final class ScreenBanner {
 
     func show(_ b: Banner, onClose: @escaping () -> Void, onOpen: (() -> Void)?) {
         hide()
-        let size = NSSize(width: 640, height: b.mascot != nil ? 96 : 66)
+        let size = NSSize(width: 640, height: b.tall ? 96 : 66)
         let host = NSHostingView(rootView: ScreenBannerView(banner: b, onClose: onClose, onOpen: onOpen))
         host.frame = NSRect(origin: .zero, size: size)
 
@@ -39,6 +39,8 @@ final class ScreenBanner {
     }
 }
 
+private extension Banner { var tall: Bool { mascot != nil || tujuan != nil } }
+
 struct ScreenBannerView: View {
     let banner: Banner
     let onClose: () -> Void
@@ -63,7 +65,7 @@ struct ScreenBannerView: View {
                 Text(banner.detail)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(Color.white.opacity(0.92))
-                    .lineLimit(banner.mascot != nil ? 2 : 1)
+                    .lineLimit(banner.tall ? 2 : 1)
             }
             Spacer(minLength: 8)
             if let open = onOpen {
@@ -72,7 +74,7 @@ struct ScreenBannerView: View {
             Button(banner.kind == .notification ? "Tutup" : "Oke", action: onClose)
         }
         .padding(.horizontal, 16)
-        .frame(width: 640, height: banner.mascot != nil ? 96 : 66)
+        .frame(width: 640, height: banner.tall ? 96 : 66)
         .background(LinearGradient(colors: pal.bg.map { Color($0) }, startPoint: .leading, endPoint: .trailing))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }

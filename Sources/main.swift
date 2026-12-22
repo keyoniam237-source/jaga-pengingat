@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         scheduler.onFire = { [weak self] item in self?.fire(item) }
         scheduler.start()
+        wireIbadah()
 
         watcher.onNotification = { [weak self] n in self?.handle(n) }
         watcher.setEnabled(store.config.notifications.enabled)
@@ -61,6 +62,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         touchBar.show(Banner(kind: .info, title: "\(JagaInfo.appName) aktif",
                              detail: "Ketuk ikon jam di Touch Bar untuk Agenda, To-do, Sekolah, Tasbih & Fokus",
                              duration: 4, symbol: "checkmark.seal"))
+    }
+
+    /// iMac, Mac mini, dll. tidak punya Touch Bar, jadi pengingat selalu tampil di layar.
+    static let tanpaTouchBar: Bool = {
+        var n = 0
+        sysctlbyname("hw.model", nil, &n, nil, 0)
+        var b = [CChar](repeating: 0, count: max(1, n))
+        sysctlbyname("hw.model", &b, &n, nil, 0)
+        return !String(cString: b).hasPrefix("MacBook")
+    }()
+
+    private func wireIbadah() {
+        IbadahCenter.shared.onRemind = { [weak self] title, detail, symbol, tujuan in
+            guard let self = self else { return }
+            self.touchBar.show(Banner(kind: .prayer, title: title, detail: detail, duration: 20,
+                                      sound: "Purr", symbol: symbol, tujuan: tujuan))
+        }
+        IbadahCenter.shared.start(store: store)
+    }
+
+    func openIbadah(_ tujuan: String) {
+        IbadahCenter.shared.request(tujuan)
+        let p: Page = tujuan.hasPrefix("quran") ? .quran : .sunnah
+        if router.page == p { IbadahCenter.shared.show(p.rawValue) } else { router.page = p }
+        showMainWindow()
     }
 
     private func wireVoice() {
@@ -117,10 +143,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         touchBar.tasbih = tasbih
         touchBar.focus = focus
         touchBar.onBannerShow = { [weak self] b in
-            guard let self = self, self.store.config.general.screenBanner || b.mascot != nil else { return }
+            guard let self = self, self.store.config.general.screenBanner || Self.tanpaTouchBar || b.mascot != nil || b.tujuan != nil else { return }
             var openAction: (() -> Void)? = nil
             if b.bundleID != nil {
                 openAction = { [weak self] in self?.touchBar.openAppTapped() }
+            } else if let t = b.tujuan {
+                openAction = { [weak self] in self?.touchBar.dismissTapped(); self?.openIbadah(t) }
             }
             self.screen.show(b,
                              onClose: { [weak self] in self?.touchBar.dismissTapped() },
@@ -192,6 +220,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func fire(_ item: AgendaItem) {
         var detail = item.detail
         if !item.note.isEmpty { detail += detail.isEmpty ? "Catatan: \(item.note)" : " · Catatan: \(item.note)" }
+        // alarm yang cocok dengan sunnah harian ikut menampilkan sunnahnya
+        let sunnah = item.kind == .reminder ? SunnahPlan.match(item.title) : nil
+        if let s = sunnah { detail += (detail.isEmpty ? "" : " · ") + "Sunnah: " + SunnahPlan.inti(s) }
         let kind: Banner.Kind
         switch item.kind {
         case .reminder: kind = .alarm
@@ -205,7 +236,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              sound: item.sound,
                              loopSound: item.kind == .reminder,
                              symbol: item.symbol,
-                             mascot: item.mascot))
+                             mascot: item.mascot,
+                             tujuan: sunnah.map { "sunnah:" + $0 }))
     }
 
     func showAgendaDetail(_ item: AgendaItem) {

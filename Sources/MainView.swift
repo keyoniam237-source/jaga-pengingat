@@ -19,7 +19,7 @@ struct MainView: View {
                     item(.home); item(.schedule); item(.gym); item(.todo); item(.school)
                 }
                 Section(header: Text("Ibadah")) {
-                    item(.prayer); item(.tasbih)
+                    item(.prayer); item(.sunnah); item(.quran); item(.rekam); item(.tasbih)
                 }
                 Section(header: Text("Produktif")) {
                     item(.voice); item(.focus); item(.notif)
@@ -62,6 +62,9 @@ struct MainView: View {
         case .account: AccountPage(sync: sync)
         case .settings: SettingsPage(store: store)
         case .voice: VoicePage()
+        case .sunnah: IbadahPage(tab: "sunnah").id("sunnah")
+        case .quran: IbadahPage(tab: "quran").id("quran")
+        case .rekam: IbadahPage(tab: "rekam").id("rekam")
         }
     }
 }

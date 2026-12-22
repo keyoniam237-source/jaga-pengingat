@@ -14,6 +14,8 @@ struct Banner {
     var symbol: String? = nil
     /// maskot Mr Jaga: "pr" | "ujian" | "selesai"
     var mascot: String? = nil
+    /// halaman yang dibuka tombol "Buka", mis. "sunnah:bangun"
+    var tujuan: String? = nil
 
     var mascotImage: NSImage? { mascot.flatMap { NSImage(named: "maskot-\($0)") } }
 

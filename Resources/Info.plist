@@ -15,9 +15,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.1</string>
+    <string>2.2</string>
     <key>CFBundleVersion</key>
-    <string>3</string>
+    <string>4</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>LSApplicationCategoryType</key>
@@ -29,7 +29,7 @@
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Jagaku memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Jagaku memakai mikrofon supaya kamu bisa memberi perintah ke Asisten Suara.</string>
+    <string>Jagaku memakai mikrofon untuk merekam bacaan Quranmu dan menerima perintah Asisten Suara.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Jagaku mengubah ucapanmu menjadi teks untuk perintah Asisten Suara.</string>
     <key>NSHumanReadableCopyright</key>

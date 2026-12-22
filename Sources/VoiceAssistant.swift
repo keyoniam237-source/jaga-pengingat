@@ -128,10 +128,14 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private let orb = OrbPanel()
 
+    private var paused = false
+    /// Istirahatkan pendengar "Hai Jaga" & tepuk tangan (mis. saat merekam bacaan Quran).
+    func pause(_ on: Bool) { paused = on; phaseChanged() }
+
     private func phaseChanged() {
         orb.update(phase: phase)
         let wakeOK = wakeEnabled && SFSpeechRecognizer.authorizationStatus() == .authorized
-        let want = (clapEnabled || wakeOK) && phase == .idle && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        let want = (clapEnabled || wakeOK) && phase == .idle && !paused && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         clap.sensitivity = clapSensitivity
         clap.clapOn = clapEnabled
         clap.wakeOn = wakeOK

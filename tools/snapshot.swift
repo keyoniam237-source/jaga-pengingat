@@ -1,6 +1,7 @@
 // Membuat gambar pratinjau widget desktop (dipakai CI). Bukan bagian aplikasi.
 import AppKit
 import SwiftUI
+import WebKit
 
 @available(macOS 13.0, *)
 @MainActor
@@ -59,9 +60,74 @@ func run() {
     render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 1, "6-hari-ini-bata")
 }
 
+// Uji halaman Ibadah di WebKit asli: gambar, huruf, muat halaman, olah suara, simpan.
+@available(macOS 13.0, *)
+@MainActor
+func ibadah() {
+    _ = NSApplication.shared
+    NSApp.setActivationPolicy(.accessory)
+    let store = Store.shared
+    let c = IbadahCenter.shared
+    c.start(store: store)
+    let f = DateFormatter(); f.dateFormat = "HH:mm"
+    print("== pengingat hari ini")
+    for r in c.reminders(for: Date(), config: store.config) { print(f.string(from: r.date), r.title, "|", r.detail, "|", r.tujuan) }
+    for (t, x) in [("Bangun pagi", "bangun"), ("Tidur siang", "siang"), ("Waktunya tidur", "tidur"), ("Gym dada", "olahraga"), ("Meeting tim", "-")] {
+        print("cocok", t, SunnahPlan.match(t) ?? "-", (SunnahPlan.match(t) ?? "-") == x ? "ok" : "SALAH")
+    }
+    let w = c.view()
+    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 820), styleMask: [.titled], backing: .buffered, defer: false)
+    win.appearance = NSAppearance(named: .aqua)
+    win.contentView = w
+    win.orderFrontRegardless()
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    func js(_ s: String, batas: Double = 90) -> String {
+        var hasil: String?
+        w.callAsyncJavaScript(s, arguments: [:], in: nil, in: .page) { r in
+            switch r { case .success(let v): hasil = "\(v)"; case .failure(let e): hasil = "GALAT \(e)" }
+        }
+        let akhir = Date().addingTimeInterval(batas)
+        while hasil == nil && Date() < akhir { tunggu(0.05) }
+        return hasil ?? "GALAT waktu habis"
+    }
+    func foto(_ n: String) {
+        tunggu(0.6)
+        var beres = false
+        let k = WKSnapshotConfiguration(); k.snapshotWidth = 1240
+        w.takeSnapshot(with: k) { img, _ in
+            if let t = img?.tiffRepresentation, let r = NSBitmapImageRep(data: t), let p = r.representation(using: .png, properties: [:]) {
+                try? p.write(to: URL(fileURLWithPath: "build/snapshots/\(n).png")); print("ok", n)
+            } else { print("gagal", n) }
+            beres = true
+        }
+        let akhir = Date().addingTimeInterval(15)
+        while !beres && Date() < akhir { tunggu(0.05) }
+    }
+    c.request("sunnah:bangun"); c.show("sunnah"); tunggu(3)
+    print("muat:", js("await SIAP; return [S.length, D.V.length, sun.id, document.fonts.check('20px Madinah'), location.href].join(' ')"))
+    foto("7-sunnah")
+    c.show("quran"); foto("8-quran")
+    _ = js("buka(149); return 1"); foto("9-mushaf")
+    _ = js("pilihAyat(151); tandai(); return 1")
+    tunggu(0.5)
+    print("tersimpan:", UserDefaults.standard.string(forKey: "ibadah.quran") ?? "KOSONG", UserDefaults.standard.string(forKey: "ibadah.lanjut") ?? "KOSONG")
+    print("604 halaman:", js("let mn=99,bad=[],a=new Set();for(let p=1;p<=604;p+=2){lihat.p=p;gambarBaca();document.querySelectorAll('.teks').forEach(t=>{const e=t.firstElementChild,f=parseFloat(e.style.fontSize);mn=Math.min(mn,f);if(e.offsetHeight>t.clientHeight+1||e.scrollWidth>t.clientWidth+1)bad.push(p)});document.querySelectorAll('.a').forEach(x=>a.add(x.dataset.a))}return 'huruf terkecil '+mn+' meluap '+bad.length+' ayat '+a.size"))
+    print("hadis:", js("let o=[];tab='sunnah';for(const s of S)for(let i=0;i<s.k.length;i++){sun.id=s.id;sun.i=i;sun.bag=0;gambarSunnah();const e=[...document.querySelectorAll('.hadis>div')];if(e.some(x=>x.scrollHeight>x.clientHeight+2))o.push(s.id+i);else if(sun.jml>1)o.push(s.id+i+' x'+sun.jml)}return o.join(', ')"))
+    c.show("rekam"); tunggu(0.5)
+    print("olah suara:", js("const c=new OfflineAudioContext(1,44100*4,44100),b=c.createBuffer(2,44100*4,44100);for(let h=0;h<2;h++){const d=b.getChannelData(h);for(let i=0;i<d.length;i++)d[i]=0.3*Math.sin(i*0.03)*(i%22050<11025?1:0)}const u=wav(b);await proses(async()=>u.buffer);return [rek.st,rek.msg,rek.simpan,rek.hasil&&rek.hasil.duration].join(' | ')"))
+    let musik = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Jagaku")
+    if let n = (try? FileManager.default.contentsOfDirectory(atPath: musik.path))?.first(where: { $0.hasSuffix(".m4a") }) {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("jagaku-rekaman.m4a")
+        try? FileManager.default.removeItem(at: tmp)
+        try? FileManager.default.copyItem(at: musik.appendingPathComponent(n), to: tmp)
+        print("baca m4a:", js("await proses(async()=>(await fetch('jagaku://app/rekaman.m4a?1')).arrayBuffer());return [rek.st,rek.msg,rek.hasil&&rek.hasil.duration].join(' | ')"))
+    } else { print("m4a TIDAK ADA") }
+    foto("10-rekam")
+}
+
 @main
 struct SnapMain {
     @MainActor static func main() {
-        if #available(macOS 13.0, *) { run() }
+        if #available(macOS 13.0, *) { run(); ibadah() }
     }
 }

@@ -1,0 +1,406 @@
+import AppKit
+import AVFoundation
+import SwiftUI
+import UniformTypeIdentifiers
+import WebKit
+
+// Sunnah harian, Al-Quran, dan rekam bacaan. Tampilannya ada di Resources/ibadah
+// (jalan tanpa internet), bagian ini mengurus pengingat, penyimpanan, dan mikrofon.
+
+// MARK: - Jadwal sunnah
+
+struct SunnahSlot {
+    let id: String
+    let name: String
+    let inti: String
+    let date: Date
+}
+
+enum SunnahPlan {
+    /// id, nama, kalimat pendek untuk banner, pengingat menyala dari awal
+    static let info: [(id: String, name: String, inti: String, on: Bool)] = [
+        ("bangun", "Bangun tidur", "Baca doa bangun tidur, usap wajah, lalu bersihkan mulut", true),
+        ("mandi", "Masuk kamar mandi", "Baca doa masuk kamar mandi", false),
+        ("wudu", "Setelah wudu", "Baca syahadat setelah wudu", false),
+        ("subuh", "Sebelum Subuh", "Salat sunnah dua rakaat", false),
+        ("masjid", "Masuk dan keluar masjid", "Baca doa masuk dan keluar masjid", false),
+        ("pagi", "Zikir pagi", "Tasbih 100 kali dan sayyidul istigfar", true),
+        ("olahraga", "Olahraga", "Jadi mukmin yang kuat", false),
+        ("sarapan", "Sarapan", "Bismillah, tangan kanan, dan alhamdulillah setelahnya", false),
+        ("pakaian", "Bersiap dan berpakaian", "Mulai dari kanan", false),
+        ("keluar", "Keluar rumah", "Baca doa keluar rumah", true),
+        ("kerja", "Mulai bekerja", "Makan dari hasil kerja sendiri", false),
+        ("salam", "Bertemu orang", "Sebarkan salam", false),
+        ("duha", "Waktu duha", "Salat Duha dua rakaat", true),
+        ("zuhur", "Sebelum dan sesudah Zuhur", "Salat sunnah rawatib", true),
+        ("makan", "Makan siang dan minum", "Minum dengan tiga napas", false),
+        ("siang", "Tidur siang", "Istirahat sebentar", false),
+        ("asar", "Salat Asar", "Jaga salat Asar", false),
+        ("pulang", "Pulang ke rumah", "Sebut nama Allah saat masuk", false),
+        ("petang", "Zikir petang", "Tasbih 100 kali dan sayyidul istigfar", true),
+        ("malam", "Menjelang malam", "Ajak anak masuk, tutup pintu, sebut nama Allah", false),
+        ("tidur", "Mau tidur", "Wudu, kibas tempat tidur, lalu baca doa sebelum tidur", true)
+    ]
+
+    /// Kegiatan pada satu hari, mengikuti waktu sholat di kota pengguna.
+    static func slots(for day: Date, settings p: PrayerSettings) -> [SunnahSlot] {
+        let t = Dictionary(PrayerCalculator(settings: p).times(for: day).map { ($0.0, $0.1) }, uniquingKeysWith: { a, _ in a })
+        let cal = Calendar.current
+        func jam(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: day) ?? day }
+        func dari(_ n: PrayerName, _ menit: Double, _ h: Int, _ m: Int) -> Date {
+            t[n]?.addingTimeInterval(menit * 60) ?? jam(h, m)
+        }
+        let waktu: [String: Date] = [
+            "bangun": dari(.subuh, -20, 4, 30), "mandi": dari(.subuh, -15, 4, 40), "wudu": dari(.subuh, -8, 4, 45),
+            "subuh": dari(.subuh, 2, 4, 50), "masjid": dari(.subuh, 6, 5, 0), "pagi": dari(.subuh, 30, 5, 30),
+            "olahraga": dari(.terbit, 25, 6, 0), "sarapan": dari(.terbit, 55, 6, 45), "pakaian": dari(.terbit, 75, 7, 15),
+            "keluar": dari(.terbit, 90, 7, 30), "kerja": jam(8, 0), "salam": jam(8, 15), "duha": jam(9, 0),
+            "zuhur": dari(.dzuhur, -10, 11, 45), "makan": dari(.dzuhur, 35, 12, 30), "siang": dari(.dzuhur, 60, 13, 0),
+            "asar": dari(.ashar, 3, 15, 15), "pulang": jam(17, 0), "petang": dari(.maghrib, -30, 17, 30),
+            "malam": dari(.maghrib, 5, 18, 0), "tidur": jam(21, 30)
+        ]
+        return info.compactMap { i in waktu[i.id].map { SunnahSlot(id: i.id, name: i.name, inti: i.inti, date: $0) } }
+            .sorted { $0.date < $1.date }
+    }
+
+    /// Cocokkan alarm buatan pengguna dengan kegiatannya, mis. "Bangun pagi" → bangun.
+    static func match(_ title: String) -> String? {
+        let s = title.lowercased()
+        let aturan: [(String, [String])] = [
+            ("bangun", ["bangun"]), ("siang", ["tidur siang"]), ("tidur", ["tidur"]), ("olahraga", ["olahraga", "gym", "lari pagi"]),
+            ("sarapan", ["sarapan"]), ("makan", ["makan siang"]), ("duha", ["duha", "dhuha"]),
+            ("pagi", ["zikir pagi", "dzikir pagi"]), ("petang", ["zikir petang", "dzikir petang", "zikir sore", "dzikir sore"]),
+            ("keluar", ["berangkat"]), ("pulang", ["pulang"]), ("kerja", ["mulai kerja", "masuk kerja"])
+        ]
+        return aturan.first { $0.1.contains(where: { s.contains($0) }) }?.0
+    }
+
+    static func name(_ id: String) -> String { info.first { $0.id == id }?.name ?? "" }
+    static func inti(_ id: String) -> String { info.first { $0.id == id }?.inti ?? "" }
+}
+
+// MARK: - Pusat Ibadah
+
+final class IbadahCenter: NSObject {
+    static let shared = IbadahCenter()
+
+    private enum Kunci {
+        static let bel = "ibadah.bel", quran = "ibadah.quran", lanjut = "ibadah.lanjut"
+        static let beres = "ibadah.beres", ingatQuran = "ibadah.ingatQuran"
+    }
+    private let ud = UserDefaults.standard
+    private var store: Store?
+    private var timer: Timer?
+    private var lastCheck = Date()
+    /// judul, isi, simbol, tujuan ("sunnah:bangun" / "quran:lanjut")
+    var onRemind: ((String, String, String, String) -> Void)?
+
+    // MARK: Pengingat
+
+    func start(store: Store) {
+        self.store = store
+        lastCheck = Date()
+        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    func bell(_ id: String) -> Bool {
+        (ud.dictionary(forKey: Kunci.bel)?[id] as? Bool) ?? (SunnahPlan.info.first { $0.id == id }?.on ?? false)
+    }
+    private func setBell(_ id: String, _ on: Bool) {
+        var d = ud.dictionary(forKey: Kunci.bel) ?? [:]
+        d[id] = on
+        ud.set(d, forKey: Kunci.bel)
+    }
+    private var ingatQuran: Bool { ud.object(forKey: Kunci.ingatQuran) as? Bool ?? true }
+
+    struct Ingatan { let date: Date; let title: String; let detail: String; let symbol: String; let tujuan: String }
+
+    /// Semua pengingat ibadah untuk satu hari.
+    func reminders(for day: Date, config cfg: AppConfig) -> [Ingatan] {
+        let p = cfg.prayer
+        let ramadhan = p.ramadhanMode && Hijri.components(for: day, offset: p.hijriOffset).month == 9
+        let wd = Calendar.current.component(.weekday, from: day)
+        // kegiatan yang sudah punya alarm sendiri tidak diingatkan dua kali
+        let punyaAlarm = Set(cfg.reminders.filter { $0.enabled && $0.days.contains(wd) }.compactMap { SunnahPlan.match($0.title) })
+        var out: [Ingatan] = SunnahPlan.slots(for: day, settings: p)
+            .filter { bell($0.id) && !punyaAlarm.contains($0.id) && !(ramadhan && ["sarapan", "makan"].contains($0.id)) }
+            .map { Ingatan(date: $0.date, title: "Sunnah: \($0.name)", detail: $0.inti, symbol: "sparkles", tujuan: "sunnah:\($0.id)") }
+        if ingatQuran {
+            let lanjut = ud.string(forKey: Kunci.lanjut) ?? "Al-Fatihah 1"
+            for (n, t) in PrayerCalculator(settings: p).times(for: day) where n != .terbit {
+                out.append(Ingatan(date: t.addingTimeInterval(20 * 60), title: "Baca Quran satu halaman",
+                                   detail: "Setelah \(n.rawValue), lanjut dari \(lanjut)", symbol: "book", tujuan: "quran:lanjut"))
+            }
+        }
+        return out.sorted { $0.date < $1.date }
+    }
+
+    private static func hariIni() -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"      // sama dengan format di app.js
+    }
+
+    private func tick() {
+        guard let cfg = store?.config else { return }
+        let now = Date()
+        defer { lastCheck = now }
+        for r in reminders(for: now, config: cfg)
+        where r.date > lastCheck && r.date <= now && now.timeIntervalSince(r.date) < 180 {
+            if r.tujuan == "quran:lanjut" && ud.string(forKey: Kunci.beres) == Self.hariIni() { continue }
+            if recorder != nil { continue }       // jangan ganggu saat merekam
+            onRemind?(r.title, r.detail, r.symbol, r.tujuan)
+        }
+    }
+
+    // MARK: Tampilan
+
+    private var web: WKWebView?
+    private var siap = false
+    private var antre: (tab: String, id: String?)?
+    private var pesan: (tab: String, id: String)?
+
+    /// Dipanggil sebelum pindah halaman; `show` berikutnya membuka bagian yang dimaksud.
+    func request(_ tujuan: String) {
+        let p = tujuan.split(separator: ":").map(String.init)
+        guard p.count == 2 else { return }
+        pesan = (p[0], p[1])
+    }
+
+    func view() -> WKWebView {
+        if let w = web { return w }
+        let c = WKWebViewConfiguration()
+        c.setURLSchemeHandler(self, forURLScheme: "jagaku")
+        c.mediaTypesRequiringUserActionForPlayback = []
+        c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "jagaku")
+        c.userContentController.addUserScript(WKUserScript(source: "window.JAGAKU_MULAI = \(Self.json(mulai()));",
+                                                           injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let w = WKWebView(frame: NSRect(x: 0, y: 0, width: 840, height: 700), configuration: c)
+        w.navigationDelegate = self
+        w.uiDelegate = self
+        w.setValue(false, forKey: "drawsBackground")
+        w.load(URLRequest(url: URL(string: "jagaku://app/index.html")!))
+        web = w
+        return w
+    }
+
+    func show(_ tab: String) {
+        var id: String?
+        if let p = pesan, p.tab == tab { id = p.id; pesan = nil }
+        guard siap else { antre = (tab, id ?? antre?.id); return }
+        js("Jagaku.segarkan(\(Self.json(segar()))); Jagaku.tampil(\(Self.json([tab]))[0], \(id.map { Self.json([$0]) + "[0]" } ?? "undefined"))")
+    }
+
+    private func js(_ s: String) { web?.evaluateJavaScript(s, completionHandler: nil) }
+
+    private static func json(_ o: Any) -> String {
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return "null" }
+        return s
+    }
+
+    private func segar() -> [String: Any] {
+        let p = store?.config.prayer ?? Store.shared.config.prayer
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH.mm"
+        var waktu: [String: String] = [:]
+        for s in SunnahPlan.slots(for: Date(), settings: p) { waktu[s.id] = f.string(from: s.date) }
+        var bel: [String: Bool] = [:]
+        for i in SunnahPlan.info { bel[i.id] = bell(i.id) }
+        return ["waktu": waktu, "bel": bel, "tema": JagaTheme.jarvis ? "jarvis" : ""]
+    }
+
+    private func mulai() -> [String: Any] {
+        var o = segar()
+        o["ingatQuran"] = ingatQuran
+        if let s = ud.string(forKey: Kunci.quran), let d = s.data(using: .utf8),
+           let q = try? JSONSerialization.jsonObject(with: d) { o["quran"] = q }
+        return o
+    }
+
+    // MARK: Berkas di dalam aplikasi
+
+    static var folder: URL {
+        if let d = WidgetAssets.directory { return URL(fileURLWithPath: d + "/ibadah") }     // pratinjau CI
+        return (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appendingPathComponent("ibadah")
+    }
+
+    // MARK: Rekam
+
+    private var recorder: AVAudioRecorder?
+    private var levelTimer: Timer?
+    private var mentah: URL { FileManager.default.temporaryDirectory.appendingPathComponent("jagaku-rekaman.m4a") }
+    private var wavSementara: URL { FileManager.default.temporaryDirectory.appendingPathComponent("jagaku-hasil.wav") }
+    private var penulis: FileHandle?
+    private var hasilTerakhir: URL?
+
+    private func mulaiRekam(_ balas: @escaping (Any?, String?) -> Void) {
+        AVCaptureDevice.requestAccess(for: .audio) { ok in
+            DispatchQueue.main.async {
+                guard ok else {
+                    balas(["ok": false, "galat": "Izinkan Mikrofon untuk Jagaku di Pengaturan Sistem, Privasi dan Keamanan."], nil)
+                    return
+                }
+                VoiceAssistant.shared.pause(true)        // "Hai Jaga" & tepuk tangan istirahat dulu
+                try? FileManager.default.removeItem(at: self.mentah)
+                let set: [String: Any] = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100,
+                                          AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 160_000]
+                guard let r = try? AVAudioRecorder(url: self.mentah, settings: set) else { return self.gagalRekam(balas) }
+                r.isMeteringEnabled = true
+                guard r.record() else { return self.gagalRekam(balas) }
+                self.recorder = r
+                let t = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
+                    guard let self = self, let r = self.recorder else { return }
+                    r.updateMeters()
+                    let v = max(0, min(1, (Double(r.averagePower(forChannel: 0)) + 50) / 50))
+                    self.js("Jagaku.level(\(String(format: "%.2f", v)))")
+                }
+                RunLoop.main.add(t, forMode: .common)
+                self.levelTimer = t
+                balas(["ok": true], nil)
+            }
+        }
+    }
+
+    private func gagalRekam(_ balas: (Any?, String?) -> Void) {
+        VoiceAssistant.shared.pause(false)
+        balas(["ok": false, "galat": "Mikrofon tidak bisa dipakai. Cek Pengaturan Sistem, Suara, Masukan."], nil)
+    }
+
+    private func selesaiRekam() -> [String: Any] {
+        levelTimer?.invalidate(); levelTimer = nil
+        guard let r = recorder else { return ["galat": "Belum ada rekaman."] }
+        r.stop()
+        recorder = nil
+        VoiceAssistant.shared.pause(false)
+        return ["url": "jagaku://app/rekaman.m4a?\(Int(Date().timeIntervalSince1970))"]
+    }
+
+    private func tulisPotongan(awal: Bool, isi: String) -> Bool {
+        guard let d = Data(base64Encoded: isi) else { return false }
+        if awal {
+            try? penulis?.close()
+            FileManager.default.createFile(atPath: wavSementara.path, contents: nil)
+            penulis = try? FileHandle(forWritingTo: wavSementara)
+        }
+        guard let h = penulis else { return false }
+        do { try h.write(contentsOf: d); return true } catch { return false }
+    }
+
+    /// Ubah hasil menjadi m4a di folder Musik › Jagaku.
+    private func simpanRekaman(_ balas: @escaping (Any?, String?) -> Void) {
+        try? penulis?.close(); penulis = nil
+        let fm = FileManager.default
+        let dir = (fm.urls(for: .musicDirectory, in: .userDomainMask).first ?? fm.homeDirectoryForCurrentUser).appendingPathComponent("Jagaku")
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        let tujuan = dir.appendingPathComponent("Bacaan Quran \(f.string(from: Date())).m4a")
+        guard let ex = AVAssetExportSession(asset: AVURLAsset(url: wavSementara), presetName: AVAssetExportPresetAppleM4A) else {
+            balas(["galat": "gagal"], nil); return
+        }
+        ex.outputURL = tujuan
+        ex.outputFileType = .m4a
+        ex.exportAsynchronously {
+            DispatchQueue.main.async {
+                try? fm.removeItem(at: self.wavSementara)
+                if ex.status == .completed {
+                    self.hasilTerakhir = tujuan
+                    balas(["nama": tujuan.lastPathComponent], nil)
+                } else {
+                    balas(["galat": ex.error?.localizedDescription ?? "gagal"], nil)
+                }
+            }
+        }
+    }
+}
+
+extension IbadahCenter: WKScriptMessageHandlerWithReply {
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage,
+                               replyHandler balas: @escaping (Any?, String?) -> Void) {
+        guard let o = m.body as? [String: Any], let aksi = o["aksi"] as? String else { balas(NSNull(), nil); return }
+        switch aksi {
+        case "bel":
+            if let id = o["id"] as? String, let on = o["on"] as? Bool { setBell(id, on) }
+        case "ingatQuran":
+            if let on = o["on"] as? Bool { ud.set(on, forKey: Kunci.ingatQuran) }
+        case "quran":
+            if let s = o["data"] as? String { ud.set(s, forKey: Kunci.quran) }
+            if let s = o["lanjut"] as? String { ud.set(s, forKey: Kunci.lanjut) }
+            if let s = o["beres"] as? String { ud.set(s, forKey: Kunci.beres) }
+        case "tautan":
+            if let s = o["url"] as? String, s.hasPrefix("https://sunnah.com/") { openURL(s) }
+        case "rekamMulai": mulaiRekam(balas); return
+        case "rekamSelesai": balas(selesaiRekam(), nil); return
+        case "potong":
+            balas(tulisPotongan(awal: o["awal"] as? Bool ?? false, isi: o["isi"] as? String ?? ""), nil); return
+        case "simpanRekaman": simpanRekaman(balas); return
+        case "finder":
+            if let u = hasilTerakhir { NSWorkspace.shared.activateFileViewerSelecting([u]) }
+        default: break
+        }
+        balas(true, nil)
+    }
+}
+
+extension IbadahCenter: WKURLSchemeHandler {
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url else { return }
+        let nama = url.lastPathComponent
+        let berkas = nama == "rekaman.m4a" ? mentah : Self.folder.appendingPathComponent(nama)
+        guard let d = try? Data(contentsOf: berkas) else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        let jenis = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+                     "json": "application/json; charset=utf-8", "woff2": "font/woff2", "m4a": "audio/mp4"][berkas.pathExtension] ?? "application/octet-stream"
+        let r = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                headerFields: ["Content-Type": jenis, "Content-Length": "\(d.count)", "Cache-Control": "no-store"])!
+        task.didReceive(r)
+        task.didReceive(d)
+        task.didFinish()
+    }
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+extension IbadahCenter: WKNavigationDelegate, WKUIDelegate {
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        siap = true
+        if let a = antre { antre = nil; if let id = a.id { pesan = (a.tab, id) }; show(a.tab) }
+    }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { siap = false; w.reload() }
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler(a.request.url?.scheme == "jagaku" ? .allow : .cancel)
+    }
+    func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo,
+                 completionHandler: @escaping ([URL]?) -> Void) {
+        let o = NSOpenPanel()
+        o.allowedContentTypes = [.audio]
+        o.prompt = "Pilih"
+        completionHandler(o.runModal() == .OK ? o.urls : nil)
+    }
+}
+
+// MARK: - Halaman di jendela utama
+
+struct IbadahPage: NSViewRepresentable {
+    let tab: String
+
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        pasang(v)
+        return v
+    }
+    func updateNSView(_ v: NSView, context: Context) {}
+
+    private func pasang(_ v: NSView) {
+        let w = IbadahCenter.shared.view()
+        w.removeFromSuperview()
+        w.frame = v.bounds
+        w.autoresizingMask = [.width, .height]
+        v.addSubview(w)
+        IbadahCenter.shared.show(tab)
+        DispatchQueue.main.async { w.window?.makeFirstResponder(w) }     // panah kiri/kanan langsung jalan
+    }
+}

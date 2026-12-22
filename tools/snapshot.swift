@@ -64,6 +64,8 @@ func run() {
 @available(macOS 13.0, *)
 @MainActor
 func ibadah() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
     _ = NSApplication.shared
     NSApp.setActivationPolicy(.accessory)
     let store = Store.shared
@@ -128,6 +130,6 @@ func ibadah() {
 @main
 struct SnapMain {
     @MainActor static func main() {
-        if #available(macOS 13.0, *) { run(); ibadah() }
+        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); ibadah(); run() }
     }
 }

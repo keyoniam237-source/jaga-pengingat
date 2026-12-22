@@ -132,7 +132,10 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .isi header b{font-size:20px}.isi header span{font-size:16px}
 .kartu{margin:10px 0;padding:18px 18px 14px;border-radius:18px}
 .kartu h1{font-size:23px}.kartu .inti{font-size:16px}.kartu .lat{font-size:15px}
-.hadis{margin:14px 0 10px;padding-top:12px}
+.kartu{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.hadis{flex:none;display:block;margin:14px 0 10px;padding-top:12px;min-height:auto}
+.hadis>div{height:auto;overflow:visible;columns:auto}
+.hadis .ar{font-size:1.5em;margin-bottom:14px}
 .pindah{gap:10px}.pindah span{min-width:0;flex:1;font-size:13px}
 .qh{grid-template-columns:1fr;grid-template-rows:none;overflow-y:auto;padding:14px;gap:14px}
 .kol{min-height:auto}
@@ -141,7 +144,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .lanjut{padding:20px}.lanjut strong{font-size:26px}
 .panel{padding:16px 18px}
 .baca{padding:8px 8px 10px;gap:8px}
-.atas{gap:8px}.atas .btn{padding:0 10px;font-size:14px}.atas h1{font-size:16px}
+.atas{gap:8px}.atas .btn{padding:0 10px;font-size:14px;flex:none}.atas h1{font-size:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hal{padding:8px 12px 6px}
 .bawah{flex-wrap:wrap;justify-content:center;gap:8px}
 .bawah .ket{order:-1;flex-basis:100%;height:3.2em}

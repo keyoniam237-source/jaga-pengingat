@@ -57,8 +57,13 @@ function gambarSunnah() {
 }
 // Hadis panjang tidak digulir: hurufnya disesuaikan, dan kalau tetap tidak muat dibagi ke samping.
 const SELA = 34;
+const HP = () => matchMedia('(max-width:640px)').matches;
 function muatHadis() {
   const h = APP.querySelector('.hadis'); if (!h) return;
+  if (HP()) {                       // HP: hadis digulir ke bawah di dalam kartu, tidak dipecah jadi banyak bagian
+    for (const e of h.children) e.style.columnWidth = '';
+    h.style.fontSize = '17px'; sun.jml = 1; sun.bag = 0; keBagian(); return;
+  }
   for (const e of h.children) e.style.columnWidth = e.clientWidth + 'px';
   const P = [...h.children], bagian = () => Math.max(...P.map((e) => Math.max(1, Math.round((e.scrollWidth + SELA) / (e.clientWidth + SELA)))));
   let f = 20; for (; f > 16; f -= 0.5) { h.style.fontSize = f + 'px'; if (bagian() === 1) break; }

@@ -1267,10 +1267,10 @@ function todayView() {
     <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#f2cf7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg>
     ${prayerTicker()}</section>
   <div class="tiles" id="nowTiles">${nowTiles()}</div>
+  ${ctx ? '' : ibadahCard()}
   ${ctx ? '' : pushCard(true)}
   ${ctx ? '' : inviteCards()}
   ${jagaCard()}
-  ${ctx ? '' : ibadahCard()}
   ${ctx ? gradeMini() : ''}
   <div class="card"><h2>${ic('calendar','cyan')}Berikutnya <button class="lnk" data-goto="sched">Semua ›</button></h2>${items.map(it => `<div class="row"><b class="tm">${hm(it.date)}</b><div class="grow">${esc(it.title)}${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></div>`).join('') || '<div class="empty">Tidak ada jadwal lagi hari ini.</div>'}</div>
   ${todoBox()}`;

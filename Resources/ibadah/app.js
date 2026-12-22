@@ -50,6 +50,7 @@ function gambarSunnah() {
 const SELA = 34;
 function muatHadis() {
   const h = APP.querySelector('.hadis'); if (!h) return;
+  for (const e of h.children) e.style.columnWidth = e.clientWidth + 'px';
   const P = [...h.children], bagian = () => Math.max(...P.map((e) => Math.max(1, Math.round((e.scrollWidth + SELA) / (e.clientWidth + SELA)))));
   let f = 20; for (; f > 16; f -= 0.5) { h.style.fontSize = f + 'px'; if (bagian() === 1) break; }
   if (f <= 16) { f = 17; h.style.fontSize = f + 'px'; }
@@ -143,11 +144,21 @@ function ket() {
   if (lihat.pilih) return `<b>${nama(lihat.pilih)}</b><span>${esc(D.V[lihat.pilih - 1][1])}</span>`;
   return `<span class="soft">Mulai dari ${nama(lihat.from)}. Klik ayat untuk melihat artinya.</span>`;
 }
+// Cari ukuran huruf terbesar yang masih muat di satu halaman mushaf.
+let hurufTerakhir = 28;
 function muatHal() {
   APP.querySelectorAll('.teks').forEach((t) => {
-    const i = t.firstElementChild; let a = 12, b = 46;
-    for (let n = 0; n < 9; n++) { const m = (a + b) / 2; i.style.fontSize = m + 'px'; if (i.offsetHeight <= t.clientHeight && i.scrollWidth <= t.clientWidth) a = m; else b = m; }
-    i.style.fontSize = a + 'px';
+    const i = t.firstElementChild, H = t.clientHeight;
+    let m = hurufTerakhir, pas = 0;
+    const tinggi = (f) => { i.style.fontSize = f + 'px'; return i.scrollWidth > t.clientWidth + 1 ? H * 1.1 : i.offsetHeight; };
+    for (let n = 0; n < 6; n++) {
+      m = batas(m, 10, 46); const h = tinggi(m);
+      if (h <= H) { pas = Math.max(pas, m); if (H / h < 1.04 || m >= 46) break; m = Math.max(m * 1.01, m * Math.sqrt(H / h) * 0.995); }
+      else m *= Math.min(0.985, Math.sqrt(H / h));
+      if (pas && m <= pas) break;
+    }
+    if (!pas) { pas = m; while (pas > 8 && tinggi(pas) > H) pas *= 0.97; }
+    i.style.fontSize = pas + 'px'; hurufTerakhir = pas;
   });
 }
 function buka(id) { lihat.buka = true; lihat.p = hal(id); lihat.from = id; lihat.pilih = 0; lihat.info = ''; gambarQuran(); }

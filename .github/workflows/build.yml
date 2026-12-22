@@ -34,7 +34,7 @@ jobs:
             -import-objc-header Sources/TouchBarPrivate.h \
             $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift \
             -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -framework Speech -framework AVFoundation -framework Carbon -framework WebKit -o build/snap/snap 2>&1 | tail -30
-          ./build/snap/snap || true
+          TZ=Asia/Jakarta ./build/snap/snap || true
           if [ "${{ github.ref }}" != "refs/heads/main" ]; then
             for f in build/snapshots/*.png; do b=$(basename "$f" .png); base64 -i "$f" | fold -w 120 | sed "s/^/SNAP:$b:/"; done
           fi

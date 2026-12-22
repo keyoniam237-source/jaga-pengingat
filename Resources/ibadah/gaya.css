@@ -118,3 +118,35 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .baris{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .ket>*{grid-column:1}
 .w{display:inline-block}
+
+/* HP (Jagaku Android & versi web) */
+@media (max-width:640px){
+.sun{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+.jam{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}
+.jam::-webkit-scrollbar{display:none}
+.jam div{flex:none;background:var(--card);border:1px solid var(--line)}
+.jam .go{padding:7px 0 7px 12px;gap:8px}
+.jam time{width:auto}
+.jam .bel{width:36px;height:36px}
+.isi{padding:12px 14px}
+.isi header b{font-size:20px}.isi header span{font-size:16px}
+.kartu{margin:10px 0;padding:18px 18px 14px;border-radius:18px}
+.kartu h1{font-size:23px}.kartu .inti{font-size:16px}.kartu .lat{font-size:15px}
+.hadis{margin:14px 0 10px;padding-top:12px}
+.pindah{gap:10px}.pindah span{min-width:0;flex:1;font-size:13px}
+.qh{grid-template-columns:1fr;grid-template-rows:none;overflow-y:auto;padding:14px;gap:14px}
+.kol{min-height:auto}
+.log{overflow:visible}
+.surah{min-height:70vh}
+.lanjut{padding:20px}.lanjut strong{font-size:26px}
+.panel{padding:16px 18px}
+.baca{padding:8px 8px 10px;gap:8px}
+.atas{gap:8px}.atas .btn{padding:0 10px;font-size:14px}.atas h1{font-size:16px}
+.hal{padding:8px 12px 6px}
+.bawah{flex-wrap:wrap;justify-content:center;gap:8px}
+.bawah .ket{order:-1;flex-basis:100%;height:3.2em}
+.rek .mic{width:160px;height:160px;border-radius:80px}
+.rek h1{font-size:24px}
+
+}
+a.btn{display:inline-grid;place-items:center;text-decoration:none;color:inherit}

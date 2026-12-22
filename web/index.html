@@ -130,6 +130,7 @@ nav button span{display:block;margin-bottom:2px}nav button .ic{width:23px;height
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
 .i-pink{color:var(--brick)}.i-cyan{color:var(--blue)}.i-gold{color:var(--gold)}.i-green{color:var(--green)}.i-purple{color:var(--mute)}
 .logo .i-gold,header .logo .ic{color:#f2cf7a}
+a.row.ib{color:inherit;text-decoration:none}
 /* ikon kaca buram (glass): kotak membulat transparan, garis tepi putih tipis, ikon garis putih */
 .tl .e .ic,.row>.ic,.utp button .ic,nav button .ic,.tl-k .ic,.seg .ic,h2>.ic{box-sizing:border-box;border-radius:28%;color:#fff;stroke-width:1.5;background:linear-gradient(150deg,rgba(153,171,225,.78),rgba(69,92,150,.62));border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(20,35,70,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .tl .e .ic{width:36px;height:36px;padding:8px}
@@ -1269,9 +1270,32 @@ function todayView() {
   ${ctx ? '' : pushCard(true)}
   ${ctx ? '' : inviteCards()}
   ${jagaCard()}
+  ${ctx ? '' : ibadahCard()}
   ${ctx ? gradeMini() : ''}
   <div class="card"><h2>${ic('calendar','cyan')}Berikutnya <button class="lnk" data-goto="sched">Semua ›</button></h2>${items.map(it => `<div class="row"><b class="tm">${hm(it.date)}</b><div class="grow">${esc(it.title)}${it.detail ? `<div class="sub">${esc(it.detail)}</div>` : ''}</div></div>`).join('') || '<div class="empty">Tidak ada jadwal lagi hari ini.</div>'}</div>
   ${todoBox()}`;
+}
+// Ibadah (Sunnah harian, Quran, Rekam bacaan) ada di halaman ibadah/
+function ibadahCard() {
+  const L = [['sunnah', 'sparkles', 'Sunnah harian', 'Hadis sahih sepanjang hari, geser ke samping'],
+             ['quran', 'book', 'Quran', 'Mushaf Madinah, jadwal & tanda bacaan'],
+             ['rekam', 'activity', 'Rekam bacaan', 'Suaramu diberi gema seperti di masjid']];
+  return `<div class="card"><h2>${ic('moon', 'cyan')}Ibadah</h2>${L.map(([h, i, t, d]) => `<a class="row ib" href="ibadah/#${h}">${ic(i, 'cyan')}<div class="grow"><b>${t}</b><div class="sub">${d}</div></div><span class="sub">›</span></a>`).join('')}</div>`;
+}
+// Lonceng di halaman Sunnah dijadikan pengingat Jagaku biasa (ikut sinkron ke Android & Mac)
+function ibadahAntre() {
+  if (ctx || !S.key) return;
+  let p; try { p = JSON.parse(localStorage.getItem('jagaku-ibadah-antre') || '{}'); } catch (e) { return; }
+  const ids = Object.keys(p || {}); if (!ids.length) return;
+  localStorage.removeItem('jagaku-ibadah-antre');
+  const ada = Object.values(S.items).filter(i => i.kind === 'reminder' && !i.deleted && i.data && i.data.sunnah);
+  for (const id of ids) {
+    const x = p[id], cur = ada.find(i => i.data.sunnah === id);
+    if (x.on && !cur && /^\d{1,2}\.\d{2}$/.test(x.t || '')) {
+      const [h, m] = x.t.split('.').map(Number);
+      change(uuid(), 'reminder', { enabled: true, hour: h, minute: m, emoji: '🕌', title: 'Sunnah: ' + x.n, message: 'Buka Ibadah di Jagaku untuk hadisnya', note: '', days: [1, 2, 3, 4, 5, 6, 7], sound: 'Glass', sunnah: id });
+    } else if (!x.on && cur) change(cur.id, 'reminder', cur.data, true);
+  }
 }
 function tick() {
   const np = nextPrayer(); if (!np || !$('#npCount')) return;
@@ -2464,6 +2488,9 @@ $('#app').addEventListener('submit', async e => {
 });
 
 render(); sync(); loadMe(); swReg(); refreshPush();
+ibadahAntre();
+addEventListener('pageshow', ibadahAntre);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ibadahAntre(); });
 if (S.key && !S.demo && prayerCfg().autoLocation) setTimeout(() => locate(false), 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.key && !S.demo && !ctx && prayerCfg().autoLocation) locate(false); });
 document.getElementById('app').addEventListener('change', e => {

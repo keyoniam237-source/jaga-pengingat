@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ibadah · Jagaku</title>
+<meta name="theme-color" content="#0b4f4b">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="gaya.css">
+<style>
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);height:100dvh}
+#app{flex:1;min-height:0;height:auto}
+.tb{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.tb a{color:var(--teal);font-weight:600;text-decoration:none;white-space:nowrap;min-height:40px;display:flex;align-items:center}
+.tb nav{flex:1;display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:3px;max-width:420px;margin:0 auto}
+.tb nav button{flex:1;height:36px;border-radius:9px;font-weight:600;text-align:center;color:var(--soft)}
+.tb nav button[aria-current=true]{background:var(--teal2);color:#fff}
+</style>
+</head>
+<body>
+<header class="tb"><a href="../" id="balik">‹ Jagaku</a><nav aria-label="Ibadah"><button data-t="sunnah">Sunnah</button><button data-t="quran">Quran</button><button data-t="rekam">Rekam</button></nav></header>
+<main id="app"></main>
+<script src="app.js"></script>
+<script>
+{
+  const tabs = document.querySelectorAll('.tb nav button');
+  const tandai = (t) => tabs.forEach((b) => b.setAttribute('aria-current', String(b.dataset.t === t)));
+  tabs.forEach((b) => b.addEventListener('click', () => { history.replaceState(null, '', '#' + b.dataset.t); window.Jagaku.tampil(b.dataset.t); tandai(b.dataset.t); }));
+  tandai(location.hash.slice(1) || 'sunnah');
+  document.getElementById('balik').addEventListener('click', (e) => {
+    if (document.referrer.indexOf('/pengingat/') > -1 && history.length > 1) { e.preventDefault(); history.back(); }
+  });
+}
+</script>
+</body>
+</html>

@@ -1,11 +1,17 @@
-// Ibadah: Sunnah, Quran, Rekam. Dipakai di dalam aplikasi Jagaku untuk Mac.
+// Ibadah: Sunnah, Quran, Rekam. Dipakai di dalam aplikasi Jagaku untuk Mac, dan di Jagaku versi HP/web (Android, iPhone).
 'use strict';
 const APP = document.getElementById('app');
 const MULAI = window.JAGAKU_MULAI || {};
-const kirim = (o) => {
-  const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jagaku;
-  return h ? h.postMessage(o) : Promise.resolve(null);
+const NATIVE = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jagaku;
+const WEB = !NATIVE;                                        // versi HP/web: tanpa jembatan aplikasi Mac
+const DI_ANDROID = /JagakuAndroid/.test(navigator.userAgent); // di dalam aplikasi Jagaku Android
+// Buka halaman ini di Chrome (host github.io diteruskan ke jagapatner.my.id, jadi keluar dari aplikasi Android)
+const KE_CHROME = 'https://keyoniam237-source.github.io/jagapatner/pengingat/ibadah/#rekam';
+const lokal = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+const kirim = (o) => (NATIVE ? NATIVE.postMessage(o) : webKirim(o));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const angka = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const batas = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -16,7 +22,7 @@ const ikon = {
 };
 
 let tab = '', S = [], D = null, galat = '';
-let waktu = MULAI.waktu || {}, bel = MULAI.bel || {}, ingatQuran = MULAI.ingatQuran !== false;
+let waktu = MULAI.waktu || {}, bel = MULAI.bel || (WEB ? lokal.get('jagaku-ibadah-bel', {}) : {}), ingatQuran = MULAI.ingatQuran !== false;
 
 /* ---------- Sunnah ---------- */
 const sun = { id: '', i: 0, dx: 18, bag: 0, jml: 1 };
@@ -42,8 +48,11 @@ function gambarSunnah() {
 <div class="kaki"><a href="${k.url}" data-url="${k.url}">${esc(k.src)}</a>${k.note ? `<span class="soft">${esc(k.note)}</span>` : ''}</div></article>
 <div class="pindah"><button class="rnd" data-ge="-1" aria-label="Sebelumnya"${di === 0 && !sun.bag ? ' disabled' : ''}>${ikon.kiri}</button><span class="posisi"></span><button class="rnd" data-ge="1" aria-label="Berikutnya">${ikon.kanan}</button></div></div></section>`;
   const j = APP.querySelector('.jam'), on = j.querySelector('.on');
-  if (y >= 0) j.scrollTop = y;
-  if (on.offsetTop < j.scrollTop || on.offsetTop + on.offsetHeight > j.scrollTop + j.clientHeight) j.scrollTop = on.offsetTop - j.clientHeight / 3;
+  if (j.scrollWidth > j.clientWidth + 4) on.scrollIntoView({ inline: 'center', block: 'nearest' });   // HP: deret jam mendatar
+  else {
+    if (y >= 0) j.scrollTop = y;
+    if (on.offsetTop < j.scrollTop || on.offsetTop + on.offsetHeight > j.scrollTop + j.clientHeight) j.scrollTop = on.offsetTop - j.clientHeight / 3;
+  }
   muatHadis();
 }
 // Hadis panjang tidak digulir: hurufnya disesuaikan, dan kalau tetap tidak muat dibagi ke samping.
@@ -102,7 +111,7 @@ function gambarQuran() {
   hariBaru();
   const n = Math.min(HARIAN, selesaiHariIni());
   APP.innerHTML = `<section class="qh"><div class="kol"><div class="lanjut"><small>${q.pos ? 'Lanjut baca' : 'Mulai baca'}</small><strong>${nama(berikut())}</strong><button class="btn main" data-buka="${berikut()}">Buka mushaf</button></div>
-<div class="panel"><h2>${n} dari ${HARIAN} halaman hari ini</h2><div class="bar"><i style="width:${100 * n / HARIAN}%"></i></div><label class="cek"><input type="checkbox" id="ingat"${ingatQuran ? ' checked' : ''}>Ingatkan baca satu halaman setelah salat</label></div>
+<div class="panel"><h2>${n} dari ${HARIAN} halaman hari ini</h2><div class="bar"><i style="width:${100 * n / HARIAN}%"></i></div>${WEB ? '' : `<label class="cek"><input type="checkbox" id="ingat"${ingatQuran ? ' checked' : ''}>Ingatkan baca satu halaman setelah salat</label>`}</div>
 <div class="panel log"><h2>Sudah dibaca</h2>${q.log.length ? q.log.slice(0, 60).map((x) => `<button data-buka="${x.a}"><b>${rentang(x.a, x.b)}</b><span class="soft">${kapan(x)}</span></button>`).join('') : '<p class="soft" style="padding-top:8px">Bacaan yang kamu tandai muncul di sini.</p>'}</div></div>
 <div class="kol"><div class="panel surah"><input id="cari" type="search" placeholder="Cari surah" aria-label="Cari surah" value="${esc(cari)}"><ul id="daftar">${daftarSurah()}</ul><p class="soft">Rasm Utsmani, 604 halaman Mushaf Madinah (QUL Tarteel). Arti: Kementerian Agama RI lewat QuranEnc.</p></div></div></section>`;
 }
@@ -142,7 +151,7 @@ function gambarBaca() {
 function ket() {
   if (lihat.info) return `<b>${lihat.info}</b>`;
   if (lihat.pilih) return `<b>${nama(lihat.pilih)}</b><span>${esc(D.V[lihat.pilih - 1][1])}</span>`;
-  return `<span class="soft">Mulai dari ${nama(lihat.from)}. Klik ayat untuk melihat artinya.</span>`;
+  return `<span class="soft">Mulai dari ${nama(lihat.from)}. ${WEB ? 'Ketuk' : 'Klik'} ayat untuk melihat artinya.</span>`;
 }
 // Cari ukuran huruf terbesar yang masih muat di satu halaman mushaf.
 let hurufTerakhir = 28;
@@ -183,7 +192,7 @@ function tandai() {
 }
 
 /* ---------- Rekam ---------- */
-const rek = { st: 'kosong', msg: '', hasil: null, node: null, ac: null, t0: 0, jamT: 0, simpan: '' };
+const rek = { st: 'kosong', msg: '', hasil: null, node: null, ac: null, t0: 0, jamT: 0, simpan: '', chrome: false };
 const GEMA = { len: 3.6, pre: 0.045, wet: 0.42, damp: 4200 };
 async function olah(buf, f) {
   const sr = 44100, c = new OfflineAudioContext(2, Math.ceil((buf.duration + f.len) * sr), sr);
@@ -221,6 +230,11 @@ function wav(b) {
   return new Uint8Array(u);
 }
 async function kirimWav(b) {
+  if (WEB) {
+    const n = new Date(), z = (x) => String(x).padStart(2, '0');
+    wrek.blob = new Blob([wav(b)], { type: 'audio/wav' });
+    return { nama: `Bacaan Jagaku ${n.getFullYear()}-${z(n.getMonth() + 1)}-${z(n.getDate())} ${z(n.getHours())}.${z(n.getMinutes())}.wav` };
+  }
   const u = wav(b), P = 3 * 262144;
   for (let i = 0; i < u.length; i += P) {
     const c = u.subarray(i, i + P); let s = '';
@@ -233,7 +247,7 @@ function gambarRekam() {
   const r = rek.st === 'rekam', o = rek.st === 'olah';
   APP.innerHTML = `<section class="rek"><h1>Rekam bacaanmu</h1><p class="soft" style="font-size:17px">Suaramu otomatis diberi gema seperti di masjid besar.</p>
 <button class="mic" data-ak="mic"${o ? ' disabled' : ''}>${r ? 'Selesai' : o ? 'Diolah' : 'Rekam'}</button><p class="msg" role="status">${esc(rek.msg)}</p>
-<div class="baris">${rek.hasil && !r && !o ? `<button class="btn main" data-ak="putar">${rek.node ? 'Berhenti' : 'Dengarkan hasil'}</button>${rek.simpan ? '<button class="btn" data-ak="finder">Tampilkan filenya</button>' : ''}` : ''}${r || o ? '' : '<button class="btn" data-ak="file">Pilih file rekaman</button>'}</div><input id="file" type="file" accept="audio/*" hidden></section>`;
+<div class="baris">${rek.hasil && !r && !o ? `<button class="btn main" data-ak="putar">${rek.node ? 'Berhenti' : 'Dengarkan hasil'}</button>${rek.simpan ? `<button class="btn" data-ak="finder">${WEB ? 'Simpan / bagikan' : 'Tampilkan filenya'}</button>` : ''}` : ''}${r || o ? '' : '<button class="btn" data-ak="file">Pilih file rekaman</button>'}${rek.chrome && !r && !o ? `<a class="btn main" href="${KE_CHROME}">Buka di Chrome untuk merekam</a>` : ''}</div><input id="file" type="file" accept="audio/*" hidden></section>`;
 }
 const segar = () => { if (tab === 'rekam') gambarRekam(); };
 function henti() { if (rek.node) { const n = rek.node; rek.node = null; n.onended = null; try { n.stop(); } catch (e) {} } }
@@ -246,7 +260,8 @@ async function mic() {
   }
   henti();
   const x = await kirim({ aksi: 'rekamMulai' });
-  if (!x || !x.ok) { rek.msg = (x && x.galat) || 'Mikrofon hanya bisa dipakai di aplikasi Jagaku.'; return segar(); }
+  if (!x || !x.ok) { rek.msg = (x && x.galat) || 'Mikrofon hanya bisa dipakai di aplikasi Jagaku.'; rek.chrome = !!(x && x.chrome); return segar(); }
+  rek.chrome = false;
   rek.st = 'rekam'; rek.t0 = Date.now();
   const tik = () => { const s = Math.floor((Date.now() - rek.t0) / 1000); rek.msg = `Merekam ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; const m = APP.querySelector('.msg'); if (m && tab === 'rekam') m.textContent = rek.msg; if (s >= 900 && rek.st === 'rekam') mic(); };
   segar(); tik(); rek.jamT = setInterval(tik, 500);
@@ -261,10 +276,10 @@ async function proses(ambil) {
     if (h.sunyi) throw new Error('sunyi');
     rek.hasil = h.out; rek.st = 'siap'; rek.msg = 'Menyimpan'; segar();
     const x = await kirimWav(h.out);
-    rek.simpan = (x && x.nama) || ''; rek.msg = rek.simpan ? 'Tersimpan di folder Musik, Jagaku' : 'Selesai, tapi filenya belum tersimpan';
+    rek.simpan = (x && x.nama) || ''; rek.msg = rek.simpan ? (WEB ? 'Siap. Dengarkan, lalu simpan atau bagikan rekamanmu.' : 'Tersimpan di folder Musik, Jagaku') : 'Selesai, tapi filenya belum tersimpan';
   } catch (e) {
     rek.st = 'kosong'; rek.hasil = null;
-    rek.msg = e.message === 'sunyi' ? 'Tidak ada suara yang terekam. Cek mikrofon di Pengaturan Sistem, Suara.' : e.message === 'panjang' ? 'Rekaman paling lama 15 menit.' : 'File ini tidak bisa dibaca sebagai suara. Coba file lain.';
+    rek.msg = e.message === 'sunyi' ? (WEB ? 'Tidak ada suara yang terekam. Cek izin mikrofon.' : 'Tidak ada suara yang terekam. Cek mikrofon di Pengaturan Sistem, Suara.') : e.message === 'panjang' ? 'Rekaman paling lama 15 menit.' : 'File ini tidak bisa dibaca sebagai suara. Coba file lain.';
   }
   segar();
 }
@@ -313,8 +328,80 @@ addEventListener('wheel', (e) => {
   if (kunci) return; gx += e.deltaX;
   if (Math.abs(gx) > 60) { kunci = true; geser((gx > 0 ? 1 : -1) * (tab === 'quran' ? -1 : 1)); gx = 0; }
 }, { passive: false });
+// Usap layar sentuh (HP & tablet)
+let tx0 = null, ty0 = 0;
+addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1 || e.target.closest('.jam,.surah,.log,input,.arti')) { tx0 = null; return; }
+  tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY;
+}, { passive: true });
+addEventListener('touchend', (e) => {
+  if (tx0 == null) return;
+  const t = e.changedTouches[0], dx = t.clientX - tx0, dy = t.clientY - ty0; tx0 = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) geser((dx < 0 ? 1 : -1) * (tab === 'quran' ? -1 : 1));
+}, { passive: true });
 let muat = 0;
 addEventListener('resize', () => { cancelAnimationFrame(muat); muat = requestAnimationFrame(() => { if (tab === 'sunnah') muatHadis(); else if (tab === 'quran' && lihat.buka && D) gambarBaca(); }); });
+
+/* ---------- Versi HP/web: pengganti jembatan aplikasi Mac ---------- */
+const wrek = { rec: null, stream: null, chunks: [], blob: null };
+async function webKirim(o) {
+  switch (o.aksi) {
+    case 'bel': {                       // dicatat, lalu Jagaku menjadikannya pengingat (sinkron ke Android & Mac)
+      lokal.set('jagaku-ibadah-bel', bel);
+      const s = S.find((x) => x.id === o.id), p = lokal.get('jagaku-ibadah-antre', {});
+      p[o.id] = { on: !!o.on, t: s ? jam(s) : '', n: s ? s.n : o.id };
+      lokal.set('jagaku-ibadah-antre', p); return null;
+    }
+    case 'tautan': if (DI_ANDROID) location.href = o.url; else window.open(o.url, '_blank', 'noopener'); return null;
+    case 'rekamMulai': return webRekamMulai();
+    case 'rekamSelesai': return webRekamSelesai();
+    case 'finder': return webBagikan();
+    default: return null;
+  }
+}
+async function webRekamMulai() {
+  try {
+    wrek.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+  } catch (e) {
+    return DI_ANDROID ? { ok: false, chrome: true, galat: 'Di aplikasi Jagaku Android, merekam dilakukan lewat Chrome.' }
+                      : { ok: false, galat: 'Izinkan mikrofon untuk halaman ini, lalu coba lagi.' };
+  }
+  wrek.chunks = [];
+  try { wrek.rec = new MediaRecorder(wrek.stream); } catch (e) { wrek.stream.getTracks().forEach((t) => t.stop()); return { ok: false, galat: 'Browser ini belum bisa merekam. Coba Chrome atau Safari terbaru.' }; }
+  wrek.rec.ondataavailable = (e) => { if (e.data && e.data.size) wrek.chunks.push(e.data); };
+  try {
+    const ac = rek.ac || (rek.ac = new AudioContext()), an = ac.createAnalyser(); an.fftSize = 512;
+    ac.createMediaStreamSource(wrek.stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const lv = () => { if (!wrek.rec || wrek.rec.state !== 'recording') return; an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); window.Jagaku.level(Math.min(1, m / 60)); requestAnimationFrame(lv); };
+    requestAnimationFrame(lv);
+  } catch (e) {}
+  wrek.rec.start(1000);
+  return { ok: true };
+}
+function webRekamSelesai() {
+  return new Promise((res) => {
+    if (!wrek.rec) return res(null);
+    const r = wrek.rec;
+    r.onstop = () => {
+      wrek.stream.getTracks().forEach((t) => t.stop());
+      const b = new Blob(wrek.chunks, { type: r.mimeType || 'audio/webm' });
+      wrek.rec = null; window.Jagaku.level(0);
+      res(b.size ? { url: URL.createObjectURL(b) } : { galat: 'Rekaman kosong. Coba lagi.' });
+    };
+    r.stop();
+  });
+}
+async function webBagikan() {
+  if (!wrek.blob) return null;
+  const f = new File([wrek.blob], rek.simpan || 'Bacaan Jagaku.wav', { type: 'audio/wav' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Bacaan Quran' }); return null; }
+  } catch (e) { if (e && e.name === 'AbortError') return null; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.append(a); a.click(); a.remove();
+  return null;
+}
 
 window.Jagaku = {
   tampil(t, id) {

@@ -717,7 +717,28 @@ private struct TodayWidgetContent: View {
     }
 
     @ViewBuilder private func rightColumn(open: [Homework]) -> some View {
-        if open.isEmpty {
+        if let h = SunnahHadis.sekarang(now, settings: store.config.prayer) {
+            // Hadis sunnah sesuai jam sekarang (ikut Jadwalku & waktu sholat)
+            VStack(alignment: .leading, spacing: 4) {
+                if !open.isEmpty {
+                    HStack(spacing: 5) {
+                        if let img = widgetImage(mascotName(open)) { BobbingImage(image: img, size: 18, animate: animate) }
+                        Text("\(open.count) tugas").font(.system(size: 10.5, weight: .bold)).foregroundColor(.white)
+                        Text(dueText(open[0].due).0).font(.system(size: 9.5, weight: .bold)).foregroundColor(dueText(open[0].due).1)
+                    }
+                }
+                HStack(spacing: 4) {
+                    Image(systemName: "moon.stars").font(.system(size: 9.5, weight: .bold)).foregroundColor(pal.accent)
+                    Text("\(Self.hm.string(from: h.slot.date)) · \(h.slot.name)".uppercased())
+                        .font(.system(size: 9.5, weight: .heavy)).foregroundColor(pal.accent).lineLimit(1)
+                }
+                Text(h.kartu.title).font(.system(size: 12.5, weight: .bold)).foregroundColor(.white).lineLimit(2)
+                Text(h.kartu.text).font(.system(size: 10)).foregroundColor(Color.white.opacity(0.9))
+                    .lineLimit(open.isEmpty ? 5 : 3).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(h.kartu.src).font(.system(size: 9, weight: .semibold)).foregroundColor(wDim).lineLimit(1)
+            }
+        } else if open.isEmpty {
             VStack(spacing: 3) {
                 Spacer(minLength: 0)
                 if let img = widgetImage(mascotName(open)) { BobbingImage(image: img, size: 64, animate: animate) }

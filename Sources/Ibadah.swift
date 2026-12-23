@@ -16,6 +16,32 @@ struct SunnahSlot {
     let date: Date
 }
 
+/// Hadis untuk widget desktop: kartu sunnah yang sedang berlaku sekarang (dari sunnah.json).
+struct SunnahKartu: Decodable { let title: String; let inti: String; let text: String; let src: String }
+struct SunnahIsi: Decodable { let id: String; let n: String; let k: [SunnahKartu] }
+
+enum SunnahHadis {
+    static let semua: [String: SunnahIsi] = {
+        guard let d = try? Data(contentsOf: IbadahCenter.folder.appendingPathComponent("sunnah.json")),
+              let x = try? JSONDecoder().decode([SunnahIsi].self, from: d) else { return [:] }
+        return Dictionary(x.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    }()
+
+    /// Kegiatan sunnah yang sedang berlaku (ikut Jadwalku & waktu sholat) dan salah satu hadisnya, berganti tiap 3 menit.
+    static func sekarang(_ now: Date, settings p: PrayerSettings) -> (slot: SunnahSlot, kartu: SunnahKartu)? {
+        let slots = SunnahPlan.slots(for: now, settings: p)
+        guard let first = slots.first else { return nil }
+        let cal = Calendar.current
+        func m(_ d: Date) -> Int { let c = cal.dateComponents([.hour, .minute], from: d); return (c.hour ?? 0) * 60 + (c.minute ?? 0) }
+        let b = m(first.date)
+        func rel(_ x: Int) -> Int { (((x - b) % 1440) + 1440) % 1440 }
+        let n = rel(m(now))
+        let slot = slots.last { rel(m($0.date)) <= n } ?? slots[slots.count - 1]
+        guard let isi = semua[slot.id], !isi.k.isEmpty else { return nil }
+        return (slot, isi.k[(m(now) / 3) % isi.k.count])
+    }
+}
+
 enum SunnahPlan {
     /// id, nama, kalimat pendek untuk banner, pengingat menyala dari awal
     static let info: [(id: String, name: String, inti: String, on: Bool)] = [

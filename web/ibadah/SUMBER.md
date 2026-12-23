@@ -6,3 +6,6 @@
 - Hadis: teks Arab dan nomor dari sunnah.com. Terjemahan dan ringkasan Indonesia dibuat untuk Jagaku dan BELUM diperiksa ustaz.
 
 Sebelum dibuka untuk umum: minta ustaz memeriksa hadisnya, dan ajukan tanda tashih ke Lajnah Pentashihan Mushaf Al-Quran Kemenag.
+
+## Jadwalku
+Jam tiap sunnah disusun dari jam bangun, tidur, mulai kerja dan pulang pengguna (diatur di "Jadwalku" atau diambil dari pengingat berjudul Bangun/Tidur/Mulai kerja/Pulang) dan waktu sholat di lokasi pengguna (Kemenag).

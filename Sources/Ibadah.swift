@@ -42,25 +42,51 @@ enum SunnahPlan {
         ("tidur", "Mau tidur", "Wudu, kibas tempat tidur, lalu baca doa sebelum tidur", true)
     ]
 
-    /// Kegiatan pada satu hari, mengikuti waktu sholat di kota pengguna.
+    /// Jadwal pribadi (menit sejak tengah malam): diatur di halaman Sunnah ("Jadwalku"),
+    /// kalau kosong diambil dari alarm Jagaku berjudul "Bangun…", "Tidur…", "Mulai kerja…", "Pulang…".
+    static func jadwalku(_ reminders: [Reminder]? = nil) -> [String: Int] {
+        var g: [String: Int] = [:]
+        for r in (reminders ?? Store.shared.config.reminders) where r.enabled {
+            let t = r.title.lowercased(), m = r.hour * 60 + r.minute
+            if g["bangun"] == nil, t.contains("bangun") { g["bangun"] = m }
+            else if g["tidur"] == nil, t.contains("tidur"), !t.contains("siang") { g["tidur"] = m }
+            else if g["kerja"] == nil, t.contains("mulai kerja") || t.contains("masuk kerja") || t.contains("kantor") { g["kerja"] = m }
+            else if g["pulang"] == nil, t.contains("pulang") { g["pulang"] = m }
+        }
+        for (k, v) in (UserDefaults.standard.dictionary(forKey: "ibadah.jadwalku") as? [String: String]) ?? [:] {
+            let p = v.split(whereSeparator: { $0 == "." || $0 == ":" }).compactMap { Int($0) }
+            if p.count == 2 { g[k] = p[0] * 60 + p[1] }
+        }
+        return g
+    }
+
+    /// Kegiatan pada satu hari: mengikuti waktu sholat di kota pengguna dan jam bangun/tidur/kerja/pulangnya.
     static func slots(for day: Date, settings p: PrayerSettings) -> [SunnahSlot] {
         let t = Dictionary(PrayerCalculator(settings: p).times(for: day).map { ($0.0, $0.1) }, uniquingKeysWith: { a, _ in a })
         let cal = Calendar.current
-        func jam(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: day) ?? day }
-        func dari(_ n: PrayerName, _ menit: Double, _ h: Int, _ m: Int) -> Date {
-            t[n]?.addingTimeInterval(menit * 60) ?? jam(h, m)
+        func mnt(_ n: PrayerName, _ def: Int) -> Int {
+            guard let d = t[n] else { return def }
+            let c = cal.dateComponents([.hour, .minute], from: d); return (c.hour ?? 0) * 60 + (c.minute ?? 0)
         }
-        let waktu: [String: Date] = [
-            "bangun": dari(.subuh, -20, 4, 30), "mandi": dari(.subuh, -15, 4, 40), "wudu": dari(.subuh, -8, 4, 45),
-            "subuh": dari(.subuh, 2, 4, 50), "masjid": dari(.subuh, 6, 5, 0), "pagi": dari(.subuh, 30, 5, 30),
-            "olahraga": dari(.terbit, 25, 6, 0), "sarapan": dari(.terbit, 55, 6, 45), "pakaian": dari(.terbit, 75, 7, 15),
-            "keluar": dari(.terbit, 90, 7, 30), "kerja": jam(8, 0), "salam": jam(8, 15), "duha": jam(9, 0),
-            "zuhur": dari(.dzuhur, -10, 11, 45), "makan": dari(.dzuhur, 35, 12, 30), "siang": dari(.dzuhur, 60, 13, 0),
-            "asar": dari(.ashar, 3, 15, 15), "pulang": jam(17, 0), "petang": dari(.maghrib, -30, 17, 30),
-            "malam": dari(.maghrib, 5, 18, 0), "tidur": jam(21, 30)
-        ]
-        return info.compactMap { i in waktu[i.id].map { SunnahSlot(id: i.id, name: i.name, inti: i.inti, date: $0) } }
-            .sorted { $0.date < $1.date }
+        let sb = mnt(.subuh, 290), tr = mnt(.terbit, 345), dz = mnt(.dzuhur, 715), asr = mnt(.ashar, 915), mg = mnt(.maghrib, 1080)
+        let g = jadwalku()
+        let B = g["bangun"] ?? (sb - 20), T = g["tidur"] ?? (21 * 60 + 30), K = g["kerja"] ?? (8 * 60), P = g["pulang"] ?? (17 * 60)
+        var w: [String: Int] = [:]
+        w["bangun"] = B; w["mandi"] = B + 10; w["wudu"] = B + 15
+        w["subuh"] = max(sb + 2, B + 20); w["masjid"] = w["subuh"]! + 5; w["pagi"] = max(w["subuh"]! + 25, w["masjid"]! + 10)
+        w["keluar"] = K - 30; w["pakaian"] = K - 45; w["sarapan"] = K - 75
+        w["olahraga"] = min(max(tr + 25, w["pagi"]! + 15), w["sarapan"]! - 30)
+        w["kerja"] = K; w["salam"] = K + 15; w["duha"] = min(max(K + 60, tr + 60), dz - 30)
+        w["zuhur"] = dz - 10; w["makan"] = dz + 35; w["siang"] = dz + 60
+        w["asar"] = asr + 3; w["pulang"] = P; w["petang"] = mg - 30; w["malam"] = mg + 5; w["tidur"] = T
+        func tgl(_ m: Int) -> Date {
+            let x = ((m % 1440) + 1440) % 1440
+            return cal.date(bySettingHour: x / 60, minute: x % 60, second: 0, of: day) ?? day
+        }
+        // urut sepanjang hari sejak bangun (tidur lewat tengah malam tetap di akhir)
+        let rel = { (m: Int) in (((m - B) % 1440) + 1440) % 1440 }
+        return info.compactMap { i in w[i.id].map { (SunnahSlot(id: i.id, name: i.name, inti: i.inti, date: tgl($0)), rel($0)) } }
+            .sorted { $0.1 < $1.1 }.map { $0.0 }
     }
 
     /// Cocokkan alarm buatan pengguna dengan kegiatannya, mis. "Bangun pagi" → bangun.
@@ -208,7 +234,10 @@ final class IbadahCenter: NSObject {
         for s in SunnahPlan.slots(for: Date(), settings: p) { waktu[s.id] = f.string(from: s.date) }
         var bel: [String: Bool] = [:]
         for i in SunnahPlan.info { bel[i.id] = bell(i.id) }
-        return ["waktu": waktu, "bel": bel, "tema": JagaTheme.jarvis ? "jarvis" : ""]
+        var sholat: [String: String] = [:]
+        for (n, d) in PrayerCalculator(settings: p).times(for: Date()) { sholat[n.rawValue] = f.string(from: d) }
+        let jk = (ud.dictionary(forKey: "ibadah.jadwalku") as? [String: String]) ?? [:]
+        return ["waktu": waktu, "bel": bel, "tema": JagaTheme.jarvis ? "jarvis" : "", "sholat": sholat, "kota": p.city, "jadwalku": jk]
     }
 
     private func mulai() -> [String: Any] {
@@ -324,6 +353,11 @@ extension IbadahCenter: WKScriptMessageHandlerWithReply {
         switch aksi {
         case "bel":
             if let id = o["id"] as? String, let on = o["on"] as? Bool { setBell(id, on) }
+        case "jadwalku":
+            var jk: [String: String] = [:]
+            for (k, v) in (o["jadwal"] as? [String: Any]) ?? [:] { if let s = v as? String, !s.isEmpty { jk[k] = s } }
+            ud.set(jk, forKey: "ibadah.jadwalku")
+            balas(segar(), nil); return
         case "ingatQuran":
             if let on = o["on"] as? Bool { ud.set(on, forKey: Kunci.ingatQuran) }
         case "quran":

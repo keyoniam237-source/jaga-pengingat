@@ -1291,9 +1291,11 @@ function ibadahAntre() {
   const ada = Object.values(S.items).filter(i => i.kind === 'reminder' && !i.deleted && i.data && i.data.sunnah);
   for (const id of ids) {
     const x = p[id], cur = ada.find(i => i.data.sunnah === id);
-    if (x.on && !cur && /^\d{1,2}\.\d{2}$/.test(x.t || '')) {
-      const [h, m] = x.t.split('.').map(Number);
+    const ok = /^\d{1,2}\.\d{2}$/.test(x.t || ''), [h, m] = ok ? x.t.split('.').map(Number) : [0, 0];
+    if (x.on && !cur && ok) {
       change(uuid(), 'reminder', { enabled: true, hour: h, minute: m, emoji: '🕌', title: 'Sunnah: ' + x.n, message: 'Buka Ibadah di Jagaku untuk hadisnya', note: '', days: [1, 2, 3, 4, 5, 6, 7], sound: 'Glass', sunnah: id });
+    } else if (x.on && cur && ok && (cur.data.hour !== h || cur.data.minute !== m)) {
+      change(cur.id, 'reminder', Object.assign({}, cur.data, { hour: h, minute: m }));   // jadwalku berubah: pengingat ikut pindah jam
     } else if (!x.on && cur) change(cur.id, 'reminder', cur.data, true);
   }
 }

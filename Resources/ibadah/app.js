@@ -27,12 +27,97 @@ let waktu = MULAI.waktu || {}, bel = MULAI.bel || (WEB ? lokal.get('jagaku-ibada
 /* ---------- Sunnah ---------- */
 const sun = { id: '', i: 0, dx: 18, bag: 0, jml: 1 };
 const jam = (s) => waktu[s.id] || s.t;
-const urut = () => S.slice().sort((a, b) => (jam(a) < jam(b) ? -1 : jam(a) > jam(b) ? 1 : 0));
+
+/* ---------- Jadwalku: sunnah mengikuti jam bangun/tidur/kerja/pulang & waktu sholat di lokasi ---------- */
+let jadwalku = MULAI.jadwalku || lokal.get('jagaku-ibadah-jadwalku', {}) || {};
+let sholat = MULAI.sholat || null, kota = MULAI.kota || '';
+const kemenit = (t) => { const m = /^(\d{1,2})[.:](\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const kejam = (x) => { x = ((Math.round(x) % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + '.' + String(x % 60).padStart(2, '0'); };
+function dataJagaku() { try { return JSON.parse(localStorage.getItem('jagaPengingat.v1') || 'null'); } catch (e) { return null; } }
+// Ambil dari pengingat Jagaku berjudul "Bangun…", "Tidur…", "Mulai kerja…", "Pulang…"
+function tebakan() {
+  const d = dataJagaku(), out = {}; if (!d || !d.items) return out;
+  for (const it of Object.values(d.items)) {
+    if (!it || it.deleted || it.kind !== 'reminder' || !it.data || it.data.enabled === false || it.data.sunnah) continue;
+    const t = String(it.data.title || '').toLowerCase(), j = kejam((+it.data.hour || 0) * 60 + (+it.data.minute || 0));
+    if (!out.bangun && /bangun|wake/.test(t)) out.bangun = j;
+    else if (!out.tidur && /tidur|sleep/.test(t) && !/siang/.test(t)) out.tidur = j;
+    else if (!out.kerja && /mulai kerja|masuk kerja|kantor/.test(t)) out.kerja = j;
+    else if (!out.pulang && /pulang/.test(t)) out.pulang = j;
+  }
+  return out;
+}
+// Waktu sholat untuk lokasi yang dipilih di Jagaku (Kemenag, sama dengan aplikasi Mac)
+function waktuSholat(date) {
+  const d0 = dataJagaku(), cf = Object.assign({ city: 'Jakarta', latitude: -6.2088, longitude: 106.8456, timezone: 7, zoneLabel: 'WIB', fajrAngle: 20, ishaAngle: 18, ihtiyat: 2 },
+    (d0 && d0.items && d0.items.prayer && d0.items.prayer.data) || {});
+  const r = Math.PI / 180, ds = (x) => Math.sin(x * r), dc = (x) => Math.cos(x * r), fix = (a, b) => { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; };
+  let y = date.getFullYear(), m = date.getMonth() + 1; const d = date.getDate();
+  if (m <= 2) { y -= 1; m += 12; }
+  const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+  const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5 - cf.longitude / (15 * 24);
+  const sun = (j) => { const D = j - 2451545, g = fix(357.529 + .98560028 * D, 360), q = fix(280.459 + .98564736 * D, 360), L = fix(q + 1.915 * ds(g) + .02 * ds(2 * g), 360), e = 23.439 - .00000036 * D, RA = Math.atan2(dc(e) * ds(L), dc(L)) / r / 15;
+    return { decl: Math.asin(ds(e) * ds(L)) / r, eqt: q / 15 - fix(RA, 24) }; };
+  const mid = (t) => fix(12 - sun(jd + t / 24).eqt, 24);
+  const ang = (a, t, ccw) => { const de = sun(jd + t / 24).decl, x = (-ds(a) - ds(de) * ds(cf.latitude)) / (dc(de) * dc(cf.latitude)); const h = Math.acos(Math.max(-1, Math.min(1, x))) / r / 15; return mid(t) + (ccw ? -h : h); };
+  const asr = (t) => { const de = sun(jd + t / 24).decl; return ang(-Math.atan(1 / (1 + Math.tan(Math.abs(cf.latitude - de) * r))) / r, t); };
+  const raw = { Subuh: ang(cf.fajrAngle, 5, true), Terbit: ang(.833, 6, true), Dzuhur: mid(12), Ashar: asr(13), Maghrib: ang(.833, 18), Isya: ang(cf.ishaAngle, 18) };
+  const start = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - cf.timezone * 3600e3, out = {};
+  for (const n in raw) {
+    const ih = n === 'Terbit' ? -cf.ihtiyat : cf.ihtiyat;
+    const tt = new Date(Math.round((start + (raw[n] + cf.timezone - cf.longitude / 15 + ih / 60) * 3600e3) / 60000) * 60000);
+    out[n] = kejam(tt.getHours() * 60 + tt.getMinutes());       // jam di HP (ikut zona waktu HP)
+  }
+  kota = cf.city + (cf.zoneLabel ? ' (' + cf.zoneLabel + ')' : '');
+  return out;
+}
+function rencana(p, g) {
+  const sb = kemenit(p.Subuh) ?? 290, tr = kemenit(p.Terbit) ?? 345, dz = kemenit(p.Dzuhur) ?? 715, as = kemenit(p.Ashar) ?? 915, mg = kemenit(p.Maghrib) ?? 1080;
+  const B = kemenit(g.bangun) ?? sb - 20, T = kemenit(g.tidur) ?? 1290, K = kemenit(g.kerja) ?? 480, P = kemenit(g.pulang) ?? 1020, w = {};
+  w.bangun = B; w.mandi = B + 10; w.wudu = B + 15;
+  w.subuh = Math.max(sb + 2, B + 20); w.masjid = w.subuh + 5; w.pagi = Math.max(w.subuh + 25, w.masjid + 10);
+  w.keluar = K - 30; w.pakaian = K - 45; w.sarapan = K - 75;
+  w.olahraga = Math.min(Math.max(tr + 25, w.pagi + 15), w.sarapan - 30);
+  w.kerja = K; w.salam = K + 15; w.duha = Math.min(Math.max(K + 60, tr + 60), dz - 30);
+  w.zuhur = dz - 10; w.makan = dz + 35; w.siang = dz + 60;
+  w.asar = as + 3; w.pulang = P; w.petang = mg - 30; w.malam = mg + 5; w.tidur = T;
+  const o = {}; for (const k in w) o[k] = kejam(w[k]); return o;
+}
+// Versi HP/web menghitung sendiri; di Mac dihitung aplikasinya lalu dikirim lewat segarkan()
+function susun() { if (!WEB) return; sholat = waktuSholat(new Date()); waktu = rencana(sholat, Object.assign({}, tebakan(), jadwalku)); }
+susun();
+const rel = (t) => { const b = kemenit(waktu.bangun) ?? 270; return (((kemenit(t) ?? 0) - b) % 1440 + 1440) % 1440; };
+const urut = () => S.slice().sort((a, b) => rel(jam(a)) - rel(jam(b)));
 function sekarang() {
-  const n = new Date(), t = MULAI.jam && !MULAI.zona ? MULAI.jam : String(n.getHours()).padStart(2, '0') + '.' + String(n.getMinutes()).padStart(2, '0');
-  const u = urut(); let k = u[u.length - 1];           // lewat tengah malam: tetap di "Mau tidur"
-  for (const s of u) if (jam(s) <= t) k = s;
+  const n = new Date(), t = MULAI.jam && !MULAI.zona ? MULAI.jam : kejam(n.getHours() * 60 + n.getMinutes());
+  const u = urut(); let k = u[u.length - 1];           // antara tidur dan bangun: tetap di "Mau tidur"
+  for (const s of u) if (rel(jam(s)) <= rel(t)) k = s;
   return k.id;
+}
+const ISIAN = [['bangun', 'Bangun tidur'], ['tidur', 'Tidur malam'], ['kerja', 'Mulai kerja / sekolah'], ['pulang', 'Pulang']];
+function panelJadwal() {
+  const tb = WEB ? tebakan() : {};
+  const sh = sholat ? ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'].map((n) => `${n} ${sholat[n] || '–'}`).join(' · ') : '';
+  return `<div class="lapis" data-ak="tutupJadwal"></div><div class="lembar" role="dialog" aria-label="Jadwalku">
+<h2>Jadwalku</h2><p class="soft">Sunnah sepanjang hari disusun dari jam bangun dan tidurmu, dan waktu sholat di ${esc(kota || 'lokasimu')}.</p>
+${ISIAN.map(([k, l]) => { const v = jadwalku[k] || tb[k] || ''; return `<label class="isian"><span>${l}</span><input type="time" id="jk-${k}" value="${v ? v.replace('.', ':') : ''}"><small>${jadwalku[k] ? '' : tb[k] ? 'dari pengingat Jagaku' : 'otomatis'}</small></label>`; }).join('')}
+${sh ? `<p class="soft kecil">Waktu sholat hari ini: ${sh}. ${WEB ? 'Ganti lokasi di Jagaku › Akun › Lokasi waktu sholat (bisa pakai lokasi sekarang).' : 'Lokasi diatur di Pengaturan Jagaku.'}</p>` : ''}
+<div class="tombol"><button class="btn" data-ak="otoJadwal">Otomatis</button><button class="btn main" data-ak="simpanJadwal">Simpan</button></div></div>`;
+}
+async function simpanJadwal(kosong) {
+  const j = {};
+  if (!kosong) for (const [k] of ISIAN) { const v = (document.getElementById('jk-' + k) || {}).value; if (v) j[k] = v.replace(':', '.'); }
+  jadwalku = j;
+  if (WEB) {
+    lokal.set('jagaku-ibadah-jadwalku', j); susun();
+    const p = lokal.get('jagaku-ibadah-antre', {});       // lonceng yang menyala ikut pindah jam
+    for (const s of S) if (bel[s.id]) p[s.id] = { on: true, t: jam(s), n: s.n };
+    lokal.set('jagaku-ibadah-antre', p);
+  } else {
+    const x = await kirim({ aksi: 'jadwalku', jadwal: j });
+    if (x) window.Jagaku.segarkan(x);
+  }
+  sun.atur = false; sun.id = sekarang(); sun.i = 0; sun.bag = 0; gambarSunnah();
 }
 function datar() { return urut().flatMap((s) => s.k.map((k, i) => ({ s, k, i }))); }
 function gambarSunnah() {
@@ -42,11 +127,11 @@ function gambarSunnah() {
   const k = s.k[sun.i], semua = datar(), di = semua.findIndex((x) => x.s === s && x.i === sun.i);
   const lama = APP.querySelector('.jam'), y = lama ? lama.scrollTop : -1;
   APP.innerHTML = `<section class="sun"><nav class="jam" aria-label="Sunnah sepanjang hari">${u.map((x) => `<div class="${x === s ? 'on' : ''}"><button class="go" data-go="${x.id}"${x === s ? ' aria-current="true"' : ''}><time>${jam(x)}</time><span>${esc(x.n)}</span></button><button class="bel${bel[x.id] ? ' on' : ''}" data-bel="${x.id}" aria-pressed="${!!bel[x.id]}" aria-label="Ingatkan ${esc(x.n)}" title="${bel[x.id] ? 'Pengingat menyala' : 'Pengingat mati'}">${ikon.bel}</button></div>`).join('')}</nav>
-<div class="isi"><header><b>${jam(s)}</b><span>${esc(s.n)}</span></header>
+<div class="isi"><header><b>${jam(s)}</b><span>${esc(s.n)}</span><button class="btn atur" data-ak="jadwal">Jadwalku</button></header>
 <article class="kartu masuk" style="--dx:${sun.dx}px"><h1>${esc(k.title)}</h1><p class="inti">${esc(k.inti)}</p>${k.latin ? `<p class="lat">${esc(k.latin)}</p>` : ''}
 <div class="hadis"><div class="ar" lang="ar">${esc(k.ar)}</div><div>${esc(k.text)}</div></div>
 <div class="kaki"><a href="${k.url}" data-url="${k.url}">${esc(k.src)}</a>${k.note ? `<span class="soft">${esc(k.note)}</span>` : ''}</div></article>
-<div class="pindah"><button class="rnd" data-ge="-1" aria-label="Sebelumnya"${di === 0 && !sun.bag ? ' disabled' : ''}>${ikon.kiri}</button><span class="posisi"></span><button class="rnd" data-ge="1" aria-label="Berikutnya">${ikon.kanan}</button></div></div></section>`;
+<div class="pindah"><button class="rnd" data-ge="-1" aria-label="Sebelumnya"${di === 0 && !sun.bag ? ' disabled' : ''}>${ikon.kiri}</button><span class="posisi"></span><button class="rnd" data-ge="1" aria-label="Berikutnya">${ikon.kanan}</button></div></div></section>${sun.atur ? panelJadwal() : ''}`;
   const j = APP.querySelector('.jam'), on = j.querySelector('.on');
   if (j.scrollWidth > j.clientWidth + 4) on.scrollIntoView({ inline: 'center', block: 'nearest' });   // HP: deret jam mendatar
   else {
@@ -309,6 +394,10 @@ APP.addEventListener('click', (e) => {
   else if (d.ak === 'tutup') { lihat.buka = false; gambarQuran(); }
   else if (d.ak === 'arti') { lihat.p = lihat.pilih ? hal(lihat.pilih) : lembar()[0]; lihat.arti = !lihat.arti; gambarBaca(); }
   else if (d.ak === 'tandai') tandai();
+  else if (d.ak === 'jadwal') { sun.atur = true; gambarSunnah(); }
+  else if (d.ak === 'tutupJadwal') { sun.atur = false; gambarSunnah(); }
+  else if (d.ak === 'simpanJadwal') simpanJadwal(false);
+  else if (d.ak === 'otoJadwal') simpanJadwal(true);
   else if (d.ak === 'mic') mic();
   else if (d.ak === 'putar') putar();
   else if (d.ak === 'finder') kirim({ aksi: 'finder' });
@@ -336,7 +425,7 @@ addEventListener('wheel', (e) => {
 // Usap layar sentuh (HP & tablet)
 let tx0 = null, ty0 = 0;
 addEventListener('touchstart', (e) => {
-  if (e.touches.length !== 1 || e.target.closest('.jam,.surah,.log,input,.arti')) { tx0 = null; return; }
+  if (e.touches.length !== 1 || sun.atur || e.target.closest('.jam,.surah,.log,input,.arti,.lembar')) { tx0 = null; return; }
   tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY;
 }, { passive: true });
 addEventListener('touchend', (e) => {
@@ -417,10 +506,11 @@ window.Jagaku = {
     if (t === 'quran' && id === 'lanjut') lihat.nanti = true;
     gambar();
   },
-  segarkan(o) { waktu = o.waktu || waktu; bel = o.bel || bel; if (o.tema != null) document.documentElement.dataset.tema = o.tema; if (tab === 'sunnah') gambarSunnah(); },
+  segarkan(o) { waktu = o.waktu || waktu; bel = o.bel || bel; if (o.sholat) sholat = o.sholat; if (o.kota) kota = o.kota; if (o.jadwalku) jadwalku = o.jadwalku; if (o.tema != null) document.documentElement.dataset.tema = o.tema; if (tab === 'sunnah') gambarSunnah(); },
   level(v) { const m = APP.querySelector('.mic'); if (m) m.style.setProperty('--lv', v); }
 };
 document.documentElement.dataset.tema = MULAI.tema || '';
+if (WEB) document.addEventListener('visibilitychange', () => { if (!document.hidden) { susun(); if (tab === 'sunnah' && !sun.atur) gambarSunnah(); } });
 const siapS = fetch('sunnah.json').then((r) => r.json()).then((x) => { S = x; if (!sun.id) sun.id = sekarang(); if (tab === 'sunnah') gambarSunnah(); });
 const siapQ = fetch('quran.json').then((r) => r.json()).then(async (x) => {
   x.V.forEach((v) => { v[0] = v[0].replace(/ ([\u06D6-\u06DC\u06E9])/g, '\u00a0$1'); });

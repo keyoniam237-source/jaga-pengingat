@@ -204,3 +204,8 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 .kontrol-simak{flex-direction:column;align-items:stretch}.kontrol-simak .btn{width:100%}
 .mode button{padding:0 12px}
 }
+.sa p span.muncul{animation:munculKata .35s ease-out both}
+@keyframes munculKata{from{opacity:0;filter:blur(4px)}}
+.sa p .tunggu{color:var(--soft);letter-spacing:4px}
+.kosong-simak{margin:40px 0;text-align:center;color:var(--soft);font-size:16px}
+@media (prefers-reduced-motion: reduce){.sa p span.muncul{animation:none}}

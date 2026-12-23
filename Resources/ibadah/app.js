@@ -605,13 +605,21 @@ function gambarSimak() {
   const opsi = D.S.map((x, i) => `<option value="${i + 1}"${i + 1 === smk.surah ? ' selected' : ''}>${i + 1}. ${esc(x[1])}</option>`).join('');
   const ayatOps = (v) => Array.from({ length: S0[2] }, (_, i) => `<option${i + 1 === v ? ' selected' : ''}>${i + 1}</option>`).join('');
   let isi = '';
-  for (let a = smk.dari; a <= smk.sampai; a++) {
+  // ayat yang belum dibaca tidak ditampilkan sama sekali; kata muncul satu per satu saat dibaca
+  const semua = smk.selesai;
+  const batasAyat = semua ? smk.sampai : (smk.pos > 0 || smk.jalan ? ayatKini : smk.dari - 1);
+  for (let a = smk.dari; a <= batasAyat; a++) {
     const kata = smk.kata.filter((x) => x.ayat === a);
-    const sembunyi = smk.jalan && a > ayatKini;                         // ayat berikutnya ditutup supaya benar-benar menghafal
     const asli = D.V[a0 + a - 1][0].split(/\s+/);
-    const html = asli.map((w, i) => { const k = kata.find((x) => x.i === i); return `<span class="${k ? (k.ok ? 'ok' : '') : 'tanda'}">${esc(w)}</span>`; }).join(' ');
-    isi += `<div class="sa${a === ayatKini && smk.jalan ? ' kini' : ''}${a === smk.ayatSalah ? ' salah' : ''}${sembunyi ? ' tutup' : ''}" id="sa-${a}"><span class="no">${a}</span><p lang="ar" dir="rtl">${sembunyi ? '' : html}</p></div>`;
+    const html = asli.map((w, i) => {
+      const k = kata.find((x) => x.i === i);
+      if (!semua && k && !k.ok) return '';
+      if (!semua && !k && a === ayatKini && !kata.some((x) => x.ok && x.i > i)) return '';
+      return `<span class="${k ? 'ok' : 'tanda'} muncul">${esc(w)}</span>`;
+    }).filter(Boolean).join(' ');
+    isi += `<div class="sa${a === ayatKini && smk.jalan ? ' kini' : ''}${a === smk.ayatSalah ? ' salah' : ''}" id="sa-${a}"><span class="no">${a}</span><p lang="ar" dir="rtl">${html || '<span class="tunggu">…</span>'}</p></div>`;
   }
+  if (!isi) isi = `<p class="kosong-simak">Ayat akan muncul satu per satu saat kamu membacanya.</p>`;
   const benar = smk.kata.filter((x) => x.ok).length, persen = smk.kata.length ? Math.round(benar / smk.kata.length * 100) : 0;
   APP.innerHTML = `<section class="smk">${pilihMode()}
 <div class="atur-simak"><label>Surah<select id="sm-surah"${smk.jalan ? ' disabled' : ''}>${opsi}</select></label>
@@ -621,7 +629,7 @@ function gambarSimak() {
 ${smk.pesan ? `<p class="pesan${smk.ayatSalah > 0 ? ' merah' : ''}" role="alert">${esc(smk.pesan)}</p>` : ''}
 ${tanpaSR ? `<p class="pesan">${DI_ANDROID ? 'Simak hafalan berjalan di Chrome.' : WEB ? 'Browser ini belum bisa mendengar bacaan Arab. Pakai Chrome terbaru.' : 'Simak hafalan berjalan di Chrome: buka jagapatner.my.id/pengingat/ibadah/#simak di Chrome.'}</p>${DI_ANDROID ? `<a class="btn main" href="${KE_CHROME_SIMAK}">Buka di Chrome</a>` : ''}` : ''}
 <div class="mushaf-simak">${isi}</div>
-<div class="kontrol-simak">${smk.dengar ? `<span class="dengar" lang="ar" dir="rtl">${esc(smk.dengar)}</span>` : `<span class="soft">${smk.jalan ? 'Mulai baca dari ayat ' + (ayatKini || smk.dari) + '. Ayat berikutnya tertutup sampai kamu membacanya.' : 'Pilih surah dan ayat, lalu tekan Mulai simak.'}</span>`}
+<div class="kontrol-simak">${smk.dengar ? `<span class="dengar" lang="ar" dir="rtl">${esc(smk.dengar)}</span>` : `<span class="soft">${smk.jalan ? 'Mulai baca dari ayat ' + (ayatKini || smk.dari) + '. Ayat berikutnya muncul setelah kamu membacanya.' : 'Pilih surah dan ayat, lalu tekan Mulai simak.'}</span>`}
 <button class="btn ${smk.jalan ? '' : 'main'}" data-ak="${smk.jalan ? 'simakStop' : 'simakMulai'}"${tanpaSR ? ' disabled' : ''}>${smk.jalan ? 'Berhenti' : smk.selesai || smk.pos ? 'Ulang dari awal' : 'Mulai simak'}</button></div></section>`;
   const k = APP.querySelector('.sa.kini') || APP.querySelector('.sa.salah');
   if (k) k.scrollIntoView({ block: 'nearest' });

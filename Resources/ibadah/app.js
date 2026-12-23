@@ -478,15 +478,19 @@ const smk = { surah: lokal.get('jagaku-simak', {}).surah || 78, dari: 1, sampai:
 const normAr = (t) => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
   .replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
   .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A').replace(/[^\u0621-\u064A]/g, '');
-function mirip(a, b) {
-  if (!a || !b) return false;
-  if (a === b) return true;
-  if (a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a))) return true;
-  const m = a.length, n = b.length; if (Math.abs(m - n) > 3) return false;
+function skor(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const m = a.length, n = b.length;
   let p = Array.from({ length: n + 1 }, (_, j) => j);
   for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
-  return 1 - p[n] / Math.max(m, n) >= 0.66;
+  let s = 1 - p[n] / Math.max(m, n);
+  if (Math.min(m, n) >= 3 && (a.includes(b) || b.includes(a))) s = Math.max(s, 0.8);   // huruf depan/belakang hilang
+  return s;
 }
+// bandingkan juga tanpa awalan و/ف/ال dan huruf akhir yang sering tak terdengar
+const inti = (w) => w.replace(/^[وف](?=..)/, '').replace(/^ال(?=..)/, '').replace(/[اهي]$/, '');
+const mirip = (a, b, batas = 0.55) => Math.max(skor(a, b), skor(inti(a), inti(b))) >= batas;
 function awalSurah(s) { let i = 0; for (let k = 0; k < s - 1; k++) i += D.S[k][2]; return i; }
 function siapkanSimak() {
   const jml = D.S[smk.surah - 1][2];
@@ -516,20 +520,28 @@ function ulangAyat(pesan) {
 // cocokkan kata yang terdengar dengan kata berikutnya di mushaf
 function simakKata(kataDengar) {
   let gagalBeruntun = 0;
-  for (const w of kataDengar) {
+  const dengar = kataDengar.filter((w) => w.length >= 2);
+  const maju = (now) => { now.ok = true; smk.pos++; gagalBeruntun = 0; if (smk.ayatSalah === now.ayat) { smk.ayatSalah = -1; smk.pesan = ''; } };
+  for (let i = 0; i < dengar.length; i++) {
     if (smk.pos >= smk.kata.length) break;
-    const now = smk.kata[smk.pos];
-    if (mirip(w, now.n)) { now.ok = true; smk.pos++; gagalBeruntun = 0; if (smk.ayatSalah === now.ayat) { smk.ayatSalah = -1; smk.pesan = ''; } continue; }
-    let lompat = -1;                                                     // ada kata/ayat yang terlewat?
-    for (let k = 1; k <= 8 && smk.pos + k < smk.kata.length; k++) if (mirip(w, smk.kata[smk.pos + k].n)) { lompat = k; break; }
+    const w = dengar[i], now = smk.kata[smk.pos], nxt = smk.kata[smk.pos + 1];
+    if (mirip(w, now.n)) { maju(now); continue; }
+    if (nxt && mirip(w, now.n + nxt.n, 0.7)) { maju(now); maju(nxt); continue; }            // dua kata terdengar menyatu
+    if (dengar[i + 1] && mirip(w + dengar[i + 1], now.n, 0.7)) { maju(now); i++; continue; }  // satu kata terdengar terpecah
+    if (smk.kata.slice(Math.max(0, smk.pos - 8), smk.pos).some((x) => mirip(w, x.n, 0.7))) continue;   // mengulang bacaan sebelumnya: boleh
+    // kata/ayat terlewat: kata ini cocok kuat dengan kata di depan DAN kata berikutnya juga menyambung
+    let lompat = -1;
+    for (let k = 1; k <= 10 && smk.pos + k < smk.kata.length; k++) {
+      const x = smk.kata[smk.pos + k], y = smk.kata[smk.pos + k + 1];
+      if (w.length >= 3 && skor(w, x.n) >= 0.8 && (!y || !dengar[i + 1] || mirip(dengar[i + 1], y.n))) { lompat = k; break; }
+    }
     if (lompat > 0) {
       const lewat = smk.kata.slice(smk.pos, smk.pos + lompat);
       const ayatLewat = lewat.some((x) => x.ayat !== now.ayat) || lompat >= 3;
       ulangAyat(ayatLewat ? `Ada yang terlewat di ayat ${now.ayat}. Ulangi dari awal ayat ${now.ayat}.` : `Ada kata yang terlewat di ayat ${now.ayat}. Ulangi ayatnya.`);
       return;
     }
-    if (smk.kata.slice(Math.max(0, smk.pos - 6), smk.pos).some((x) => mirip(w, x.n))) continue;   // mengulang kata sebelumnya: boleh
-    if (++gagalBeruntun >= 2) { ulangAyat(`Bacaan ayat ${now.ayat} kurang tepat. Ulangi ayatnya.`); return; }
+    if (++gagalBeruntun >= 3) { ulangAyat(`Bacaan ayat ${now.ayat} kurang tepat. Ulangi ayatnya.`); return; }
   }
   if (smk.pos >= smk.kata.length) { smk.selesai = true; berhentiSimak(); smk.pesan = smk.salah ? `Selesai. Ada ${smk.salah} koreksi, terus latihan ya.` : 'Masya Allah, hafalan lancar tanpa koreksi.'; }
 }

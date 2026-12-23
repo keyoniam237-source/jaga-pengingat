@@ -502,19 +502,19 @@ function siapkanSimak() {
   smk.pos = 0; smk.salah = 0; smk.ayatSalah = -1; smk.selesai = false; smk.pesan = ''; smk.dengar = ''; smk.akhir = []; smk.kabur = 0;
 }
 function bunyiSalah() {
-  // "tet-tet-tet": tiga bunyi pendek
+  // "pi-pip": dua nada lembut turun, tanda koreksi
   try {
     const ac = rek.ac || (rek.ac = new (window.AudioContext || window.webkitAudioContext)());
     if (ac.state === 'suspended') ac.resume();
-    for (let k = 0; k < 3; k++) {
-      const t0 = ac.currentTime + k * 0.22, o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'square'; o.frequency.value = 880;
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.01);
-      g.gain.setValueAtTime(0.18, t0 + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.18);
-    }
+    [[1320, 0], [990, 0.16]].forEach(([f, d]) => {
+      const t0 = ac.currentTime + d, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
+      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.15);
+    });
   } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate([120, 100, 120, 100, 120]);
+  if (navigator.vibrate) navigator.vibrate([60, 80, 60]);
 }
 function ulangAyat(pesan) {
   const k = smk.kata[Math.min(smk.pos, smk.kata.length - 1)]; if (!k) return;

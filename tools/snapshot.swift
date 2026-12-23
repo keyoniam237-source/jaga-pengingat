@@ -136,6 +136,6 @@ func ibadah() {
 @main
 struct SnapMain {
     @MainActor static func main() {
-        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); run(); ibadah() }
+        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); ibadah(); run() }
     }
 }

@@ -164,3 +164,43 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 .lembar .isian small{grid-column:1/-1;color:var(--soft);font-size:12px}
 .lembar .kecil{font-size:13px;margin-top:12px}
 .lembar .tombol{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+
+/* Pilihan Rekam suara / Simak hafalan */
+.mode{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--line);margin-bottom:4px}
+.mode button{height:38px;padding:0 18px;border-radius:10px;font-weight:600;color:var(--soft)}
+.mode button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* Simak hafalan */
+.smk{height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 24px;max-width:860px;margin:0 auto;width:100%}
+.atur-simak{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}
+.atur-simak label{display:grid;gap:4px;font-size:13px;color:var(--soft);text-align:left}
+.atur-simak select{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:0 10px}
+.status-simak{width:100%;display:grid;gap:6px;font-size:13px;color:var(--soft);text-align:left}
+.status-simak .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.status-simak .bar i{display:block;height:100%;background:var(--teal);transition:width .3s}
+.smk .pesan{width:100%;margin:0;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15px;text-align:left}
+.smk .pesan.merah{border-color:var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card))}
+.mushaf-simak{flex:1;min-height:0;width:100%;overflow-y:auto;background:var(--paper,var(--card));border:1px solid var(--line);border-radius:18px;padding:10px 18px}
+.sa{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.sa:last-child{border-bottom:0}
+.sa .no{flex:none;width:30px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--line);color:var(--soft);margin-top:6px}
+.sa p{flex:1;margin:0;font-family:Madinah,'Amiri Quran',Amiri,serif;font-size:28px;line-height:2.1;text-align:right}
+.sa p span{color:var(--soft);transition:color .2s}
+.sa p span.ok{color:var(--ink)}
+.sa p span.tanda{color:var(--soft)}
+.sa.kini{background:color-mix(in srgb,var(--teal) 7%,transparent);border-radius:12px}
+.sa.kini .no{background:var(--teal);color:#fff}
+.sa.salah{background:color-mix(in srgb,var(--red) 8%,transparent);border-radius:12px}
+.sa.salah .no{background:var(--red);color:#fff}
+.sa.tutup{align-items:center}.sa.tutup p{height:14px;margin:14px 0 14px 18%;border-radius:7px;background:var(--line);opacity:.7}
+.kontrol-simak{width:100%;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.kontrol-simak .dengar{flex:1;font-family:'Amiri Quran',Amiri,serif;font-size:20px;text-align:right;color:var(--teal)}
+.kontrol-simak .soft{flex:1;text-align:left;font-size:14px}
+.kontrol-simak .btn{flex:none;min-width:150px}
+@media (max-width:640px){
+.smk{padding:12px 12px;gap:10px}
+.atur-simak{grid-template-columns:1fr 1fr}.atur-simak label:first-child{grid-column:1/-1}
+.sa p{font-size:23px}
+.mushaf-simak{padding:6px 10px}
+.kontrol-simak{flex-direction:column;align-items:stretch}.kontrol-simak .btn{width:100%}
+.mode button{padding:0 12px}
+}

@@ -733,9 +733,7 @@ private struct TodayWidgetContent: View {
                         .font(.system(size: 9.5, weight: .heavy)).foregroundColor(pal.accent).lineLimit(1)
                 }
                 Text(h.kartu.title).font(.system(size: 12.5, weight: .bold)).foregroundColor(.white).lineLimit(2)
-                Text(h.kartu.text).font(.system(size: 10)).foregroundColor(Color.white.opacity(0.9))
-                    .lineLimit(open.isEmpty ? 5 : 3).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                HadisScroll(text: h.kartu.text, animate: animate)
                 Text(h.kartu.src).font(.system(size: 9, weight: .semibold)).foregroundColor(wDim).lineLimit(1)
             }
         } else if open.isEmpty {
@@ -775,4 +773,39 @@ private struct TodayWidgetContent: View {
             }
         }
     }
+}
+
+
+/// Teks hadis panjang bergulir pelan ke atas di dalam widget, supaya terbaca utuh.
+struct HadisScroll: View {
+    let text: String
+    let animate: Bool
+    @State private var tinggi: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { g in
+            let lebih = max(0, tinggi - g.size.height)
+            TimelineView(.animation(minimumInterval: 1 / 20, paused: !animate || lebih < 1)) { ctx in
+                let jeda = 3.0, laju = 9.0                       // berhenti 3 dtk di atas & bawah, 9 pt/detik
+                let jalan = Double(lebih) / laju, siklus = jalan + jeda * 2
+                let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: max(siklus, 1))
+                let y = lebih < 1 || !animate ? 0 : CGFloat(min(max(t - jeda, 0), jalan) * laju)
+                Text(text).font(.system(size: 10)).foregroundColor(Color.white.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: g.size.width, alignment: .leading)
+                    .background(GeometryReader { t in Color.clear.preference(key: TinggiHadis.self, value: t.size.height) })
+                    .offset(y: -y)
+            }
+        }
+        .onPreferenceChange(TinggiHadis.self) { tinggi = $0 }
+        .clipped()
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06),
+                                     .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                             startPoint: .top, endPoint: .bottom))
+    }
+}
+
+private struct TinggiHadis: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }

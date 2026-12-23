@@ -234,7 +234,7 @@ final class DesktopWidgets {
     private var scales: [String: Double] = [:]
 
     static let prayerSize = NSSize(width: 170, height: 170)
-    static let todaySize = NSSize(width: 404, height: 186)   // cukup untuk hadis sunnah di kolom kanan
+    static let todaySize = NSSize(width: 480, height: 240)   // cukup untuk hadis sunnah di kolom kanan
 
     init(store: Store, scheduler: Scheduler) {
         self.store = store
@@ -728,13 +728,13 @@ private struct TodayWidgetContent: View {
                     }
                 }
                 HStack(spacing: 4) {
-                    Image(systemName: "moon.stars").font(.system(size: 9.5, weight: .bold)).foregroundColor(pal.accent)
+                    Image(systemName: "moon.stars").font(.system(size: 11, weight: .bold)).foregroundColor(pal.accent)
                     Text("\(Self.hm.string(from: h.slot.date)) · \(h.slot.name)".uppercased())
-                        .font(.system(size: 9.5, weight: .heavy)).foregroundColor(pal.accent).lineLimit(1)
+                        .font(.system(size: 11, weight: .heavy)).foregroundColor(pal.accent).lineLimit(1)
                 }
-                Text(h.kartu.title).font(.system(size: 12.5, weight: .bold)).foregroundColor(.white).lineLimit(2)
+                Text(h.kartu.title).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(2)
                 HadisScroll(text: h.kartu.text, animate: animate)
-                Text(h.kartu.src).font(.system(size: 9, weight: .semibold)).foregroundColor(wDim).lineLimit(1)
+                Text(h.kartu.src).font(.system(size: 10.5, weight: .semibold)).foregroundColor(wDim).lineLimit(1)
             }
         } else if open.isEmpty {
             VStack(spacing: 3) {
@@ -786,11 +786,11 @@ struct HadisScroll: View {
         GeometryReader { g in
             let lebih = max(0, tinggi - g.size.height)
             TimelineView(.animation(minimumInterval: 1 / 20, paused: !animate || lebih < 1)) { ctx in
-                let jeda = 3.0, laju = 9.0                       // berhenti 3 dtk di atas & bawah, 9 pt/detik
+                let jeda = 4.0, laju = 8.0                       // berhenti 3 dtk di atas & bawah, 9 pt/detik
                 let jalan = Double(lebih) / laju, siklus = jalan + jeda * 2
                 let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: max(siklus, 1))
                 let y = lebih < 1 || !animate ? 0 : CGFloat(min(max(t - jeda, 0), jalan) * laju)
-                Text(text).font(.system(size: 10)).foregroundColor(Color.white.opacity(0.9))
+                Text(text).font(.system(size: 12.5)).lineSpacing(1.5).foregroundColor(Color.white.opacity(0.92))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: g.size.width, alignment: .leading)
                     .background(GeometryReader { t in Color.clear.preference(key: TinggiHadis.self, value: t.size.height) })

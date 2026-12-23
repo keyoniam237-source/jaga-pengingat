@@ -234,7 +234,7 @@ final class DesktopWidgets {
     private var scales: [String: Double] = [:]
 
     static let prayerSize = NSSize(width: 170, height: 170)
-    static let todaySize = NSSize(width: 356, height: 170)
+    static let todaySize = NSSize(width: 404, height: 186)   // cukup untuk hadis sunnah di kolom kanan
 
     init(store: Store, scheduler: Scheduler) {
         self.store = store
@@ -662,7 +662,7 @@ private struct TodayWidgetContent: View {
         let open = store.config.homework.filter { !$0.done && UserType.allows($0, in: store.config.schools) }
             .sorted { ($0.due.isEmpty ? "9" : $0.due + $0.dueTime) < ($1.due.isEmpty ? "9" : $1.due + $1.dueTime) }
         return HStack(alignment: .top, spacing: 12) {
-            leftColumn(ln: ln, upcoming: upcoming).frame(width: 160, alignment: .leading)
+            leftColumn(ln: ln, upcoming: upcoming).frame(width: 156, alignment: .leading)
             Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1)
             rightColumn(open: open).frame(maxWidth: .infinity, alignment: .leading)
         }

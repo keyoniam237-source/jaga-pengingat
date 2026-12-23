@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import Speech
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
@@ -392,6 +393,9 @@ extension IbadahCenter: WKScriptMessageHandlerWithReply {
             if let s = o["beres"] as? String { ud.set(s, forKey: Kunci.beres) }
         case "tautan":
             if let s = o["url"] as? String, s.hasPrefix("https://sunnah.com/") { openURL(s) }
+        case "simakMulai": SimakSuara.shared.mulai(balas: balas, kirim: { [weak self] t, f in
+                self?.js("window.Jagaku.simakDengar && Jagaku.simakDengar(\(Self.json([t]))[0], \(f))") }); return
+        case "simakStop": SimakSuara.shared.stop()
         case "rekamMulai": mulaiRekam(balas); return
         case "rekamSelesai": balas(selesaiRekam(), nil); return
         case "potong":
@@ -462,5 +466,77 @@ struct IbadahPage: NSViewRepresentable {
         v.addSubview(w)
         IbadahCenter.shared.show(tab)
         DispatchQueue.main.async { w.window?.makeFirstResponder(w) }     // panah kiri/kanan langsung jalan
+    }
+}
+
+
+/// Mendengarkan bacaan Arab (ar-SA) di Mac untuk mode Simak hafalan.
+final class SimakSuara {
+    static let shared = SimakSuara()
+    private let mesin = AVAudioEngine()
+    private var tugas: SFSpeechRecognitionTask?
+    private var minta: SFSpeechAudioBufferRecognitionRequest?
+    private let pengenal = SFSpeechRecognizer(locale: Locale(identifier: "ar-SA"))
+    private var jalan = false
+    private var kirim: ((String, Bool) -> Void)?
+
+    func mulai(balas: @escaping (Any?, String?) -> Void, kirim: @escaping (String, Bool) -> Void) {
+        self.kirim = kirim
+        SFSpeechRecognizer.requestAuthorization { st in
+            AVCaptureDevice.requestAccess(for: .audio) { mic in
+                DispatchQueue.main.async {
+                    guard st == .authorized, mic else {
+                        balas(["ok": false, "galat": "Izinkan Mikrofon dan Pengenalan Ucapan untuk Jagaku di Pengaturan Sistem, Privasi dan Keamanan."], nil); return
+                    }
+                    guard let p = self.pengenal, p.isAvailable else {
+                        balas(["ok": false, "galat": "Pengenal bacaan Arab belum tersedia di Mac ini. Cek koneksi internet, lalu coba lagi."], nil); return
+                    }
+                    VoiceAssistant.shared.pause(true)
+                    self.jalan = true
+                    let input = self.mesin.inputNode
+                    input.removeTap(onBus: 0)
+                    input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak self] b, _ in self?.minta?.append(b) }
+                    self.mesin.prepare()
+                    do { try self.mesin.start() } catch {
+                        self.jalan = false; VoiceAssistant.shared.pause(false)
+                        balas(["ok": false, "galat": "Mikrofon tidak bisa dibuka."], nil); return
+                    }
+                    self.sesiBaru()
+                    balas(["ok": true], nil)
+                }
+            }
+        }
+    }
+
+    private func sesiBaru() {
+        guard jalan, let p = pengenal else { return }
+        tugas?.cancel()
+        let r = SFSpeechAudioBufferRecognitionRequest()
+        r.shouldReportPartialResults = true
+        if #available(macOS 13.0, *) { r.addsPunctuation = false }
+        minta = r
+        tugas = p.recognitionTask(with: r) { [weak self] hasil, galat in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                if let h = hasil { self.kirim?(h.bestTranscription.formattedString, h.isFinal) }
+                if galat != nil || hasil?.isFinal == true {
+                    if self.jalan { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.sesiBaru() } }
+                }
+            }
+        }
+        // batas satu sesi sekitar 1 menit: ganti sesi sebelum habis
+        let t = tugas
+        DispatchQueue.main.asyncAfter(deadline: .now() + 50) { [weak self] in
+            if let self = self, self.jalan, self.tugas === t { self.minta?.endAudio() }
+        }
+    }
+
+    func stop() {
+        guard jalan else { return }
+        jalan = false
+        mesin.inputNode.removeTap(onBus: 0)
+        mesin.stop()
+        minta?.endAudio(); tugas?.cancel(); tugas = nil; minta = nil
+        VoiceAssistant.shared.pause(false)
     }
 }

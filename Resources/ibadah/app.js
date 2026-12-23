@@ -449,7 +449,30 @@ addEventListener('resize', () => { cancelAnimationFrame(muat); muat = requestAni
 
 /* ---------- Simak hafalan: dengarkan bacaan, cocokkan dengan mushaf kata demi kata ---------- */
 const KE_CHROME_SIMAK = 'https://keyoniam237-source.github.io/jagapatner/pengingat/ibadah/#simak';
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Di Jagaku Mac: pendengar bacaan Arab dari aplikasi (WKWebView tidak punya SpeechRecognition)
+class SRMac {
+  start() {
+    SRMac.kini = this; this.lihat = 0;
+    NATIVE.postMessage({ aksi: 'simakMulai' }).then((x) => {
+      if (!x || !x.ok) { this.onerror && this.onerror({ error: 'not-allowed', pesan: x && x.galat }); }
+    });
+  }
+  abort() { if (SRMac.kini === this) { SRMac.kini = null; NATIVE.postMessage({ aksi: 'simakStop' }); } }
+}
+// teks dari Mac = seluruh transkrip sesi; kirim hanya kata baru yang sudah mantap
+const simakDengar = (teks, akhir) => {
+  const r = SRMac.kini; if (!r || !r.onresult) return;
+  const w = teks.split(/\s+/).filter(Boolean), mantap = akhir ? w.length : Math.max(0, w.length - 1);
+  const baru = w.slice(r.lihat, mantap).join(' ');
+  if (mantap > r.lihat) r.lihat = mantap;
+  const sisa = w.slice(mantap).join(' ');
+  if (akhir) r.lihat = 0;
+  const hasil = [];
+  if (baru) { const x = [{ transcript: baru }]; x.isFinal = true; hasil.push(x); }
+  if (sisa) { const x = [{ transcript: sisa }]; x.isFinal = false; hasil.push(x); }
+  r.onresult({ resultIndex: 0, results: hasil });
+};
+const SR = NATIVE ? SRMac : (window.SpeechRecognition || window.webkitSpeechRecognition);
 const smk = { surah: lokal.get('jagaku-simak', {}).surah || 78, dari: 1, sampai: 0, jalan: false, kata: [], pos: 0, salah: 0, pesan: '', dengar: '', ayatSalah: -1, selesai: false, rec: null, gagal: 0 };
 // samakan tulisan: buang harakat & tanda waqaf, satukan bentuk alif/ya/ta marbuthah
 const normAr = (t) => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
@@ -526,7 +549,8 @@ function mulaiSimak() {
       }
       smk.dengar = sem; gambarSimak();
     };
-    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { smk.jalan = false; smk.pesan = 'Izinkan mikrofon untuk halaman ini, lalu coba lagi.'; gambarSimak(); } };
+    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { berhentiSimak(); smk.pesan = e.pesan || 'Izinkan mikrofon untuk halaman ini, lalu coba lagi.'; gambarSimak(); } };
+    if (NATIVE) { try { r.start(); } catch (e) {} return; }
     r.onend = () => { if (smk.jalan && smk.rec === r) { if (++smk.gagal > 40) { smk.jalan = false; gambarSimak(); } else setTimeout(jalankan, 250); } };
     try { r.start(); } catch (e) {}
   };
@@ -648,5 +672,6 @@ const siapQ = fetch('quran.json').then((r) => r.json()).then(async (x) => {
   D = x; if (tab === 'rekam' && rek.mode === 'simak') gambarSimak();
   if (tab === 'quran') { if (lihat.nanti) { lihat.nanti = false; buka(berikut()); } else gambarQuran(); }
 }).catch(() => { galat = 'Quran belum bisa dibuka. Tutup lalu buka lagi Jagaku.'; if (tab === 'quran') gambarQuran(); });
+window.Jagaku.simakDengar = simakDengar;
 window.SIAP = Promise.all([siapS, siapQ]);
 window.Jagaku.tampil(MULAI.tab || (location.hash.slice(1) || 'sunnah'), MULAI.id);

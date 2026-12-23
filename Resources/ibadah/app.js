@@ -499,7 +499,7 @@ function siapkanSimak() {
   for (let a = smk.dari; a <= smk.sampai; a++) {
     D.V[a0 + a - 1][0].split(/\s+/).forEach((w, i) => { const n = normAr(w); if (n) smk.kata.push({ ayat: a, i, n, ok: false }); });
   }
-  smk.pos = 0; smk.salah = 0; smk.ayatSalah = -1; smk.selesai = false; smk.pesan = ''; smk.dengar = '';
+  smk.pos = 0; smk.salah = 0; smk.ayatSalah = -1; smk.selesai = false; smk.pesan = ''; smk.dengar = ''; smk.akhir = []; smk.kabur = 0;
 }
 function bunyiSalah() {
   try {
@@ -518,38 +518,64 @@ function ulangAyat(pesan) {
   bunyiSalah();
 }
 // cocokkan kata yang terdengar dengan kata berikutnya di mushaf
+// Mengikuti bacaan: boleh mengulang (sistem ikut mundur), kata tak jelas dilewati,
+// koreksi hanya bila benar-benar ada ayat/kata yang dilompati.
+function cocokDi(j, dengar, i) {
+  const k = smk.kata[j]; if (!k) return 0;
+  if (mirip(dengar[i], k.n)) return 1;
+  if (smk.kata[j + 1] && mirip(dengar[i], k.n + smk.kata[j + 1].n, 0.7)) return 2;   // dua kata terdengar menyatu
+  return 0;
+}
+function jangkar(dengar, i) {
+  // cari posisi lain yang cocok untuk 2 kata berturut-turut (atau 1 kata panjang yang khas)
+  const w = dengar[i], w2 = dengar[i + 1];
+  let terbaik = -1, jarak = 1e9;
+  for (let j = 0; j < smk.kata.length; j++) {
+    if (j === smk.pos) continue;
+    if (!mirip(w, smk.kata[j].n, 0.7)) continue;
+    const yakin = w2 ? (smk.kata[j + 1] && mirip(w2, smk.kata[j + 1].n)) : w.length >= 5 && skor(w, smk.kata[j].n) >= 0.85;
+    if (!yakin) continue;
+    const d = Math.abs(j - smk.pos); if (d < jarak) { jarak = d; terbaik = j; }
+  }
+  return terbaik;
+}
 function simakKata(kataDengar) {
-  let gagalBeruntun = 0;
   const dengar = kataDengar.filter((w) => w.length >= 2);
-  const maju = (now) => { now.ok = true; smk.pos++; gagalBeruntun = 0; if (smk.ayatSalah === now.ayat) { smk.ayatSalah = -1; smk.pesan = ''; } };
+  let tahan = false;                                                       // setelah koreksi, jangan menegur berkali-kali dalam satu kalimat
+  const maju = (n) => { for (let t = 0; t < n; t++) { const x = smk.kata[smk.pos]; if (!x) break; x.ok = true; smk.pos++; if (smk.ayatSalah === x.ayat) { smk.ayatSalah = -1; smk.pesan = ''; } } smk.kabur = 0; };
   for (let i = 0; i < dengar.length; i++) {
     if (smk.pos >= smk.kata.length) break;
-    const w = dengar[i], now = smk.kata[smk.pos], nxt = smk.kata[smk.pos + 1];
-    if (mirip(w, now.n)) { maju(now); continue; }
-    if (nxt && mirip(w, now.n + nxt.n, 0.7)) { maju(now); maju(nxt); continue; }            // dua kata terdengar menyatu
-    if (dengar[i + 1] && mirip(w + dengar[i + 1], now.n, 0.7)) { maju(now); i++; continue; }  // satu kata terdengar terpecah
-    if (smk.kata.slice(Math.max(0, smk.pos - 8), smk.pos).some((x) => mirip(w, x.n, 0.7))) continue;   // mengulang bacaan sebelumnya: boleh
-    // kata/ayat terlewat: kata ini cocok kuat dengan kata di depan DAN kata berikutnya juga menyambung
-    let lompat = -1;
-    for (let k = 1; k <= 10 && smk.pos + k < smk.kata.length; k++) {
-      const x = smk.kata[smk.pos + k], y = smk.kata[smk.pos + k + 1];
-      if (w.length >= 3 && skor(w, x.n) >= 0.8 && (!y || !dengar[i + 1] || mirip(dengar[i + 1], y.n))) { lompat = k; break; }
+    const c = cocokDi(smk.pos, dengar, i);
+    if (c) { maju(c); continue; }
+    const now = smk.kata[smk.pos];
+    if (dengar[i + 1] && mirip(dengar[i] + dengar[i + 1], now.n, 0.7)) { maju(1); i++; continue; }  // satu kata terpecah
+    const j = jangkar(dengar, i);
+    if (j >= 0 && j < smk.pos) {                                          // mengulang dari belakang: ikuti
+      smk.pos = j; maju(cocokDi(j, dengar, i) || 1); continue;
     }
-    if (lompat > 0) {
-      const lewat = smk.kata.slice(smk.pos, smk.pos + lompat);
-      const ayatLewat = lewat.some((x) => x.ayat !== now.ayat) || lompat >= 3;
+    if (j > smk.pos && !tahan) {                                           // ada yang dilompati
+      const lewat = smk.kata.slice(smk.pos, j);
+      if (lewat.length <= 1 && lewat[0] && lewat[0].n.length <= 3) { smk.pos = j; maju(cocokDi(j, dengar, i) || 1); continue; }   // kata pendek tak terdengar: maafkan
+      const ayatLewat = lewat.some((x) => x.ayat !== now.ayat) || lewat.length >= 3;
       ulangAyat(ayatLewat ? `Ada yang terlewat di ayat ${now.ayat}. Ulangi dari awal ayat ${now.ayat}.` : `Ada kata yang terlewat di ayat ${now.ayat}. Ulangi ayatnya.`);
-      return;
+      tahan = true; continue;                                                            // tetap dengarkan sisa bacaan
     }
-    if (++gagalBeruntun >= 3) { ulangAyat(`Bacaan ayat ${now.ayat} kurang tepat. Ulangi ayatnya.`); return; }
+    if (++smk.kabur >= 4 && smk.ayatSalah < 0) smk.pesan = 'Bacaan kurang terdengar jelas. Baca sedikit lebih pelan dan dekat ke mikrofon.';
   }
   if (smk.pos >= smk.kata.length) { smk.selesai = true; berhentiSimak(); smk.pesan = smk.salah ? `Selesai. Ada ${smk.salah} koreksi, terus latihan ya.` : 'Masya Allah, hafalan lancar tanpa koreksi.'; }
+}
+// Chrome HP kadang mengirim ulang seluruh kalimat sebelumnya: ambil hanya kata barunya
+function kataBaru(t) {
+  const w = t.split(/\s+/).map(normAr).filter(Boolean), lalu = smk.akhir || [];
+  let n = 0; while (n < lalu.length && n < w.length && lalu[n] === w[n]) n++;
+  smk.akhir = w;
+  return n === lalu.length && n > 0 ? w.slice(n) : w;
 }
 function mulaiSimak() {
   if (!SR) { smk.pesan = ''; smk.tanpaSR = true; return gambarSimak(); }
   if (!smk.kata.length || smk.selesai) siapkanSimak();
   lokal.set('jagaku-simak', { surah: smk.surah });
-  smk.jalan = true; smk.gagal = 0;
+  smk.jalan = true; smk.gagal = 0; smk.akhir = []; smk.kabur = 0;
   const jalankan = () => {
     const r = new SR(); smk.rec = r;
     r.lang = 'ar-SA'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
@@ -557,7 +583,7 @@ function mulaiSimak() {
       let sem = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) simakKata(t.split(/\s+/).map(normAr).filter(Boolean)); else sem += t;
+        if (e.results[i].isFinal) simakKata(NATIVE ? t.split(/\s+/).map(normAr).filter(Boolean) : kataBaru(t)); else sem += t;
       }
       smk.dengar = sem; gambarSimak();
     };

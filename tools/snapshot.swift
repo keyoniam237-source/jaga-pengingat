@@ -58,6 +58,11 @@ func run() {
     render(PrayerWidgetView(store: store, scheduler: sched), DesktopWidgets.prayerSize, 0.85, "5-sholat-hijau-kecil")
     theme("bata")
     render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 1, "6-hari-ini-bata")
+    // tanpa PR: kolom kanan berisi hadis sunnah sesuai jam
+    store.config.homework = []
+    theme("auto")
+    render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 1, "11-hari-ini-hadis")
+    render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 0.85, "12-hari-ini-hadis-kecil")
 }
 
 // Uji halaman Ibadah di WebKit asli: gambar, huruf, muat halaman, olah suara, simpan.
@@ -131,6 +136,6 @@ func ibadah() {
 @main
 struct SnapMain {
     @MainActor static func main() {
-        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); ibadah(); run() }
+        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); run(); ibadah() }
     }
 }

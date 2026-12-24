@@ -48,8 +48,13 @@ struct MainView: View {
         .onChange(of: theme) { _ in JagaTheme.applyAppearance() }
     }
 
+    private var launcherName: String {
+        let n = (sync.account?.name ?? "").trimmingCharacters(in: .whitespaces)
+        return n.isEmpty ? store.config.prayer.userName.trimmingCharacters(in: .whitespaces) : n
+    }
+
     private var launcher: some View {
-        MenuLauncher { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } }
+        MenuLauncher(name: launcherName) { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } }
     }
 
     @ViewBuilder private func destination(_ p: Page) -> some View {
@@ -75,63 +80,139 @@ struct MainView: View {
 
 /// Layar pertama: semua menu sebagai kotak besar.
 struct MenuLauncher: View {
+    var name: String = ""
     let pick: (Page) -> Void
-    static let groups: [(String, [Page])] = [
-        ("Harian", [.home, .schedule, .gym, .todo, .school]),
-        ("Ibadah", [.prayer, .sunnah, .quran, .rekam, .tasbih]),
-        ("Produktif", [.voice, .focus, .notif]),
-        ("Akun", [.account, .settings]),
-    ]
+
+    struct Group { let title: String; let note: String; let tint: Color; let pages: [Page] }
+    static var groups: [Group] { [
+        Group(title: "Harian", note: "Rutinitas dan pengingat", tint: Color(red: 0.20, green: 0.45, blue: 0.86), pages: [.home, .schedule, .gym, .todo, .school]),
+        Group(title: "Ibadah", note: "Sholat, sunnah, dan Al-Quran", tint: Color(red: 0.05, green: 0.55, blue: 0.47), pages: [.prayer, .sunnah, .quran, .rekam, .tasbih]),
+        Group(title: "Produktif", note: "Fokus dan bantuan", tint: Color(red: 0.49, green: 0.33, blue: 0.85), pages: [.voice, .focus, .notif]),
+        Group(title: "Akun", note: "Data dan pengaturan", tint: Color(red: 0.40, green: 0.45, blue: 0.53), pages: [.account, .settings]),
+    ] }
+
+    private static let dateFmt: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "EEEE, d MMMM yyyy"; return f }()
+    private static let hm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH.mm"; return f }()
+
+    static func salam(_ d: Date) -> String {
+        let h = Calendar.current.component(.hour, from: d)
+        return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(JagaInfo.appName).font(.system(size: 34, weight: .bold))
-                    Text("Pilih menu untuk dibuka.").foregroundColor(.secondary)
-                }
-                ForEach(Self.groups, id: \.0) { g in
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(g.0.uppercased()).font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 16)], spacing: 16) {
-                            ForEach(g.1) { p in MenuTile(page: p) { pick(p) } }
+        let g = Self.groups
+        GeometryReader { geo in
+            let cw = min(geo.size.width, 1240) - 72
+            let cols = max(2, min(5, Int((cw + 14) / (176 + 14))))
+            let tw = (cw - CGFloat(cols - 1) * 14) / CGFloat(cols)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 30) {
+                    TimelineView(.periodic(from: Date(), by: 30)) { ctx in hero(ctx.date) }
+                    section(g[0], cols); section(g[1], cols)
+                    if cols >= 5 {
+                        HStack(alignment: .top, spacing: 14) {
+                            section(g[2], 3).frame(width: tw * 3 + 28)
+                            section(g[3], 2).frame(width: tw * 2 + 14)
                         }
+                    } else {
+                        section(g[2], cols); section(g[3], cols)
                     }
                 }
+                .frame(width: cw, alignment: .leading)
+                .padding(.vertical, 32)
+                .frame(maxWidth: .infinity)
             }
-            .padding(32)
-            .frame(maxWidth: 1200, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color.neonBg)
+        .background(
+            ZStack {
+                Color.neonBg
+                RadialGradient(colors: [g[0].tint.opacity(0.10), .clear], center: .topLeading, startRadius: 0, endRadius: 700)
+                RadialGradient(colors: [g[1].tint.opacity(0.08), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 800)
+            }.ignoresSafeArea()
+        )
+    }
+
+    private func hero(_ d: Date) -> some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(Self.dateFmt.string(from: d).uppercased())
+                    .font(.system(size: 12, weight: .semibold)).tracking(1.2).foregroundColor(.secondary)
+                Text(name.isEmpty ? Self.salam(d) : "\(Self.salam(d)), \(name)")
+                    .font(.system(size: 36, weight: .bold)).tracking(-0.6)
+                Text("Mau buka apa hari ini?").font(.system(size: 15)).foregroundColor(.secondary)
+            }
+            Spacer()
+            HStack(spacing: 8) {
+                Image(systemName: "clock").font(.system(size: 15, weight: .medium)).foregroundColor(.secondary)
+                Text(Self.hm.string(from: d)).font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit()
+            }
+            .padding(.horizontal, 18).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
+        }
+    }
+
+    private func section(_ g: Group, _ cols: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                RoundedRectangle(cornerRadius: 2).fill(g.tint).frame(width: 4, height: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                Text(g.title).font(.system(size: 17, weight: .bold))
+                Text(g.note).font(.system(size: 13)).foregroundColor(.secondary)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: cols), spacing: 14) {
+                ForEach(g.pages) { p in MenuTile(page: p, tint: g.tint) { pick(p) } }
+            }
+        }
     }
 }
 
 struct MenuTile: View {
     let page: Page
+    var tint: Color = .neonCyan
     let action: () -> Void
     @State private var hover = false
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                GlassIcon(symbol: page.icon, size: 54)
-                Spacer(minLength: 0)
-                Text(page.title).font(.system(size: 19, weight: .semibold)).foregroundColor(.primary)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .fill(LinearGradient(colors: [tint.opacity(0.95), tint.opacity(0.70)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                        Image(systemName: page.icon).font(.system(size: 22, weight: .medium)).foregroundColor(.white)
+                    }
+                    .frame(width: 50, height: 50)
+                    .shadow(color: tint.opacity(0.35), radius: 8, y: 4)
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(hover ? .white : .secondary.opacity(0.6))
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(hover ? tint : Color.primary.opacity(0.05)))
+                }
+                Spacer(minLength: 18)
+                Text(page.title).font(.system(size: 17, weight: .semibold)).foregroundColor(.primary).lineLimit(1)
                 Text(page.blurb).font(.system(size: 12.5)).foregroundColor(.secondary).lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             }
             .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.neonCard))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(hover ? Color.neonCyan.opacity(0.6) : Color.primary.opacity(0.08), lineWidth: hover ? 1.5 : 1))
-            .shadow(color: Color.black.opacity(hover ? 0.12 : 0.05), radius: hover ? 12 : 6, y: hover ? 6 : 2)
-            .scaleEffect(hover ? 1.02 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 158, alignment: .topLeading)
+            .background(
+                ZStack {
+                    shape.fill(Color.neonCard)
+                    shape.fill(LinearGradient(colors: [tint.opacity(hover ? 0.12 : 0.06), .clear], startPoint: .topLeading, endPoint: .center))
+                }
+            )
+            .overlay(shape.stroke(hover ? tint.opacity(0.55) : Color.primary.opacity(0.07), lineWidth: 1))
+            .shadow(color: Color.black.opacity(hover ? 0.10 : 0.04), radius: hover ? 16 : 6, y: hover ? 8 : 2)
+            .offset(y: hover ? -2 : 0)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
+        .onHover { h in withAnimation(.easeOut(duration: 0.18)) { hover = h } }
     }
 }
 

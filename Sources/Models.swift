@@ -33,6 +33,8 @@ struct Reminder: Syncable, Identifiable {
     var sound = "Glass"
     /// diisi bila alarm ini milik program gym
     var gymPlan: String?
+    /// yyyy-MM-dd: jadwal sekali saja di tanggal ini (dibuat lewat suara / dasbor)
+    var date: String?
     var updatedAt: Int64 = 0
 
     init() {}
@@ -43,11 +45,12 @@ struct Reminder: Syncable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, enabled, hour, minute, emoji, title, message, note, days, sound, updatedAt, gymPlan
+        case id, enabled, hour, minute, emoji, title, message, note, days, sound, updatedAt, gymPlan, date
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         gymPlan = try? c.decodeIfPresent(String.self, forKey: .gymPlan)
+        date = try? c.decodeIfPresent(String.self, forKey: .date)
         id = c.v(.id, UUID()); enabled = c.v(.enabled, true)
         hour = min(23, max(0, c.v(.hour, 8))); minute = min(59, max(0, c.v(.minute, 0)))
         emoji = c.v(.emoji, "⏰"); title = c.v(.title, "Pengingat"); message = c.v(.message, "")
@@ -67,17 +70,22 @@ struct TodoItem: Syncable, Identifiable {
     /// true = muncul lagi setiap hari (centang di-reset tiap hari)
     var daily = false
     var doneDay = ""
+    /// ditandai penting (bintang)
+    var important = false
+    /// "yyyy-MM-dd" atau "yyyy-MM-dd HH:mm"
+    var due = ""
     var createdAt: Int64 = 0
     var updatedAt: Int64 = 0
 
     init(title: String, daily: Bool = false) {
         self.title = title; self.daily = daily; self.createdAt = Store.nowMs()
     }
-    enum CodingKeys: String, CodingKey { case id, title, done, daily, doneDay, createdAt, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, title, done, daily, doneDay, important, due, createdAt, updatedAt }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = c.v(.id, UUID()); title = c.v(.title, ""); done = c.v(.done, false)
         daily = c.v(.daily, false); doneDay = c.v(.doneDay, ""); createdAt = c.v(.createdAt, 0)
+        important = c.v(.important, false); due = c.v(.due, "")
         updatedAt = c.v(.updatedAt, 0)
     }
 

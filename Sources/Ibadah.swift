@@ -18,7 +18,7 @@ struct SunnahSlot {
 }
 
 /// Hadis untuk widget desktop: kartu sunnah yang sedang berlaku sekarang (dari sunnah.json).
-struct SunnahKartu: Decodable { let title: String; let inti: String; let text: String; let src: String; let hari: [Int]? }
+struct SunnahKartu: Decodable { let title: String; let inti: String; let text: String; let src: String; let hari: [Int]?; let ar: String?; let url: String? }
 struct SunnahIsi: Decodable { let id: String; let n: String; let k: [SunnahKartu]; let hari: [Int]? }
 
 enum SunnahHadis {

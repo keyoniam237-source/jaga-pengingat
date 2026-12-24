@@ -464,7 +464,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             playYouTube(q)
             return
         }
-        if let done = quickAction(t) {
+        if let done = AppCommand.handle(t) ?? quickAction(t) {
             entries.append(Entry(fromUser: false, text: done))
             notify("Asisten", done, "arrow.up.forward.app")
             listenAfterSpeech = followUp

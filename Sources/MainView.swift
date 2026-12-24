@@ -57,6 +57,7 @@ struct MainView: View {
         let open: (Page) -> Void = { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } }
         return MenuLauncher(name: launcherName,
                             header: AnyView(DailyDashboard(store: store, actions: actions, name: launcherName, open: open)),
+                            wideHeader: AnyView(DailyDashboard(store: store, actions: actions, name: launcherName, open: open, wide: true)),
                             pick: open)
     }
 
@@ -85,6 +86,7 @@ struct MainView: View {
 struct MenuLauncher: View {
     var name: String = ""
     var header: AnyView? = nil
+    var wideHeader: AnyView? = nil
     let pick: (Page) -> Void
 
     struct Group { let title: String; let note: String; let tint: Color; let pages: [Page] }
@@ -106,12 +108,12 @@ struct MenuLauncher: View {
     var body: some View {
         let g = Self.groups
         GeometryReader { geo in
-            let cw = min(geo.size.width, 1240) - 72
+            let cw = min(geo.size.width - 72, 1640)
             let cols = max(2, min(5, Int((cw + 14) / (176 + 14))))
             let tw = (cw - CGFloat(cols - 1) * 14) / CGFloat(cols)
             ScrollView {
                 VStack(alignment: .leading, spacing: 30) {
-                    if let header = header {
+                    if let header = (cw > 1400 ? wideHeader ?? header : header) {
                         header
                         HStack(spacing: 10) {
                             Text("Menu").font(.system(size: 20, weight: .bold))
@@ -183,12 +185,14 @@ struct MenuLauncher: View {
 
 struct DailyDashboard: View {
     @ObservedObject var store: Store
+    @ObservedObject var voice = VoiceAssistant.shared
     let actions: AppActions
     var name: String = ""
     let open: (Page) -> Void
 
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var sel = Calendar.current.startOfDay(for: Date())
+    @State private var hadisGeser = 0
 
     static let blue = Color(red: 0.20, green: 0.45, blue: 0.86)
     static let teal = Color(red: 0.05, green: 0.55, blue: 0.47)
@@ -199,19 +203,139 @@ struct DailyDashboard: View {
     private static func fmt(_ f: String) -> DateFormatter { let d = DateFormatter(); d.locale = Locale(identifier: "id_ID"); d.dateFormat = f; return d }
     private static let fDate = fmt("EEEE, d MMMM yyyy"), fMonth = fmt("MMMM yyyy"), fDay = fmt("EEEE, d MMM"),
                        fHM = fmt("HH.mm"), fSec = fmt("ss"), fKey = fmt("yyyy-MM-dd")
-    private let panelH: CGFloat = 372
+    var wide: Bool = false
+    private var panelH: CGFloat { wide ? 440 : 372 }
     private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.firstWeekday = 2; c.locale = Locale(identifier: "id_ID"); return c }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             TimelineView(.periodic(from: Date(), by: 1)) { ctx in hero(ctx.date) }
+            if voice.phase != .idle || !voice.liveText.isEmpty || voice.entries.last.map({ Date().timeIntervalSince($0.date) < 60 }) == true {
+                voiceBubble.transition(.opacity.combined(with: .move(edge: .top)))
+            }
             HStack(alignment: .top, spacing: 16) {
-                calendarPanel.frame(width: 312)
+                calendarPanel.frame(width: wide ? 360 : 312)
                 TimelineView(.periodic(from: Date(), by: 60)) { ctx in agendaPanel(ctx.date) }
                     .frame(maxWidth: .infinity)
-                tasksPanel.frame(width: 330)
+                tasksPanel.frame(width: wide ? 400 : 330)
             }
             .frame(height: panelH)
+            TimelineView(.periodic(from: Date(), by: 60)) { ctx in hadisPanel(ctx.date) }
+        }
+        .animation(.easeOut(duration: 0.2), value: voice.phase)
+    }
+
+    // MARK: Jarvis: klik untuk bicara ke Jagaku
+
+    private var orbButton: some View {
+        Button { voice.toggle() } label: {
+            ZStack {
+                JagaOrb(phase: voice.phase, level: voice.level, size: 46)
+                    .frame(width: 66, height: 66)
+            }
+            .frame(width: 66, height: 66)
+            .background(Circle().fill(Color.neonCard))
+            .overlay(Circle().stroke(Color.primary.opacity(0.08), lineWidth: 1))
+            .clipShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Klik lalu bicara: \"buat jadwal tanggal 25 jam 10 untuk rapat, masukkan ke tugas karena penting\"")
+    }
+
+    private var voiceBubble: some View {
+        let reply = voice.entries.last(where: { !$0.fromUser })?.text ?? ""
+        let asked = voice.entries.last(where: { $0.fromUser })?.text ?? ""
+        let status: String = {
+            switch voice.phase {
+            case .listening: return "Mendengarkan…"
+            case .working: return "Sedang mengerjakan…"
+            case .speaking: return "Menjawab"
+            case .idle: return "Jagaku"
+            }
+        }()
+        return HStack(alignment: .top, spacing: 12) {
+            Image(systemName: voice.phase == .listening ? "waveform" : "sparkles")
+                .font(.system(size: 15, weight: .semibold)).foregroundColor(Self.blue).frame(width: 22)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(status.uppercased()).font(.system(size: 10.5, weight: .bold)).tracking(0.9).foregroundColor(.secondary)
+                if voice.phase == .listening {
+                    Text(voice.liveText.isEmpty ? "Silakan bicara. Contoh: buat jadwal besok jam 9 untuk rapat tim." : voice.liveText)
+                        .font(.system(size: 14.5)).foregroundColor(voice.liveText.isEmpty ? .secondary : .primary)
+                } else {
+                    if !asked.isEmpty { Text("“\(asked)”").font(.system(size: 13)).foregroundColor(.secondary).lineLimit(2) }
+                    if !reply.isEmpty { Text(reply).font(.system(size: 14.5, weight: .medium)).lineLimit(3) }
+                }
+                if let e = voice.lastError { Text(e).font(.system(size: 12)).foregroundColor(Self.rose) }
+            }
+            Spacer(minLength: 0)
+            if voice.phase == .listening {
+                Button("Selesai") { voice.finishListening() }.buttonStyle(.plain)
+                    .font(.system(size: 12.5, weight: .semibold)).foregroundColor(Self.blue)
+            }
+        }
+        .padding(14)
+        .background(panelBG(16))
+    }
+
+    // MARK: Hadis sesuai waktu sunnah sekarang
+
+    private func hadisPanel(_ now: Date) -> some View {
+        let geser = now.addingTimeInterval(Double(hadisGeser) * 180)
+        let h = SunnahHadis.sekarang(geser, settings: store.config.prayer)
+        return Group {
+            if let h = h {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "book.closed.fill").foregroundColor(Self.teal)
+                        Text("Hadis untuk saat ini").font(.system(size: 16, weight: .bold))
+                        Text(h.slot.name).font(.system(size: 12, weight: .semibold)).foregroundColor(Self.teal)
+                            .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(Self.teal.opacity(0.14)))
+                        Spacer()
+                        Button { hadisGeser += 1 } label: {
+                            HStack(spacing: 4) { Image(systemName: "arrow.triangle.2.circlepath"); Text("Hadis lain") }
+                                .font(.system(size: 12, weight: .semibold)).foregroundColor(Self.teal)
+                        }.buttonStyle(.plain)
+                        Button { open(.sunnah) } label: {
+                            HStack(spacing: 4) { Text("Semua sunnah"); Image(systemName: "arrow.right") }
+                                .font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary)
+                        }.buttonStyle(.plain)
+                    }
+                    Text(h.kartu.title).font(.system(size: 18, weight: .semibold))
+                    HStack(alignment: .top, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("TERJEMAHAN").font(.system(size: 10.5, weight: .bold)).tracking(0.9).foregroundColor(.secondary)
+                            Text(h.kartu.text).font(.system(size: 14.5)).lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if let ar = h.kartu.ar, !ar.isEmpty {
+                            Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
+                            Text(ar)
+                                .font(.custom("Geeza Pro", size: 21)).lineSpacing(9)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.seal.fill").font(.system(size: 11)).foregroundColor(Self.teal)
+                        if let u = h.kartu.url, let url = URL(string: u) {
+                            Link(h.kartu.src, destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Self.teal)
+                        } else {
+                            Text(h.kartu.src).font(.system(size: 12, weight: .semibold)).foregroundColor(Self.teal)
+                        }
+                    }
+                }
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    ZStack {
+                        panelBG(20)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(LinearGradient(colors: [Self.teal.opacity(0.10), .clear], startPoint: .topLeading, endPoint: .center))
+                    }
+                )
+            }
         }
     }
 
@@ -231,6 +355,7 @@ struct DailyDashboard: View {
                 Text(ringkasan(now)).font(.system(size: 14.5)).foregroundColor(.secondary).lineLimit(1)
             }
             Spacer(minLength: 12)
+            orbButton
             if let np = actions.nextPrayer() {
                 Button { open(.prayer) } label: {
                     HStack(spacing: 12) {
@@ -351,7 +476,8 @@ struct DailyDashboard: View {
             if due.contains(k) { c.append(Self.amber) }
             if k == todayKey && openTodos { c.append(Self.violet) }
             let wd = Calendar.current.component(.weekday, from: d)
-            if cfg.reminders.contains(where: { $0.enabled && $0.days.count < 7 && $0.days.contains(wd) }) { c.append(Self.blue) }
+            if cfg.todos.contains(where: { !$0.done && $0.due.hasPrefix(k) }) && !c.contains(Self.violet) { c.append(Self.violet) }
+            if cfg.reminders.contains(where: { $0.enabled && ($0.date.map { $0 == k } ?? ($0.days.count < 7 && $0.days.contains(wd))) }) { c.append(Self.blue) }
             if !c.isEmpty { m[k] = c }
         }
         return m
@@ -433,7 +559,10 @@ struct DailyDashboard: View {
         let today = Store.todayKey
         let todos = store.config.todos
         let done = todos.filter { $0.isDone(today: today) }.count
-        let shown = todos.sorted { !$0.isDone(today: today) && $1.isDone(today: today) }.prefix(5)
+        let shown = todos.sorted {
+            let a = ($0.isDone(today: today) ? 1 : 0, $0.important ? 0 : 1), b = ($1.isDone(today: today) ? 1 : 0, $1.important ? 0 : 1)
+            return a < b
+        }.prefix(wide ? 7 : 5)
         let cfg = store.config
         let todayKey = Self.fKey.string(from: Date())
         let soon = cfg.homework.filter { !$0.done && !$0.due.isEmpty && $0.due >= todayKey && UserType.allows($0, in: cfg.schools) }
@@ -462,6 +591,8 @@ struct DailyDashboard: View {
                             .foregroundColor(isDone ? Self.violet : .secondary)
                         Text(t.title).font(.system(size: 13.5)).strikethrough(isDone).foregroundColor(isDone ? .secondary : .primary).lineLimit(1)
                         Spacer(minLength: 0)
+                        if !t.due.isEmpty { Text(dueText(t.due)).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary) }
+                        if t.important { Image(systemName: "star.fill").font(.system(size: 11)).foregroundColor(Self.amber) }
                         if t.daily { Image(systemName: "repeat").font(.system(size: 10)).foregroundColor(.secondary) }
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
@@ -493,6 +624,13 @@ struct DailyDashboard: View {
         .padding(16)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(panelBG(20))
+    }
+
+    private func dueText(_ due: String) -> String {
+        let p = due.split(separator: " ")
+        guard let d = Self.fKey.date(from: String(p[0])) else { return due }
+        let day = cal.isDateInToday(d) ? "Hari ini" : cal.isDateInTomorrow(d) ? "Besok" : Self.fmt("d MMM").string(from: d)
+        return p.count > 1 ? "\(day) \(p[1].replacingOccurrences(of: ":", with: "."))" : day
     }
 
     private func sisa(_ due: String) -> String {

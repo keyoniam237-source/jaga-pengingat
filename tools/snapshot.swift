@@ -154,15 +154,25 @@ func menuSnap() {
     cfg.homework = [Homework(profileId: "", subject: "Jaga Kosan", title: "Rilis fitur tagihan", kind: "tugas", due: d2),
                     Homework(profileId: "", subject: "Udang Keju", title: "Konten Tahun Baru", kind: "tugas", due: d6)]
     store.config = cfg
+    // uji perintah suara
+    for q in ["Halo Jagaku selamat sore, aku pengen ada jadwal dong di tanggal 26 jam 10 pagi untuk rapat klien Mas Senno, terus jadwal tersebut tolong dipindahin ke tugas karena ini penting",
+              "buatkan jadwal besok jam setengah 8 malam untuk makan malam keluarga",
+              "ingatkan aku hari senin jam 9 buat bayar listrik",
+              "tambah tugas kirim invoice cleaning besok, penting",
+              "pindahkan jadwal tadi ke tugas"] {
+        print("CMD:", q); print("  ->", AppCommand.handle(q) ?? "nil")
+    }
+    for r in store.config.reminders where r.date != nil { print("  REM", r.title, r.date ?? "", r.timeText, r.days) }
+    for d in store.config.todos { print("  TODO", d.title, d.due, d.important) }
     let sched = Scheduler(store: store)
     let acts = AppActions()
     acts.agendaToday = { sched.agenda(for: Date()) }
     acts.agendaFor = { sched.agenda(for: $0) }
     acts.nextPrayer = { sched.nextPrayer() }
     let v = MenuLauncher(name: "Aim", header: AnyView(DailyDashboard(store: store, actions: acts, name: "Aim", open: { _ in }))) { _ in }
-        .frame(width: 1280, height: 1180).preferredColorScheme(.dark)
+        .frame(width: 1280, height: 1500).preferredColorScheme(.dark)
     let host = NSHostingView(rootView: v)
-    host.frame = NSRect(x: 0, y: 0, width: 1280, height: 1180)
+    host.frame = NSRect(x: 0, y: 0, width: 1280, height: 1500)
     host.appearance = NSAppearance(named: .darkAqua)
     let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
     win.contentView = host
@@ -173,6 +183,20 @@ func menuSnap() {
         if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: "build/snapshots/0-menu.png")); print("ok menu") }
     }
     win.orderOut(nil)
+    // layar penuh (MacBook 16")
+    let big = MenuLauncher(name: "Aim", header: AnyView(DailyDashboard(store: store, actions: acts, name: "Aim", open: { _ in })),
+                           wideHeader: AnyView(DailyDashboard(store: store, actions: acts, name: "Aim", open: { _ in }, wide: true))) { _ in }
+        .frame(width: 1728, height: 1500).preferredColorScheme(.dark)
+    let h2 = NSHostingView(rootView: big)
+    h2.frame = NSRect(x: 0, y: 0, width: 1728, height: 1500); h2.appearance = NSAppearance(named: .darkAqua)
+    let w2 = NSWindow(contentRect: h2.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    w2.contentView = h2; w2.orderFront(nil); h2.layoutSubtreeIfNeeded()
+    RunLoop.current.run(until: Date().addingTimeInterval(1.0))
+    if let rep = h2.bitmapImageRepForCachingDisplay(in: h2.bounds) {
+        h2.cacheDisplay(in: h2.bounds, to: rep)
+        if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: "build/snapshots/0-menu-penuh.png")); print("ok menu penuh") }
+    }
+    w2.orderOut(nil)
 }
 
 @main

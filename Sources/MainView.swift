@@ -13,39 +13,43 @@ struct MainView: View {
     let actions: AppActions
 
     var body: some View {
-        NavigationView {
-            List {
-                Section(header: Text("Harian")) {
-                    item(.home); item(.schedule); item(.gym); item(.todo); item(.school)
+        ZStack {
+            if let p = router.page {
+                VStack(spacing: 0) {
+                    HStack(spacing: 10) {
+                        Button { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } } label: {
+                            HStack(spacing: 6) { Image(systemName: "square.grid.2x2"); Text("Semua menu") }
+                                .font(.system(size: 13, weight: .semibold))
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .background(Capsule().fill(Color.neonCard))
+                                .overlay(Capsule().stroke(Color.primary.opacity(0.10), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut("[", modifiers: .command)
+                        .help("Kembali ke semua menu (⌘[)")
+                        GlassIcon(symbol: p.icon, size: 24)
+                        Text(p.title).font(.headline)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 10)
+                    .background(Color.neonBg)
+                    Divider()
+                    destination(p).id(p)
                 }
-                Section(header: Text("Ibadah")) {
-                    item(.prayer); item(.sunnah); item(.quran); item(.rekam); item(.tasbih)
-                }
-                Section(header: Text("Produktif")) {
-                    item(.voice); item(.focus); item(.notif)
-                }
-                Section(header: Text("Akun")) {
-                    item(.account); item(.settings)
-                }
+                .transition(.opacity)
+            } else {
+                launcher.transition(.opacity)
             }
-            .listStyle(.sidebar)
-            .frame(minWidth: 220)
-
-            HomePage(store: store, sync: sync, tasbih: tasbih, focus: focus, actions: actions, router: router)
         }
         .frame(minWidth: 960, minHeight: 640)
+        .background(Color.neonBg)
         .id(theme)   // bangun ulang semua halaman saat tema diganti
         .onAppear { JagaTheme.applyAppearance() }
         .onChange(of: theme) { _ in JagaTheme.applyAppearance() }
     }
 
-    private func item(_ p: Page) -> some View {
-        NavigationLink(destination: destination(p), tag: p, selection: $router.page) {
-            HStack(spacing: 10) {
-                GlassIcon(symbol: p.icon, size: 24, active: router.page == p)
-                Text(p.title)
-            }
-        }
+    private var launcher: some View {
+        MenuLauncher { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } }
     }
 
     @ViewBuilder private func destination(_ p: Page) -> some View {
@@ -66,6 +70,68 @@ struct MainView: View {
         case .quran: IbadahPage(tab: "quran").id("quran")
         case .rekam: IbadahPage(tab: "rekam").id("rekam")
         }
+    }
+}
+
+/// Layar pertama: semua menu sebagai kotak besar.
+struct MenuLauncher: View {
+    let pick: (Page) -> Void
+    static let groups: [(String, [Page])] = [
+        ("Harian", [.home, .schedule, .gym, .todo, .school]),
+        ("Ibadah", [.prayer, .sunnah, .quran, .rekam, .tasbih]),
+        ("Produktif", [.voice, .focus, .notif]),
+        ("Akun", [.account, .settings]),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(JagaInfo.appName).font(.system(size: 34, weight: .bold))
+                    Text("Pilih menu untuk dibuka.").foregroundColor(.secondary)
+                }
+                ForEach(Self.groups, id: \.0) { g in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(g.0.uppercased()).font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 16)], spacing: 16) {
+                            ForEach(g.1) { p in MenuTile(page: p) { pick(p) } }
+                        }
+                    }
+                }
+            }
+            .padding(32)
+            .frame(maxWidth: 1200, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Color.neonBg)
+    }
+}
+
+struct MenuTile: View {
+    let page: Page
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                GlassIcon(symbol: page.icon, size: 54)
+                Spacer(minLength: 0)
+                Text(page.title).font(.system(size: 19, weight: .semibold)).foregroundColor(.primary)
+                Text(page.blurb).font(.system(size: 12.5)).foregroundColor(.secondary).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.neonCard))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(hover ? Color.neonCyan.opacity(0.6) : Color.primary.opacity(0.08), lineWidth: hover ? 1.5 : 1))
+            .shadow(color: Color.black.opacity(hover ? 0.12 : 0.05), radius: hover ? 12 : 6, y: hover ? 6 : 2)
+            .scaleEffect(hover ? 1.02 : 1)
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
     }
 }
 

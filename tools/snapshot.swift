@@ -63,6 +63,20 @@ func run() {
     theme("auto")
     render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 1, "11-hari-ini-hadis")
     render(TodayWidgetView(store: store, scheduler: sched), DesktopWidgets.todaySize, 0.85, "12-hari-ini-hadis-kecil")
+    // layar semua menu (jendela utama)
+    let menu = ImageRenderer(content: VStack(alignment: .leading, spacing: 26) {
+        ForEach(MenuLauncher.groups, id: \.0) { g in
+            VStack(alignment: .leading, spacing: 12) {
+                Text(g.0.uppercased()).font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4), spacing: 16) {
+                    ForEach(g.1) { p in MenuTile(page: p) {} }
+                }
+            }
+        }
+    }.padding(32).frame(width: 1100).background(Color(NSColor.windowBackgroundColor)))
+    menu.scale = 1.5
+    if let img = menu.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+       let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: "build/snapshots/0-menu.png")); print("ok menu") }
 }
 
 // Uji halaman Ibadah di WebKit asli: gambar, huruf, muat halaman, olah suara, simpan.

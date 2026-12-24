@@ -71,6 +71,26 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
 
+    var blurb: String {
+        switch self {
+        case .home: return "Ringkasan hari ini dan agenda"
+        case .schedule: return "Pengingat dan alarm harian"
+        case .gym: return "Latihan dan catatan gym"
+        case .todo: return "Daftar tugas hari ini"
+        case .school: return UserType.current == "pekerja" ? "Jadwal kegiatan kerja" : "Jadwal pelajaran dan nilai"
+        case .prayer: return "Waktu sholat dan puasa"
+        case .sunnah: return "Amalan sunnah sepanjang hari"
+        case .quran: return "Baca Al-Quran"
+        case .rekam: return "Rekam dan simak hafalan"
+        case .tasbih: return "Hitungan dzikir"
+        case .voice: return "Hai Jaga, perintah suara"
+        case .focus: return "Sesi fokus dan istirahat"
+        case .notif: return "Pesan tampil di Touch Bar"
+        case .account: return "Masuk dan sinkron data"
+        case .settings: return "Atur Jagaku"
+        }
+    }
+
     var icon: String {
         switch self {
         case .home: return "house"
@@ -93,7 +113,7 @@ enum Page: String, CaseIterable, Identifiable {
 }
 
 final class Router: ObservableObject {
-    @Published var page: Page? = .home
+    @Published var page: Page? = nil   // nil = layar semua menu
 }
 
 /// Kumpulan aksi yang disediakan AppDelegate untuk tampilan.

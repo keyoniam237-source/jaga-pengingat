@@ -363,7 +363,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item)
     }
 
-    @objc func openMain() { showMainWindow() }
+    @objc func openMain() { router.page = nil; showMainWindow() }
     @objc func openAccount() { router.page = .account; showMainWindow() }
     @objc func openSettings() { router.page = .settings; showMainWindow() }
     @objc func showHub() { touchBar.showMode(.hub) }

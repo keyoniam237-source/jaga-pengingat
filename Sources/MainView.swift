@@ -351,7 +351,7 @@ struct DailyDashboard: View {
             if due.contains(k) { c.append(Self.amber) }
             if k == todayKey && openTodos { c.append(Self.violet) }
             let wd = Calendar.current.component(.weekday, from: d)
-            if cfg.reminders.contains(where: { $0.enabled && $0.days.contains(wd) }) { c.append(Self.blue) }
+            if cfg.reminders.contains(where: { $0.enabled && $0.days.count < 7 && $0.days.contains(wd) }) { c.append(Self.blue) }
             if !c.isEmpty { m[k] = c }
         }
         return m

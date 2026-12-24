@@ -18,8 +18,8 @@ struct SunnahSlot {
 }
 
 /// Hadis untuk widget desktop: kartu sunnah yang sedang berlaku sekarang (dari sunnah.json).
-struct SunnahKartu: Decodable { let title: String; let inti: String; let text: String; let src: String }
-struct SunnahIsi: Decodable { let id: String; let n: String; let k: [SunnahKartu] }
+struct SunnahKartu: Decodable { let title: String; let inti: String; let text: String; let src: String; let hari: [Int]? }
+struct SunnahIsi: Decodable { let id: String; let n: String; let k: [SunnahKartu]; let hari: [Int]? }
 
 enum SunnahHadis {
     static let semua: [String: SunnahIsi] = {
@@ -38,8 +38,11 @@ enum SunnahHadis {
         func rel(_ x: Int) -> Int { (((x - b) % 1440) + 1440) % 1440 }
         let n = rel(m(now))
         let slot = slots.last { rel(m($0.date)) <= n } ?? slots[slots.count - 1]
-        guard let isi = semua[slot.id], !isi.k.isEmpty else { return nil }
-        return (slot, isi.k[(m(now) / 3) % isi.k.count])
+        let h = cal.component(.weekday, from: now) - 1          // 0 = Minggu, sama seperti getDay() di JS
+        guard let isi = semua[slot.id] else { return nil }
+        let k = isi.k.filter { $0.hari == nil || $0.hari!.contains(h) }
+        guard !k.isEmpty else { return nil }
+        return (slot, k[(m(now) / 3) % k.count])
     }
 }
 
@@ -48,8 +51,8 @@ enum SunnahPlan {
     static let info: [(id: String, name: String, inti: String, on: Bool)] = [
         ("bangun", "Bangun tidur", "Baca doa bangun tidur, usap wajah, lalu bersihkan mulut", true),
         ("mandi", "Masuk kamar mandi", "Baca doa masuk kamar mandi", false),
-        ("wudu", "Setelah wudu", "Baca syahadat setelah wudu", false),
-        ("subuh", "Sebelum Subuh", "Salat sunnah dua rakaat", false),
+        ("wudu", "Wudu dan bersiwak", "Bersiwak, lalu baca syahadat setelah wudu", false),
+        ("subuh", "Salat Subuh", "Dua rakaat sebelum Subuh, lalu berjamaah", false),
         ("masjid", "Masuk dan keluar masjid", "Baca doa masuk dan keluar masjid", false),
         ("pagi", "Zikir pagi", "Tasbih 100 kali dan sayyidul istigfar", true),
         ("olahraga", "Olahraga", "Jadi mukmin yang kuat", false),
@@ -59,13 +62,16 @@ enum SunnahPlan {
         ("kerja", "Mulai bekerja", "Makan dari hasil kerja sendiri", false),
         ("salam", "Bertemu orang", "Sebarkan salam", false),
         ("duha", "Waktu duha", "Salat Duha dua rakaat", true),
-        ("zuhur", "Sebelum dan sesudah Zuhur", "Salat sunnah rawatib", true),
+        ("jumat", "Salat Jumat", "Mandi, wangi, dan berangkat lebih awal", true),
+        ("zuhur", "Salat Zuhur", "Salat sunnah rawatib", true),
         ("makan", "Makan siang dan minum", "Minum dengan tiga napas", false),
         ("siang", "Tidur siang", "Istirahat sebentar", false),
         ("asar", "Salat Asar", "Jaga salat Asar", false),
         ("pulang", "Pulang ke rumah", "Sebut nama Allah saat masuk", false),
         ("petang", "Zikir petang", "Tasbih 100 kali dan sayyidul istigfar", true),
+        ("maghrib", "Salat Magrib", "Dua rakaat sebelum Magrib, lalu zikir", false),
         ("malam", "Menjelang malam", "Ajak anak masuk, tutup pintu, sebut nama Allah", false),
+        ("isya", "Salat Isya", "Isya berjamaah dan witir", false),
         ("tidur", "Mau tidur", "Wudu, kibas tempat tidur, lalu baca doa sebelum tidur", true)
     ]
 
@@ -95,7 +101,7 @@ enum SunnahPlan {
             guard let d = t[n] else { return def }
             let c = cal.dateComponents([.hour, .minute], from: d); return (c.hour ?? 0) * 60 + (c.minute ?? 0)
         }
-        let sb = mnt(.subuh, 290), tr = mnt(.terbit, 345), dz = mnt(.dzuhur, 715), asr = mnt(.ashar, 915), mg = mnt(.maghrib, 1080)
+        let sb = mnt(.subuh, 290), tr = mnt(.terbit, 345), dz = mnt(.dzuhur, 715), asr = mnt(.ashar, 915), mg = mnt(.maghrib, 1080), isy = mnt(.isya, 1155)
         let g = jadwalku()
         let B = g["bangun"] ?? (sb - 20), T = g["tidur"] ?? (21 * 60 + 30), K = g["kerja"] ?? (8 * 60), P = g["pulang"] ?? (17 * 60)
         var w: [String: Int] = [:]
@@ -105,7 +111,8 @@ enum SunnahPlan {
         w["olahraga"] = min(max(tr + 25, w["pagi"]! + 15), w["sarapan"]! - 30)
         w["kerja"] = K; w["salam"] = K + 15; w["duha"] = min(max(K + 60, tr + 60), dz - 30)
         w["zuhur"] = dz - 10; w["makan"] = dz + 35; w["siang"] = dz + 60
-        w["asar"] = asr + 3; w["pulang"] = P; w["petang"] = mg - 30; w["malam"] = mg + 5; w["tidur"] = T
+        w["asar"] = asr + 3; w["pulang"] = P; w["petang"] = mg - 30; w["maghrib"] = mg + 1; w["malam"] = mg + 5; w["isya"] = isy + 3; w["tidur"] = T
+        if cal.component(.weekday, from: day) == 6 { w["jumat"] = dz - 50 }   // hari Jumat saja
         func tgl(_ m: Int) -> Date {
             let x = ((m % 1440) + 1440) % 1440
             return cal.date(bySettingHour: x / 60, minute: x % 60, second: 0, of: day) ?? day

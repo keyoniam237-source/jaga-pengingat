@@ -9,3 +9,8 @@ Sebelum dibuka untuk umum: minta ustaz memeriksa hadisnya, dan ajukan tanda tash
 
 ## Jadwalku
 Jam tiap sunnah disusun dari jam bangun, tidur, mulai kerja dan pulang pengguna (diatur di "Jadwalku" atau diambil dari pengingat berjudul Bangun/Tidur/Mulai kerja/Pulang) dan waktu sholat di lokasi pengguna (Kemenag).
+
+## Standar hadis sunnah harian
+Kartu sunnah diambil dari Sahih Bukhari dan Sahih Muslim (nomor dan teks Arab dari sunnah.com). Satu-satunya pengecualian adalah doa keluar rumah (Abu Dawud no. 5095), yang diberi catatan derajatnya di kartunya.
+Kartu bertanda "hari" hanya tampil pada hari itu: 5 = Jumat (persiapan dan adab salat Jumat), 1 = Senin dan 4 = Kamis (sahur, puasa Senin, keutamaan Senin dan Kamis).
+Puasa Kamis secara khusus diriwayatkan di luar Bukhari-Muslim (Tirmidzi, hasan), jadi tidak dibuat kartu tersendiri.

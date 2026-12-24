@@ -53,6 +53,57 @@
     "url": "https://sunnah.com/bukhari:3295",
     "ar": "إِذَا اسْتَيْقَظَ ـ أُرَاهُ ـ أَحَدُكُمْ مِنْ مَنَامِهِ فَتَوَضَّأَ فَلْيَسْتَنْثِرْ ثَلاَثًا، فَإِنَّ الشَّيْطَانَ يَبِيتُ عَلَى خَيْشُومِهِ.",
     "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Apabila salah seorang dari kalian bangun dari tidurnya lalu berwudu, hendaklah ia mengeluarkan air dari hidungnya tiga kali, karena setan bermalam di rongga hidungnya.\""
+   },
+   {
+    "title": "Sepertiga malam terakhir",
+    "inti": "Waktu terbaik untuk berdoa, meminta, dan memohon ampun. Kalau bangun sebelum Subuh, salat malam dan berdoalah.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 1145",
+    "url": "https://sunnah.com/bukhari:1145",
+    "ar": "يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ يَقُولُ مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Rabb kita turun setiap malam ke langit dunia ketika tersisa sepertiga malam terakhir. Dia berfirman: Siapa yang berdoa kepada-Ku, akan Aku kabulkan. Siapa yang meminta kepada-Ku, akan Aku beri. Siapa yang memohon ampun kepada-Ku, akan Aku ampuni.\""
+   },
+   {
+    "title": "Makan sahur",
+    "inti": "Hari ini Senin atau Kamis. Kalau berniat puasa sunnah, bangun untuk sahur.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 1923",
+    "url": "https://sunnah.com/bukhari:1923",
+    "ar": "تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً",
+    "text": "Dari Anas bin Malik, Nabi ﷺ bersabda: \"Makan sahurlah kalian, karena dalam sahur ada keberkahan.\"",
+    "hari": [
+     1,
+     4
+    ]
+   },
+   {
+    "title": "Puasa hari Senin",
+    "inti": "Nabi ﷺ berpuasa hari Senin, hari beliau dilahirkan dan hari wahyu pertama turun.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Muslim no. 1162",
+    "url": "https://sunnah.com/muslim:1162b",
+    "ar": "وَسُئِلَ عَنْ صَوْمِ يَوْمِ الاِثْنَيْنِ قَالَ ذَاكَ يَوْمٌ وُلِدْتُ فِيهِ وَيَوْمٌ بُعِثْتُ أَوْ أُنْزِلَ عَلَىَّ فِيهِ",
+    "text": "Dari Abu Qatadah: Nabi ﷺ ditanya tentang puasa hari Senin. Beliau menjawab: \"Itu hari aku dilahirkan, dan hari aku diutus atau wahyu diturunkan kepadaku.\"",
+    "hari": [
+     1
+    ]
+   },
+   {
+    "title": "Senin dan Kamis: pintu surga dibuka",
+    "inti": "Hari ampunan. Perbanyak amal dan segera berdamai dengan saudara yang sedang berselisih.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Muslim no. 2565",
+    "url": "https://sunnah.com/muslim:2565a",
+    "ar": "تُفْتَحُ أَبْوَابُ الْجَنَّةِ يَوْمَ الاِثْنَيْنِ وَيَوْمَ الْخَمِيسِ فَيُغْفَرُ لِكُلِّ عَبْدٍ لاَ يُشْرِكُ بِاللَّهِ شَيْئًا إِلاَّ رَجُلاً كَانَتْ بَيْنَهُ وَبَيْنَ أَخِيهِ شَحْنَاءُ فَيُقَالُ أَنْظِرُوا هَذَيْنِ حَتَّى يَصْطَلِحَا …",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Pintu-pintu surga dibuka pada hari Senin dan Kamis. Setiap hamba yang tidak menyekutukan Allah dengan sesuatu pun diampuni, kecuali orang yang sedang bermusuhan dengan saudaranya. Dikatakan: tundalah keduanya sampai mereka berdamai.\"",
+    "hari": [
+     1,
+     4
+    ]
    }
   ]
  },
@@ -76,8 +127,18 @@
  {
   "id": "wudu",
   "t": "04.45",
-  "n": "Setelah wudu",
+  "n": "Wudu dan bersiwak",
   "k": [
+   {
+    "title": "Bersiwak sebelum salat",
+    "inti": "Bersihkan gigi dengan siwak atau sikat gigi sebelum salat.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 887",
+    "url": "https://sunnah.com/bukhari:887",
+    "ar": "لَوْلاَ أَنْ أَشُقَّ عَلَى أُمَّتِي ـ أَوْ عَلَى النَّاسِ ـ لأَمَرْتُهُمْ بِالسِّوَاكِ مَعَ كُلِّ صَلاَةٍ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Seandainya tidak memberatkan umatku, atau manusia, niscaya aku perintahkan mereka bersiwak setiap kali salat.\""
+   },
    {
     "title": "Baca syahadat setelah wudu",
     "inti": "Selesai wudu, ucapkan dua kalimat syahadat.",
@@ -93,7 +154,7 @@
  {
   "id": "subuh",
   "t": "04.50",
-  "n": "Sebelum Subuh",
+  "n": "Salat Subuh",
   "k": [
    {
     "title": "Salat sunnah dua rakaat",
@@ -104,6 +165,16 @@
     "url": "https://sunnah.com/muslim:725a",
     "ar": "رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا.",
     "text": "Dari Aisyah, Nabi ﷺ bersabda: \"Dua rakaat fajar lebih baik daripada dunia dan seisinya.\""
+   },
+   {
+    "title": "Subuh dan Isya berjamaah",
+    "inti": "Salat Isya berjamaah seperti salat setengah malam, Subuh berjamaah seperti salat semalam penuh.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Muslim no. 656",
+    "url": "https://sunnah.com/muslim:656a",
+    "ar": "مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ",
+    "text": "Dari Utsman bin Affan, Nabi ﷺ bersabda: \"Siapa yang salat Isya berjamaah, seakan-akan ia salat setengah malam. Siapa yang salat Subuh berjamaah, seakan-akan ia salat semalam penuh.\""
    }
   ]
  },
@@ -281,9 +352,69 @@
   ]
  },
  {
+  "id": "jumat",
+  "t": "11.15",
+  "n": "Salat Jumat",
+  "hari": [
+   5
+  ],
+  "k": [
+   {
+    "title": "Mandi, bersiwak, dan memakai wangi",
+    "inti": "Hari Jumat: mandi, bersihkan gigi, dan pakai wewangian sebelum berangkat.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 880",
+    "url": "https://sunnah.com/bukhari:880",
+    "ar": "الْغُسْلُ يَوْمَ الْجُمُعَةِ وَاجِبٌ عَلَى كُلِّ مُحْتَلِمٍ، وَأَنْ يَسْتَنَّ، وَأَنْ يَمَسَّ طِيبًا إِنْ وَجَدَ",
+    "text": "Dari Abu Sa'id Al-Khudri, Nabi ﷺ bersabda: \"Mandi pada hari Jumat wajib bagi setiap orang yang sudah balig, juga bersiwak, dan memakai wewangian jika ada.\""
+   },
+   {
+    "title": "Berangkat lebih awal",
+    "inti": "Semakin awal datang ke masjid, semakin besar pahalanya, seperti berkurban unta.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 881",
+    "url": "https://sunnah.com/bukhari:881",
+    "ar": "مَنِ اغْتَسَلَ يَوْمَ الْجُمُعَةِ غُسْلَ الْجَنَابَةِ ثُمَّ رَاحَ فَكَأَنَّمَا قَرَّبَ بَدَنَةً … فَإِذَا خَرَجَ الإِمَامُ حَضَرَتِ الْمَلاَئِكَةُ يَسْتَمِعُونَ الذِّكْرَ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Siapa yang mandi pada hari Jumat seperti mandi junub lalu berangkat (di waktu pertama), seakan-akan ia berkurban seekor unta. … Ketika imam keluar, para malaikat hadir mendengarkan khutbah.\""
+   },
+   {
+    "title": "Diam saat khutbah",
+    "inti": "Dengarkan khutbah. Jangan berbicara, bahkan untuk menyuruh orang lain diam.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 934",
+    "url": "https://sunnah.com/bukhari:934",
+    "ar": "إِذَا قُلْتَ لِصَاحِبِكَ يَوْمَ الْجُمُعَةِ أَنْصِتْ وَالإِمَامُ يَخْطُبُ فَقَدْ لَغَوْتَ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Jika engkau berkata kepada temanmu pada hari Jumat 'diamlah', sementara imam berkhutbah, maka engkau telah berbuat sia-sia.\""
+   },
+   {
+    "title": "Waktu mustajab hari Jumat",
+    "inti": "Ada satu saat di hari Jumat ketika doa dikabulkan. Perbanyak doa hari ini.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 935",
+    "url": "https://sunnah.com/bukhari:935",
+    "ar": "فِيهِ سَاعَةٌ لاَ يُوَافِقُهَا عَبْدٌ مُسْلِمٌ وَهْوَ قَائِمٌ يُصَلِّي يَسْأَلُ اللَّهَ تَعَالَى شَيْئًا إِلاَّ أَعْطَاهُ إِيَّاهُ",
+    "text": "Dari Abu Hurairah: Rasulullah ﷺ menyebut hari Jumat dan bersabda: \"Di dalamnya ada satu saat, tidaklah seorang hamba muslim bertepatan dengannya dalam keadaan berdiri salat meminta sesuatu kepada Allah, melainkan Allah memberikannya.\""
+   },
+   {
+    "title": "Empat rakaat setelah Jumat",
+    "inti": "Setelah salat Jumat, salat sunnah empat rakaat.",
+    "latin": "",
+    "note": "Salat Jumat wajib bagi laki-laki. Yang tidak salat Jumat tetap salat Zuhur.",
+    "src": "HR. Muslim no. 881",
+    "url": "https://sunnah.com/muslim:881a",
+    "ar": "إِذَا صَلَّى أَحَدُكُمُ الْجُمُعَةَ فَلْيُصَلِّ بَعْدَهَا أَرْبَعًا",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Apabila salah seorang dari kalian telah salat Jumat, hendaklah ia salat empat rakaat sesudahnya.\""
+   }
+  ]
+ },
+ {
   "id": "zuhur",
   "t": "11.45",
-  "n": "Sebelum dan sesudah Zuhur",
+  "n": "Salat Zuhur",
   "k": [
    {
     "title": "Salat sunnah rawatib",
@@ -294,6 +425,26 @@
     "url": "https://sunnah.com/bukhari:1180",
     "ar": "حَفِظْتُ مِنَ النَّبِيِّ صلى الله عليه وسلم عَشْرَ رَكَعَاتٍ رَكْعَتَيْنِ قَبْلَ الظُّهْرِ، وَرَكْعَتَيْنِ بَعْدَهَا، وَرَكْعَتَيْنِ بَعْدَ الْمَغْرِبِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ بَعْدَ الْعِشَاءِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ، وَكَانَتْ سَاعَةً لاَ يُدْخَلُ عَلَى النَّبِيِّ صلى الله عليه وسلم فِيهَا.",
     "text": "Ibnu Umar berkata: Aku menghafal dari Nabi ﷺ sepuluh rakaat: dua rakaat sebelum Zuhur, dua rakaat sesudahnya, dua rakaat sesudah Magrib di rumahnya, dua rakaat sesudah Isya di rumahnya, dan dua rakaat sebelum salat Subuh. Itu saat orang tidak masuk menemui Nabi ﷺ."
+   },
+   {
+    "title": "Dua belas rakaat sehari",
+    "inti": "Rawatib sehari semalam: dua belas rakaat dibangunkan rumah di surga.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Muslim no. 728",
+    "url": "https://sunnah.com/muslim:728a",
+    "ar": "مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ",
+    "text": "Dari Ummu Habibah, Nabi ﷺ bersabda: \"Siapa yang salat dua belas rakaat dalam sehari semalam, dibangunkan untuknya sebuah rumah di surga.\""
+   },
+   {
+    "title": "Zikir setelah salat",
+    "inti": "Subhanallah 33 kali, alhamdulillah 33 kali, Allahu akbar 33 kali, lalu genapkan seratus dengan tahlil.",
+    "latin": "Subhanallah (33x), alhamdulillah (33x), Allahu akbar (33x), la ilaha illallahu wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir",
+    "note": "",
+    "src": "HR. Muslim no. 597",
+    "url": "https://sunnah.com/muslim:597a",
+    "ar": "مَنْ سَبَّحَ اللَّهَ فِي دُبُرِ كُلِّ صَلاَةٍ ثَلاَثًا وَثَلاَثِينَ وَحَمِدَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ وَكَبَّرَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ فَتِلْكَ تِسْعَةٌ وَتِسْعُونَ وَقَالَ تَمَامَ الْمِائَةِ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Siapa yang bertasbih kepada Allah setiap selesai salat 33 kali, bertahmid 33 kali, dan bertakbir 33 kali, itu 99, lalu menggenapkan seratus dengan: La ilaha illallah wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir, maka dosa-dosanya diampuni walaupun sebanyak buih di lautan.\""
    }
   ]
  },
@@ -345,6 +496,16 @@
     "url": "https://sunnah.com/bukhari:574",
     "ar": "مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ.",
     "text": "Dari Abu Musa, Rasulullah ﷺ bersabda: \"Siapa yang mengerjakan dua salat pada waktu sejuk, ia masuk surga.\" Maksudnya Subuh dan Asar."
+   },
+   {
+    "title": "Zikir setelah salat",
+    "inti": "Subhanallah 33 kali, alhamdulillah 33 kali, Allahu akbar 33 kali, lalu genapkan seratus dengan tahlil.",
+    "latin": "Subhanallah (33x), alhamdulillah (33x), Allahu akbar (33x), la ilaha illallahu wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir",
+    "note": "",
+    "src": "HR. Muslim no. 597",
+    "url": "https://sunnah.com/muslim:597a",
+    "ar": "مَنْ سَبَّحَ اللَّهَ فِي دُبُرِ كُلِّ صَلاَةٍ ثَلاَثًا وَثَلاَثِينَ وَحَمِدَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ وَكَبَّرَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ فَتِلْكَ تِسْعَةٌ وَتِسْعُونَ وَقَالَ تَمَامَ الْمِائَةِ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Siapa yang bertasbih kepada Allah setiap selesai salat 33 kali, bertahmid 33 kali, dan bertakbir 33 kali, itu 99, lalu menggenapkan seratus dengan: La ilaha illallah wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir, maka dosa-dosanya diampuni walaupun sebanyak buih di lautan.\""
    }
   ]
  },
@@ -393,6 +554,33 @@
   ]
  },
  {
+  "id": "maghrib",
+  "t": "18.01",
+  "n": "Salat Magrib",
+  "k": [
+   {
+    "title": "Salat sebelum Magrib",
+    "inti": "Di antara azan dan iqamah Magrib, salat dua rakaat bagi yang mau.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Bukhari no. 1183",
+    "url": "https://sunnah.com/bukhari:1183",
+    "ar": "صَلُّوا قَبْلَ صَلاَةِ الْمَغْرِبِ، قَالَ فِي الثَّالِثَةِ لِمَنْ شَاءَ، كَرَاهِيَةَ أَنْ يَتَّخِذَهَا النَّاسُ سُنَّةً",
+    "text": "Dari Abdullah bin Mughaffal, Nabi ﷺ bersabda: \"Salatlah sebelum salat Magrib.\" Pada kali ketiga beliau berkata: \"Bagi yang mau,\" karena khawatir orang menganggapnya kebiasaan yang wajib."
+   },
+   {
+    "title": "Zikir setelah salat",
+    "inti": "Subhanallah 33 kali, alhamdulillah 33 kali, Allahu akbar 33 kali, lalu genapkan seratus dengan tahlil.",
+    "latin": "Subhanallah (33x), alhamdulillah (33x), Allahu akbar (33x), la ilaha illallahu wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir",
+    "note": "",
+    "src": "HR. Muslim no. 597",
+    "url": "https://sunnah.com/muslim:597a",
+    "ar": "مَنْ سَبَّحَ اللَّهَ فِي دُبُرِ كُلِّ صَلاَةٍ ثَلاَثًا وَثَلاَثِينَ وَحَمِدَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ وَكَبَّرَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ فَتِلْكَ تِسْعَةٌ وَتِسْعُونَ وَقَالَ تَمَامَ الْمِائَةِ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Siapa yang bertasbih kepada Allah setiap selesai salat 33 kali, bertahmid 33 kali, dan bertakbir 33 kali, itu 99, lalu menggenapkan seratus dengan: La ilaha illallah wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir, maka dosa-dosanya diampuni walaupun sebanyak buih di lautan.\""
+   }
+  ]
+ },
+ {
   "id": "malam",
   "t": "18.00",
   "n": "Menjelang malam",
@@ -406,6 +594,43 @@
     "url": "https://sunnah.com/bukhari:5623",
     "ar": "إِذَا كَانَ جُنْحُ اللَّيْلِ أَوْ أَمْسَيْتُمْ فَكُفُّوا صِبْيَانَكُمْ، فَإِنَّ الشَّيَاطِينَ تَنْتَشِرُ حِينَئِذٍ، فَإِذَا ذَهَبَ سَاعَةٌ مِنَ اللَّيْلِ فَحُلُّوهُمْ، فَأَغْلِقُوا الأَبْوَابَ وَاذْكُرُوا اسْمَ اللَّهِ، فَإِنَّ الشَّيْطَانَ لاَ يَفْتَحُ بَابًا مُغْلَقًا، وَأَوْكُوا قِرَبَكُمْ وَاذْكُرُوا اسْمَ اللَّهِ، وَخَمِّرُوا آنِيَتَكُمْ وَاذْكُرُوا اسْمَ اللَّهِ، وَلَوْ أَنْ تَعْرُضُوا عَلَيْهَا شَيْئًا، وَأَطْفِئُوا مَصَابِيحَكُمْ.",
     "text": "Dari Jabir bin Abdullah, Rasulullah ﷺ bersabda: \"Apabila malam mulai gelap atau kalian memasuki petang, tahanlah anak-anak kalian, karena setan bertebaran saat itu. Apabila telah berlalu sesaat dari malam, lepaskanlah mereka. Tutuplah pintu dan sebutlah nama Allah, karena setan tidak membuka pintu yang tertutup. Ikatlah wadah air kalian dan sebutlah nama Allah. Tutuplah bejana kalian dan sebutlah nama Allah, walau hanya dengan meletakkan sesuatu di atasnya. Dan padamkanlah lampu-lampu kalian.\""
+   }
+  ]
+ },
+ {
+  "id": "isya",
+  "t": "19.15",
+  "n": "Salat Isya",
+  "k": [
+   {
+    "title": "Subuh dan Isya berjamaah",
+    "inti": "Salat Isya berjamaah seperti salat setengah malam, Subuh berjamaah seperti salat semalam penuh.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Muslim no. 656",
+    "url": "https://sunnah.com/muslim:656a",
+    "ar": "مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ",
+    "text": "Dari Utsman bin Affan, Nabi ﷺ bersabda: \"Siapa yang salat Isya berjamaah, seakan-akan ia salat setengah malam. Siapa yang salat Subuh berjamaah, seakan-akan ia salat semalam penuh.\""
+   },
+   {
+    "title": "Witir sebelum tidur",
+    "inti": "Kalau khawatir tidak bangun di akhir malam, salat witir sebelum tidur. Kalau yakin bangun, witir di akhir malam lebih utama.",
+    "latin": "",
+    "note": "",
+    "src": "HR. Muslim no. 755",
+    "url": "https://sunnah.com/muslim:755a",
+    "ar": "مَنْ خَافَ أَنْ لاَ يَقُومَ مِنْ آخِرِ اللَّيْلِ فَلْيُوتِرْ أَوَّلَهُ وَمَنْ طَمِعَ أَنْ يَقُومَ آخِرَهُ فَلْيُوتِرْ آخِرَ اللَّيْلِ فَإِنَّ صَلاَةَ آخِرِ اللَّيْلِ مَشْهُودَةٌ وَذَلِكَ أَفْضَلُ",
+    "text": "Dari Jabir, Nabi ﷺ bersabda: \"Siapa yang khawatir tidak bangun di akhir malam, hendaklah ia witir di awal malam. Siapa yang berharap bangun di akhir malam, hendaklah ia witir di akhir malam, karena salat di akhir malam disaksikan (para malaikat), dan itu lebih utama.\""
+   },
+   {
+    "title": "Zikir setelah salat",
+    "inti": "Subhanallah 33 kali, alhamdulillah 33 kali, Allahu akbar 33 kali, lalu genapkan seratus dengan tahlil.",
+    "latin": "Subhanallah (33x), alhamdulillah (33x), Allahu akbar (33x), la ilaha illallahu wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir",
+    "note": "",
+    "src": "HR. Muslim no. 597",
+    "url": "https://sunnah.com/muslim:597a",
+    "ar": "مَنْ سَبَّحَ اللَّهَ فِي دُبُرِ كُلِّ صَلاَةٍ ثَلاَثًا وَثَلاَثِينَ وَحَمِدَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ وَكَبَّرَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ فَتِلْكَ تِسْعَةٌ وَتِسْعُونَ وَقَالَ تَمَامَ الْمِائَةِ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ",
+    "text": "Dari Abu Hurairah, Nabi ﷺ bersabda: \"Siapa yang bertasbih kepada Allah setiap selesai salat 33 kali, bertahmid 33 kali, dan bertakbir 33 kali, itu 99, lalu menggenapkan seratus dengan: La ilaha illallah wahdahu la syarika lah, lahul mulku wa lahul hamdu wa huwa 'ala kulli syai-in qadir, maka dosa-dosanya diampuni walaupun sebanyak buih di lautan.\""
    }
   ]
  },

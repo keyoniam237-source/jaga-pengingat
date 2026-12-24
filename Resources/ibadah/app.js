@@ -21,7 +21,9 @@ const ikon = {
   bel: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/></svg>'
 };
 
-let tab = '', S = [], D = null, galat = '';
+let tab = '', S = [], SEMUA = [], D = null, galat = '';
+// sunnah khusus hari tertentu (Jumat, Senin/Kamis) hanya tampil di harinya
+function saring() { const h = new Date().getDay(); S = SEMUA.filter((s) => !s.hari || s.hari.includes(h)).map((s) => Object.assign({}, s, { k: s.k.filter((k) => !k.hari || k.hari.includes(h)) })).filter((s) => s.k.length); }
 let waktu = MULAI.waktu || {}, bel = MULAI.bel || (WEB ? lokal.get('jagaku-ibadah-bel', {}) : {}), ingatQuran = MULAI.ingatQuran !== false;
 
 /* ---------- Sunnah ---------- */
@@ -72,7 +74,7 @@ function waktuSholat(date) {
   return out;
 }
 function rencana(p, g) {
-  const sb = kemenit(p.Subuh) ?? 290, tr = kemenit(p.Terbit) ?? 345, dz = kemenit(p.Dzuhur) ?? 715, as = kemenit(p.Ashar) ?? 915, mg = kemenit(p.Maghrib) ?? 1080;
+  const sb = kemenit(p.Subuh) ?? 290, tr = kemenit(p.Terbit) ?? 345, dz = kemenit(p.Dzuhur) ?? 715, as = kemenit(p.Ashar) ?? 915, mg = kemenit(p.Maghrib) ?? 1080, is = kemenit(p.Isya) ?? 1155;
   const B = kemenit(g.bangun) ?? sb - 20, T = kemenit(g.tidur) ?? 1290, K = kemenit(g.kerja) ?? 480, P = kemenit(g.pulang) ?? 1020, w = {};
   w.bangun = B; w.mandi = B + 10; w.wudu = B + 15;
   w.subuh = Math.max(sb + 2, B + 20); w.masjid = w.subuh + 5; w.pagi = Math.max(w.subuh + 25, w.masjid + 10);
@@ -80,11 +82,11 @@ function rencana(p, g) {
   w.olahraga = Math.min(Math.max(tr + 25, w.pagi + 15), w.sarapan - 30);
   w.kerja = K; w.salam = K + 15; w.duha = Math.min(Math.max(K + 60, tr + 60), dz - 30);
   w.zuhur = dz - 10; w.makan = dz + 35; w.siang = dz + 60;
-  w.asar = as + 3; w.pulang = P; w.petang = mg - 30; w.malam = mg + 5; w.tidur = T;
+  w.jumat = dz - 50; w.asar = as + 3; w.pulang = P; w.petang = mg - 30; w.maghrib = mg + 1; w.malam = mg + 5; w.isya = is + 3; w.tidur = T;
   const o = {}; for (const k in w) o[k] = kejam(w[k]); return o;
 }
 // Versi HP/web menghitung sendiri; di Mac dihitung aplikasinya lalu dikirim lewat segarkan()
-function susun() { if (!WEB) return; sholat = waktuSholat(new Date()); waktu = rencana(sholat, Object.assign({}, tebakan(), jadwalku)); }
+function susun() { if (SEMUA.length) saring(); if (!WEB) return; sholat = waktuSholat(new Date()); waktu = rencana(sholat, Object.assign({}, tebakan(), jadwalku)); }
 susun();
 const rel = (t) => { const b = kemenit(waktu.bangun) ?? 270; return (((kemenit(t) ?? 0) - b) % 1440 + 1440) % 1440; };
 const urut = () => S.slice().sort((a, b) => rel(jam(a)) - rel(jam(b)));
@@ -712,12 +714,12 @@ window.Jagaku = {
     if (t === 'quran' && id === 'lanjut') lihat.nanti = true;
     gambar();
   },
-  segarkan(o) { waktu = o.waktu || waktu; bel = o.bel || bel; if (o.sholat) sholat = o.sholat; if (o.kota) kota = o.kota; if (o.jadwalku) jadwalku = o.jadwalku; if (o.tema != null) document.documentElement.dataset.tema = o.tema; if (tab === 'sunnah') gambarSunnah(); },
+  segarkan(o) { if (SEMUA.length) saring(); waktu = o.waktu || waktu; bel = o.bel || bel; if (o.sholat) sholat = o.sholat; if (o.kota) kota = o.kota; if (o.jadwalku) jadwalku = o.jadwalku; if (o.tema != null) document.documentElement.dataset.tema = o.tema; if (tab === 'sunnah') gambarSunnah(); },
   level(v) { const m = APP.querySelector('.mic'); if (m) m.style.setProperty('--lv', v); }
 };
 document.documentElement.dataset.tema = MULAI.tema || '';
 if (WEB) document.addEventListener('visibilitychange', () => { if (!document.hidden) { susun(); if (tab === 'sunnah' && !sun.atur) gambarSunnah(); } });
-const siapS = fetch('sunnah.json').then((r) => r.json()).then((x) => { S = x; if (!sun.id) sun.id = sekarang(); if (tab === 'sunnah') gambarSunnah(); });
+const siapS = fetch('sunnah.json').then((r) => r.json()).then((x) => { SEMUA = x; saring(); if (!sun.id) sun.id = sekarang(); if (tab === 'sunnah') gambarSunnah(); });
 const siapQ = fetch('quran.json').then((r) => r.json()).then(async (x) => {
   x.V.forEach((v) => { v[0] = v[0].replace(/ ([\u06D6-\u06DC\u06E9])/g, '\u00a0$1'); });
   try { await Promise.all([document.fonts.load("20px Madinah", 'ٱللَّهِ'), document.fonts.load("20px 'Amiri Quran'", '۪'), document.fonts.load('20px Amiri', 'سورة')]); } catch (e) {}

@@ -122,6 +122,7 @@ final class AppActions {
     var testNotif: () -> Void = {}
     var showTouchBar: (TouchBarController.Mode) -> Void = { _ in }
     var agendaToday: () -> [AgendaItem] = { [] }
+    var agendaFor: (Date) -> [AgendaItem] = { _ in [] }
     var nextPrayer: () -> (name: String, date: Date)? = { nil }
     var location: LocationService?
 }

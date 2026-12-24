@@ -116,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         actions.showTouchBar = { [weak self] m in self?.touchBar.showMode(m) }
         actions.agendaToday = { [weak self] in self?.scheduler.agenda(for: Date()) ?? [] }
         actions.nextPrayer = { [weak self] in self?.scheduler.nextPrayer() }
+        actions.agendaFor = { [weak self] d in self?.scheduler.agenda(for: d) ?? [] }
         actions.location = location
     }
 

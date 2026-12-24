@@ -54,7 +54,10 @@ struct MainView: View {
     }
 
     private var launcher: some View {
-        MenuLauncher(name: launcherName) { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } }
+        let open: (Page) -> Void = { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } }
+        return MenuLauncher(name: launcherName,
+                            header: AnyView(DailyDashboard(store: store, actions: actions, name: launcherName, open: open)),
+                            pick: open)
     }
 
     @ViewBuilder private func destination(_ p: Page) -> some View {
@@ -81,6 +84,7 @@ struct MainView: View {
 /// Layar pertama: semua menu sebagai kotak besar.
 struct MenuLauncher: View {
     var name: String = ""
+    var header: AnyView? = nil
     let pick: (Page) -> Void
 
     struct Group { let title: String; let note: String; let tint: Color; let pages: [Page] }
@@ -107,7 +111,16 @@ struct MenuLauncher: View {
             let tw = (cw - CGFloat(cols - 1) * 14) / CGFloat(cols)
             ScrollView {
                 VStack(alignment: .leading, spacing: 30) {
-                    TimelineView(.periodic(from: Date(), by: 30)) { ctx in hero(ctx.date) }
+                    if let header = header {
+                        header
+                        HStack(spacing: 10) {
+                            Text("Menu").font(.system(size: 20, weight: .bold))
+                            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+                        }
+                        .padding(.top, 4)
+                    } else {
+                        TimelineView(.periodic(from: Date(), by: 30)) { ctx in hero(ctx.date) }
+                    }
                     section(g[0], cols); section(g[1], cols)
                     if cols >= 5 {
                         HStack(alignment: .top, spacing: 14) {
@@ -166,6 +179,335 @@ struct MenuLauncher: View {
     }
 }
 
+// MARK: - Dasbor harian (layar pertama)
+
+struct DailyDashboard: View {
+    @ObservedObject var store: Store
+    let actions: AppActions
+    var name: String = ""
+    let open: (Page) -> Void
+
+    @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
+    @State private var sel = Calendar.current.startOfDay(for: Date())
+
+    static let blue = Color(red: 0.20, green: 0.45, blue: 0.86)
+    static let teal = Color(red: 0.05, green: 0.55, blue: 0.47)
+    static let violet = Color(red: 0.49, green: 0.33, blue: 0.85)
+    static let amber = Color(red: 0.93, green: 0.58, blue: 0.16)
+    static let rose = Color(red: 0.90, green: 0.30, blue: 0.40)
+
+    private static func fmt(_ f: String) -> DateFormatter { let d = DateFormatter(); d.locale = Locale(identifier: "id_ID"); d.dateFormat = f; return d }
+    private static let fDate = fmt("EEEE, d MMMM yyyy"), fMonth = fmt("MMMM yyyy"), fDay = fmt("EEEE, d MMM"),
+                       fHM = fmt("HH.mm"), fSec = fmt("ss"), fKey = fmt("yyyy-MM-dd")
+    private let panelH: CGFloat = 372
+    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.firstWeekday = 2; c.locale = Locale(identifier: "id_ID"); return c }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            TimelineView(.periodic(from: Date(), by: 1)) { ctx in hero(ctx.date) }
+            HStack(alignment: .top, spacing: 16) {
+                calendarPanel.frame(width: 312)
+                TimelineView(.periodic(from: Date(), by: 60)) { ctx in agendaPanel(ctx.date) }
+                    .frame(maxWidth: .infinity)
+                tasksPanel.frame(width: 330)
+            }
+            .frame(height: panelH)
+        }
+    }
+
+    // MARK: Bagian atas: sapaan, jam, sholat berikutnya
+
+    private func salam(_ d: Date) -> String {
+        let s = MenuLauncher.salam(d)
+        return name.isEmpty ? s : "\(s), \(name)"
+    }
+
+    private func hero(_ now: Date) -> some View {
+        HStack(alignment: .center, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(Self.fDate.string(from: now).uppercased() + "  ·  " + Hijri.text(for: now, offset: store.config.prayer.hijriOffset).uppercased())
+                    .font(.system(size: 11.5, weight: .semibold)).tracking(1.1).foregroundColor(.secondary).lineLimit(1)
+                Text(salam(now)).font(.system(size: 34, weight: .bold)).tracking(-0.6).lineLimit(1)
+                Text(ringkasan(now)).font(.system(size: 14.5)).foregroundColor(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 12)
+            if let np = actions.nextPrayer() {
+                Button { open(.prayer) } label: {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle().fill(Self.teal.opacity(0.18))
+                            Image(systemName: "moon.stars.fill").font(.system(size: 17)).foregroundColor(Self.teal)
+                        }.frame(width: 42, height: 42)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(np.name) · \(Self.fHM.string(from: np.date))").font(.system(size: 15, weight: .semibold))
+                            Text("\(Scheduler.countdown(to: np.date, from: now)) lagi").font(.system(size: 12.5)).foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(panelBG(16))
+                }.buttonStyle(.plain)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(Self.fHM.string(from: now)).font(.system(size: 40, weight: .semibold, design: .rounded))
+                Text(Self.fSec.string(from: now)).font(.system(size: 17, weight: .semibold, design: .rounded)).foregroundColor(.secondary)
+            }
+            .monospacedDigit()
+            .padding(.horizontal, 18).padding(.vertical, 6)
+            .background(panelBG(16))
+        }
+    }
+
+    private func ringkasan(_ now: Date) -> String {
+        let today = Store.todayKey
+        let todos = store.config.todos, left = todos.filter { !$0.isDone(today: today) }.count
+        let rest = actions.agendaToday().filter { $0.date > now }.count
+        var p: [String] = []
+        p.append(rest == 0 ? "Agenda hari ini sudah selesai" : "\(rest) agenda lagi hari ini")
+        if !todos.isEmpty { p.append(left == 0 ? "semua tugas beres" : "\(left) tugas belum selesai") }
+        return p.joined(separator: " · ")
+    }
+
+    // MARK: Kalender
+
+    private var calendarPanel: some View {
+        let days = monthDays()
+        let marks = monthMarks()
+        let todayKey = Self.fKey.string(from: Date())
+        let selKey = Self.fKey.string(from: sel)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(Self.fMonth.string(from: month).capitalized).font(.system(size: 16, weight: .bold))
+                Spacer()
+                navBtn("chevron.left") { shift(-1) }
+                Button("Hari ini") { month = cal.date(from: cal.dateComponents([.year, .month], from: Date())) ?? Date(); sel = cal.startOfDay(for: Date()) }
+                    .buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundColor(Self.blue)
+                navBtn("chevron.right") { shift(1) }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 4) {
+                ForEach(["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"], id: \.self) { d in
+                    Text(d).font(.system(size: 10.5, weight: .semibold)).foregroundColor(d == "Jum" ? Self.teal : .secondary)
+                }
+                ForEach(Array(days.enumerated()), id: \.offset) { _, d in
+                    if let d = d {
+                        let k = Self.fKey.string(from: d), isToday = k == todayKey, isSel = k == selKey
+                        Button { sel = d } label: {
+                            VStack(spacing: 2) {
+                                Text("\(cal.component(.day, from: d))")
+                                    .font(.system(size: 13, weight: isToday ? .bold : .medium))
+                                    .foregroundColor(isToday ? .white : .primary)
+                                    .frame(width: 30, height: 30)
+                                    .background(Circle().fill(isToday ? Self.blue : Color.clear))
+                                    .overlay(Circle().stroke(isSel && !isToday ? Self.blue : .clear, lineWidth: 1.5))
+                                HStack(spacing: 2) {
+                                    ForEach(marks[k] ?? [], id: \.self) { c in Circle().fill(c).frame(width: 4, height: 4) }
+                                }.frame(height: 4)
+                            }
+                            .frame(maxWidth: .infinity).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    } else {
+                        Color.clear.frame(height: 36)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 12) {
+                legend(Self.amber, "Tenggat"); legend(Self.violet, "To-do"); legend(Self.blue, "Pengingat")
+            }
+        }
+        .padding(16)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(panelBG(20))
+    }
+
+    private func navBtn(_ sym: String, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Image(systemName: sym).font(.system(size: 11, weight: .bold)).frame(width: 24, height: 24)
+                .background(Circle().fill(Color.primary.opacity(0.06)))
+        }.buttonStyle(.plain)
+    }
+    private func legend(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 5) { Circle().fill(c).frame(width: 6, height: 6); Text(t).font(.system(size: 11)).foregroundColor(.secondary) }
+    }
+    private func shift(_ n: Int) { if let m = cal.date(byAdding: .month, value: n, to: month) { month = m } }
+
+    private func monthDays() -> [Date?] {
+        guard let range = cal.range(of: .day, in: .month, for: month) else { return [] }
+        let lead = (cal.component(.weekday, from: month) + 5) % 7   // Senin = 0
+        var out: [Date?] = Array(repeating: nil, count: lead)
+        for d in range { out.append(cal.date(byAdding: .day, value: d - 1, to: month)) }
+        while out.count % 7 != 0 { out.append(nil) }
+        return out
+    }
+
+    /// Titik warna di kalender: tenggat PR/tugas, to-do, pengingat.
+    private func monthMarks() -> [String: [Color]] {
+        let cfg = store.config
+        var m: [String: [Color]] = [:]
+        let due = Set(cfg.homework.filter { !$0.done && UserType.allows($0, in: cfg.schools) }.map { $0.due })
+        let todayKey = Self.fKey.string(from: Date())
+        let openTodos = cfg.todos.contains { !$0.isDone(today: Store.todayKey) }
+        for d in monthDays().compactMap({ $0 }) {
+            let k = Self.fKey.string(from: d); var c: [Color] = []
+            if due.contains(k) { c.append(Self.amber) }
+            if k == todayKey && openTodos { c.append(Self.violet) }
+            let wd = Calendar.current.component(.weekday, from: d)
+            if cfg.reminders.contains(where: { $0.enabled && $0.days.contains(wd) }) { c.append(Self.blue) }
+            if !c.isEmpty { m[k] = c }
+        }
+        return m
+    }
+
+    // MARK: Agenda hari terpilih
+
+    private func agendaPanel(_ now: Date) -> some View {
+        let isToday = cal.isDate(sel, inSameDayAs: now)
+        let items = actions.agendaFor(isToday ? now : sel)
+        let nowIdx = isToday ? (items.firstIndex { $0.date > now } ?? items.count) : -1
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: "calendar").foregroundColor(Self.blue)
+                Text(isToday ? "Agenda hari ini" : "Agenda " + Self.fDay.string(from: sel)).font(.system(size: 16, weight: .bold))
+                Spacer()
+                Text("\(items.count) kegiatan").font(.system(size: 12)).foregroundColor(.secondary)
+                Button { open(.schedule) } label: { Image(systemName: "plus").font(.system(size: 11, weight: .bold)).frame(width: 24, height: 24).background(Circle().fill(Color.primary.opacity(0.06))) }
+                    .buttonStyle(.plain).help("Tambah jadwal")
+            }
+            if items.isEmpty {
+                Spacer()
+                VStack(spacing: 8) {
+                    Image(systemName: "sparkles").font(.system(size: 26)).foregroundColor(.secondary)
+                    Text("Tidak ada agenda di hari ini.").foregroundColor(.secondary)
+                }.frame(maxWidth: .infinity)
+                Spacer()
+            } else {
+                ScrollViewReader { sv in
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                                if i == nowIdx { nowLine(now).id("now") }
+                                agendaRow(it, past: isToday && it.date <= now)
+                            }
+                            if nowIdx == items.count { nowLine(now).id("now") }
+                        }
+                    }
+                    .onAppear { if nowIdx >= 0 { sv.scrollTo("now", anchor: .center) } }
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(panelBG(20))
+    }
+
+    private func kindColor(_ it: AgendaItem) -> Color {
+        switch it.kind { case .prayer, .puasa: return Self.teal; case .school: return Self.amber; case .reminder: return Self.blue }
+    }
+
+    private func agendaRow(_ it: AgendaItem, past: Bool) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text(Self.fHM.string(from: it.date)).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
+                .foregroundColor(.secondary).frame(width: 44, alignment: .leading)
+            RoundedRectangle(cornerRadius: 2).fill(kindColor(it)).frame(width: 3, height: 30)
+            Image(systemName: it.symbol).font(.system(size: 13, weight: .semibold)).foregroundColor(kindColor(it)).frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(it.title).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                if !it.detail.isEmpty { Text(it.detail).font(.system(size: 11.5)).foregroundColor(.secondary).lineLimit(1) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 5)
+        .opacity(past ? 0.42 : 1)
+    }
+
+    private func nowLine(_ now: Date) -> some View {
+        HStack(spacing: 6) {
+            Text(Self.fHM.string(from: now)).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit()
+                .foregroundColor(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Self.rose))
+            Rectangle().fill(Self.rose).frame(height: 1.5)
+        }.padding(.vertical, 4)
+    }
+
+    // MARK: Tugas: to-do dan tenggat
+
+    private var tasksPanel: some View {
+        let today = Store.todayKey
+        let todos = store.config.todos
+        let done = todos.filter { $0.isDone(today: today) }.count
+        let shown = todos.sorted { !$0.isDone(today: today) && $1.isDone(today: today) }.prefix(5)
+        let cfg = store.config
+        let todayKey = Self.fKey.string(from: Date())
+        let soon = cfg.homework.filter { !$0.done && !$0.due.isEmpty && $0.due >= todayKey && UserType.allows($0, in: cfg.schools) }
+            .sorted { $0.due < $1.due }.prefix(3)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().stroke(Self.violet.opacity(0.18), lineWidth: 4)
+                    Circle().trim(from: 0, to: todos.isEmpty ? 0 : CGFloat(done) / CGFloat(todos.count))
+                        .stroke(Self.violet, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+                }.frame(width: 24, height: 24)
+                Text("Tugas").font(.system(size: 16, weight: .bold))
+                Spacer()
+                Text("\(done)/\(todos.count) selesai").font(.system(size: 12)).foregroundColor(.secondary)
+            }
+            if todos.isEmpty {
+                Text("Belum ada to-do. Tambahkan di menu To-do.").font(.system(size: 13)).foregroundColor(.secondary).padding(.vertical, 6)
+            }
+            ForEach(Array(shown)) { t in
+                let isDone = t.isDone(today: today)
+                Button {
+                    if let i = store.config.todos.firstIndex(where: { $0.id == t.id }) { store.config.todos[i].toggle(today: today) }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: isDone ? "checkmark.circle.fill" : "circle").font(.system(size: 16))
+                            .foregroundColor(isDone ? Self.violet : .secondary)
+                        Text(t.title).font(.system(size: 13.5)).strikethrough(isDone).foregroundColor(isDone ? .secondary : .primary).lineLimit(1)
+                        Spacer(minLength: 0)
+                        if t.daily { Image(systemName: "repeat").font(.system(size: 10)).foregroundColor(.secondary) }
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+            if !soon.isEmpty {
+                Divider().padding(.vertical, 2)
+                Text("TENGGAT TERDEKAT").font(.system(size: 10.5, weight: .semibold)).tracking(0.8).foregroundColor(.secondary)
+                ForEach(Array(soon)) { h in
+                    HStack(spacing: 10) {
+                        Image(systemName: h.kind == "ujian" ? "doc.text.magnifyingglass" : "pencil")
+                            .font(.system(size: 12)).foregroundColor(Self.amber).frame(width: 18)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(h.title.isEmpty ? h.subject : h.title).font(.system(size: 13)).lineLimit(1)
+                            if !h.subject.isEmpty && !h.title.isEmpty { Text(h.subject).font(.system(size: 11)).foregroundColor(.secondary).lineLimit(1) }
+                        }
+                        Spacer(minLength: 0)
+                        Text(sisa(h.due)).font(.system(size: 11, weight: .semibold))
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(Capsule().fill(Self.amber.opacity(0.16))).foregroundColor(Self.amber)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            Button { open(.todo) } label: {
+                HStack { Text("Buka semua tugas").font(.system(size: 12.5, weight: .semibold)); Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold)) }
+                    .foregroundColor(Self.violet)
+            }.buttonStyle(.plain)
+        }
+        .padding(16)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(panelBG(20))
+    }
+
+    private func sisa(_ due: String) -> String {
+        guard let d = Self.fKey.date(from: due) else { return due }
+        let n = cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: d).day ?? 0
+        return n <= 0 ? "Hari ini" : n == 1 ? "Besok" : "\(n) hari"
+    }
+
+    private func panelBG(_ r: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: r, style: .continuous).fill(Color.neonCard)
+            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
+            .shadow(color: .black.opacity(0.05), radius: 6, y: 2)
+    }
+}
+
 struct MenuTile: View {
     let page: Page
     var tint: Color = .neonCyan
@@ -193,13 +535,13 @@ struct MenuTile: View {
                         .frame(width: 28, height: 28)
                         .background(Circle().fill(hover ? tint : Color.primary.opacity(0.05)))
                 }
-                Spacer(minLength: 18)
+                Spacer(minLength: 12)
                 Text(page.title).font(.system(size: 17, weight: .semibold)).foregroundColor(.primary).lineLimit(1)
                 Text(page.blurb).font(.system(size: 12.5)).foregroundColor(.secondary).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             }
             .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 158, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
             .background(
                 ZStack {
                     shape.fill(Color.neonCard)

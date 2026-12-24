@@ -140,9 +140,30 @@ func menuSnap() {
     // layar semua menu (jendela utama)
     _ = NSApplication.shared
     NSApp.setActivationPolicy(.accessory)
-    let v = MenuLauncher(name: "Aim") { _ in }.frame(width: 1180, height: 1000)
+    let store = Store.shared
+    var cfg = store.config
+    cfg.prayer.city = "Surakarta"; cfg.prayer.latitude = -7.5755; cfg.prayer.longitude = 110.8243
+    var t1 = TodoItem(title: "Kirim poster Natal Mas Senno"); t1.done = true
+    cfg.todos = [TodoItem(title: "Cek laporan Jaga Kasir"), t1, TodoItem(title: "Olahraga 30 menit", daily: true), TodoItem(title: "Balas pesan klien cleaning")]
+    var r1 = Reminder(); r1.hour = 9; r1.minute = 0; r1.title = "Meeting tim JAGA"
+    var r2 = Reminder(); r2.hour = 19; r2.minute = 30; r2.title = "Gym: dada dan bahu"
+    cfg.reminders = [r1, r2]
+    let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+    let d2 = f.string(from: Calendar.current.date(byAdding: .day, value: 2, to: Date())!)
+    let d6 = f.string(from: Calendar.current.date(byAdding: .day, value: 6, to: Date())!)
+    cfg.homework = [Homework(profileId: "", subject: "Jaga Kosan", title: "Rilis fitur tagihan", kind: "tugas", due: d2),
+                    Homework(profileId: "", subject: "Udang Keju", title: "Konten Tahun Baru", kind: "tugas", due: d6)]
+    store.config = cfg
+    let sched = Scheduler(store: store)
+    let acts = AppActions()
+    acts.agendaToday = { sched.agenda(for: Date()) }
+    acts.agendaFor = { sched.agenda(for: $0) }
+    acts.nextPrayer = { sched.nextPrayer() }
+    let v = MenuLauncher(name: "Aim", header: AnyView(DailyDashboard(store: store, actions: acts, name: "Aim", open: { _ in }))) { _ in }
+        .frame(width: 1280, height: 1180).preferredColorScheme(.dark)
     let host = NSHostingView(rootView: v)
-    host.frame = NSRect(x: 0, y: 0, width: 1180, height: 1000)
+    host.frame = NSRect(x: 0, y: 0, width: 1280, height: 1180)
+    host.appearance = NSAppearance(named: .darkAqua)
     let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
     win.contentView = host
     win.orderFront(nil); host.layoutSubtreeIfNeeded()

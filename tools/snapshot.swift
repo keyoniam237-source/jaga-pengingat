@@ -138,7 +138,10 @@ func ibadah() {
 func menuSnap() {
     try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
     // layar semua menu (jendela utama)
-    let menu = ImageRenderer(content: VStack(alignment: .leading, spacing: 26) {
+    _ = NSApplication.shared
+    NSApp.setActivationPolicy(.accessory)
+    let v = VStack(alignment: .leading, spacing: 26) {
+        Text("Jagaku").font(.system(size: 34, weight: .bold))
         ForEach(MenuLauncher.groups, id: \.0) { g in
             VStack(alignment: .leading, spacing: 12) {
                 Text(g.0.uppercased()).font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
@@ -147,10 +150,18 @@ func menuSnap() {
                 }
             }
         }
-    }.padding(32).frame(width: 1100).background(Color(NSColor.windowBackgroundColor)))
-    menu.scale = 1.5
-    if let img = menu.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-       let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: "build/snapshots/0-menu.png")); print("ok menu") }
+    }.padding(32).frame(width: 1100, height: 1180, alignment: .top).background(Color(NSColor.windowBackgroundColor))
+    let host = NSHostingView(rootView: v)
+    host.frame = NSRect(x: 0, y: 0, width: 1100, height: 1180)
+    let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    win.contentView = host
+    win.orderFront(nil); host.layoutSubtreeIfNeeded()
+    RunLoop.current.run(until: Date().addingTimeInterval(1.0))
+    if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+        host.cacheDisplay(in: host.bounds, to: rep)
+        if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: "build/snapshots/0-menu.png")); print("ok menu") }
+    }
+    win.orderOut(nil)
 }
 
 @main

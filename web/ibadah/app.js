@@ -27,7 +27,7 @@ function saring() { const h = new Date().getDay(); S = SEMUA.filter((s) => !s.ha
 let waktu = MULAI.waktu || {}, bel = MULAI.bel || (WEB ? lokal.get('jagaku-ibadah-bel', {}) : {}), ingatQuran = MULAI.ingatQuran !== false;
 
 /* ---------- Sunnah ---------- */
-const sun = { id: '', i: 0, dx: 18, bag: 0, jml: 1, buka: false };
+const sun = { id: '', i: 0, dx: 18, bag: 0, jml: 1 };
 const jam = (s) => waktu[s.id] || s.t;
 
 /* ---------- Jadwalku: sunnah mengikuti jam bangun/tidur/kerja/pulang & waktu sholat di lokasi ---------- */
@@ -119,51 +119,55 @@ async function simpanJadwal(kosong) {
     const x = await kirim({ aksi: 'jadwalku', jadwal: j });
     if (x) window.Jagaku.segarkan(x);
   }
-  sun.atur = false; sun.id = sekarang(); sun.i = 0; sun.bag = 0; sun.buka = false; gambarSunnah();
+  sun.atur = false; sun.id = sekarang(); sun.i = 0; sun.bag = 0; gambarSunnah();
 }
 function datar() { return urut().flatMap((s) => s.k.map((k, i) => ({ s, k, i }))); }
 function gambarSunnah() {
   if (!S.length) return;
-  const u = urut(), s = S.find((x) => x.id === sun.id) || u[0], kini = sekarang();
+  const u = urut(), s = S.find((x) => x.id === sun.id) || u[0];
   sun.id = s.id; sun.i = batas(sun.i, 0, s.k.length - 1);
-  const lama = APP.querySelector('.ubin'), y = lama ? lama.scrollTop : -1;
-  const ubin = `<section class="ubin${sun.buka ? ' redup' : ''}"${sun.buka ? ' aria-hidden="true"' : ''}><header><div><h2>Sunnah hari ini</h2><p class="soft">${u.length} waktu, ${u.reduce((n, x) => n + x.k.length, 0)} hadis. Klik salah satu untuk membuka.</p></div><button class="btn atur" data-ak="jadwal">Jadwalku</button></header>
-<div class="grid">${u.map((x) => `<div class="kotak${x.id === kini ? ' kini' : ''}"><button class="go" data-go="${x.id}"><time>${jam(x)}</time><b>${esc(x.n)}</b><small>${x.id === kini ? 'Sekarang · ' : ''}${x.k.length} hadis</small><span class="cuplik">${esc(x.k[0].title)}</span></button><button class="bel${bel[x.id] ? ' on' : ''}" data-bel="${x.id}" aria-pressed="${!!bel[x.id]}" aria-label="Ingatkan ${esc(x.n)}" title="${bel[x.id] ? 'Pengingat menyala' : 'Pengingat mati'}">${ikon.bel}</button></div>`).join('')}</div></section>`;
-  let hp = '';
-  if (sun.buka) {
-    const k = s.k[sun.i], di = datar().findIndex((x) => x.s === s && x.i === sun.i);
-    hp = `<div class="lapis" data-ak="tutupHp"></div><div class="layar" role="dialog" aria-label="${esc(s.n)}"><div class="poni"></div>
-<header><button class="rnd kecil" data-ak="tutupHp" aria-label="Tutup">${ikon.kiri}</button><div><b>${jam(s)}</b><span>${esc(s.n)}</span></div><button class="bel${bel[s.id] ? ' on' : ''}" data-bel="${s.id}" aria-pressed="${!!bel[s.id]}" aria-label="Ingatkan ${esc(s.n)}">${ikon.bel}</button></header>
+  const k = s.k[sun.i], semua = datar(), di = semua.findIndex((x) => x.s === s && x.i === sun.i);
+  const lama = APP.querySelector('.jam'), y = lama ? lama.scrollTop : -1;
+  APP.innerHTML = `<section class="sun"><nav class="jam" aria-label="Sunnah sepanjang hari">${u.map((x) => `<div class="${x === s ? 'on' : ''}"><button class="go" data-go="${x.id}"${x === s ? ' aria-current="true"' : ''}><time>${jam(x)}</time><span>${esc(x.n)}</span></button><button class="bel${bel[x.id] ? ' on' : ''}" data-bel="${x.id}" aria-pressed="${!!bel[x.id]}" aria-label="Ingatkan ${esc(x.n)}" title="${bel[x.id] ? 'Pengingat menyala' : 'Pengingat mati'}">${ikon.bel}</button></div>`).join('')}</nav>
+<div class="isi"><header><b>${jam(s)}</b><span>${esc(s.n)}</span><button class="btn atur" data-ak="jadwal">Jadwalku</button></header>
 <article class="kartu masuk" style="--dx:${sun.dx}px"><h1>${esc(k.title)}</h1><p class="inti">${esc(k.inti)}</p>${k.latin ? `<p class="lat">${esc(k.latin)}</p>` : ''}
 <div class="hadis"><div class="ar" lang="ar">${esc(k.ar)}</div><div>${esc(k.text)}</div></div>
 <div class="kaki"><a href="${k.url}" data-url="${k.url}">${esc(k.src)}</a>${k.note ? `<span class="soft">${esc(k.note)}</span>` : ''}</div></article>
-<div class="pindah"><button class="rnd" data-ge="-1" aria-label="Sebelumnya"${di === 0 ? ' disabled' : ''}>${ikon.kiri}</button><span class="posisi"></span><button class="rnd" data-ge="1" aria-label="Berikutnya">${ikon.kanan}</button></div></div>`;
+<div class="pindah"><button class="rnd" data-ge="-1" aria-label="Sebelumnya"${di === 0 && !sun.bag ? ' disabled' : ''}>${ikon.kiri}</button><span class="posisi"></span><button class="rnd" data-ge="1" aria-label="Berikutnya">${ikon.kanan}</button></div></div></section>${sun.atur ? panelJadwal() : ''}`;
+  const j = APP.querySelector('.jam'), on = j.querySelector('.on');
+  if (j.scrollWidth > j.clientWidth + 4) on.scrollIntoView({ inline: 'center', block: 'nearest' });   // HP: deret jam mendatar
+  else {
+    if (y >= 0) j.scrollTop = y;
+    if (on.offsetTop < j.scrollTop || on.offsetTop + on.offsetHeight > j.scrollTop + j.clientHeight) j.scrollTop = on.offsetTop - j.clientHeight / 3;
   }
-  APP.innerHTML = ubin + hp + (sun.atur ? panelJadwal() : '');
-  const g = APP.querySelector('.ubin');
-  if (y >= 0) g.scrollTop = y;
-  else { const on = g.querySelector('.kini'); if (on) on.scrollIntoView({ block: 'center' }); }
-  if (sun.buka) muatHadis();
+  muatHadis();
 }
-function bukaSunnah(id) { sun.id = id; sun.i = 0; sun.dx = 18; sun.bag = 0; sun.buka = true; gambarSunnah(); }
-function tutupSunnah() { sun.buka = false; gambarSunnah(); }
 // Hadis panjang tidak digulir: hurufnya disesuaikan, dan kalau tetap tidak muat dibagi ke samping.
 const SELA = 34;
 const HP = () => matchMedia('(max-width:640px)').matches;
 function muatHadis() {
   const h = APP.querySelector('.hadis'); if (!h) return;
-  h.style.fontSize = '17px'; sun.jml = 1; sun.bag = 0; keBagian();   // bingkai HP: hadis digulir ke bawah di dalam kartu
+  if (HP()) {                       // HP: hadis digulir ke bawah di dalam kartu, tidak dipecah jadi banyak bagian
+    for (const e of h.children) e.style.columnWidth = '';
+    h.style.fontSize = '17px'; sun.jml = 1; sun.bag = 0; keBagian(); return;
+  }
+  for (const e of h.children) e.style.columnWidth = e.clientWidth + 'px';
+  const P = [...h.children], bagian = () => Math.max(...P.map((e) => Math.max(1, Math.round((e.scrollWidth + SELA) / (e.clientWidth + SELA)))));
+  let f = 20; for (; f > 16; f -= 0.5) { h.style.fontSize = f + 'px'; if (bagian() === 1) break; }
+  if (f <= 16) { f = 17; h.style.fontSize = f + 'px'; }
+  sun.jml = bagian(); sun.bag = Math.min(sun.bag, sun.jml - 1); keBagian();
 }
 function keBagian() {
+  APP.querySelectorAll('.hadis>div').forEach((e) => { e.scrollLeft = (e.classList.contains('ar') ? -1 : 1) * sun.bag * (e.clientWidth + SELA); });
   const n = S.find((x) => x.id === sun.id).k.length, a = datar(), di = a.findIndex((x) => x.s.id === sun.id && x.i === sun.i);
-  APP.querySelector('.posisi').textContent = `${sun.i + 1} dari ${n}`;
-  const [x, y] = APP.querySelectorAll('.pindah button'); x.disabled = di === 0; y.disabled = di === a.length - 1;
+  APP.querySelector('.posisi').textContent = `${sun.i + 1} dari ${n}` + (sun.jml > 1 ? `, bagian ${sun.bag + 1} dari ${sun.jml}` : '');
+  const [x, y] = APP.querySelectorAll('.pindah button'); x.disabled = di === 0 && !sun.bag; y.disabled = di === a.length - 1 && sun.bag === sun.jml - 1;
 }
 function geserSunnah(d) {
-  if (!sun.buka) return;
+  if (sun.bag + d >= 0 && sun.bag + d < sun.jml) { sun.bag += d; return keBagian(); }
   const a = datar(), i = a.findIndex((x) => x.s.id === sun.id && x.i === sun.i) + d;
   if (!a[i]) return;
-  sun.id = a[i].s.id; sun.i = a[i].i; sun.dx = 18 * d; sun.bag = 0; gambarSunnah();
+  sun.id = a[i].s.id; sun.i = a[i].i; sun.dx = 18 * d; sun.bag = d < 0 ? 99 : 0; gambarSunnah();
 }
 
 /* ---------- Quran ---------- */
@@ -387,7 +391,7 @@ const geser = (d) => { if (tab === 'sunnah') geserSunnah(d); else if (tab === 'q
 APP.addEventListener('click', (e) => {
   const el = e.target.closest('[data-go],[data-bel],[data-ge],[data-url],[data-buka],[data-ak],[data-a]'); if (!el || el.disabled) return;
   const d = el.dataset;
-  if (d.go) bukaSunnah(d.go);
+  if (d.go) { sun.id = d.go; sun.i = 0; sun.dx = 18; sun.bag = 0; gambarSunnah(); }
   else if (d.bel) { bel[d.bel] = !bel[d.bel]; kirim({ aksi: 'bel', id: d.bel, on: bel[d.bel] }); gambarSunnah(); }
   else if (d.ge) geser(+d.ge);
   else if (d.url) { e.preventDefault(); kirim({ aksi: 'tautan', url: d.url }); }
@@ -401,7 +405,6 @@ APP.addEventListener('click', (e) => {
   else if (d.ak === 'modeSimak') { henti(); rek.mode = 'simak'; gambarRekam(); }
   else if (d.ak === 'simakMulai') { if (smk.selesai || smk.pos) siapkanSimak(); mulaiSimak(); }
   else if (d.ak === 'simakStop') { berhentiSimak(); gambarSimak(); }
-  else if (d.ak === 'tutupHp') tutupSunnah();
   else if (d.ak === 'tutupJadwal') { sun.atur = false; gambarSunnah(); }
   else if (d.ak === 'simpanJadwal') simpanJadwal(false);
   else if (d.ak === 'otoJadwal') simpanJadwal(true);
@@ -423,7 +426,6 @@ addEventListener('keydown', (e) => {
   const kiri = e.key === 'ArrowLeft', kanan = e.key === 'ArrowRight';
   if (kiri || kanan) { e.preventDefault(); geser(tab === 'quran' ? (kiri ? 1 : -1) : (kanan ? 1 : -1)); }
   if (e.key === 'Escape' && tab === 'quran' && lihat.buka) { lihat.buka = false; gambarQuran(); }
-  if (e.key === 'Escape' && tab === 'sunnah' && sun.buka && !sun.atur) tutupSunnah();
 });
 // Usap dua jari di trackpad / Magic Mouse, dan seret dengan mouse
 let gx = 0, kunci = false, diam = 0;
@@ -436,7 +438,7 @@ addEventListener('wheel', (e) => {
 // Usap layar sentuh (HP & tablet)
 let tx0 = null, ty0 = 0;
 addEventListener('touchstart', (e) => {
-  if (e.touches.length !== 1 || sun.atur || e.target.closest('.ubin,.surah,.log,input,.arti,.lembar')) { tx0 = null; return; }
+  if (e.touches.length !== 1 || sun.atur || e.target.closest('.jam,.surah,.log,input,.arti,.lembar')) { tx0 = null; return; }
   tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY;
 }, { passive: true });
 addEventListener('touchend', (e) => {
@@ -707,7 +709,7 @@ window.Jagaku = {
     if (tab === 'rekam' && t !== 'rekam') { henti(); berhentiSimak(); }
     if (t === 'simak') { t = 'rekam'; rek.mode = 'simak'; }
     tab = t;
-    if (t === 'sunnah') { sun.id = id || (S.length ? sekarang() : ''); sun.i = 0; sun.bag = 0; sun.buka = !!id; }
+    if (t === 'sunnah') { sun.id = id || (S.length ? sekarang() : ''); sun.i = 0; sun.bag = 0; }
     if (t === 'quran' && id === 'lanjut' && D) return buka(berikut());
     if (t === 'quran' && id === 'lanjut') lihat.nanti = true;
     gambar();

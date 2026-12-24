@@ -4,98 +4,485 @@ import ServiceManagement
 
 // MARK: - Jadwal & Alarm
 
-struct SchedulePage: View {
-    @ObservedObject var store: Store
-    let actions: AppActions
+enum AlarmStyle {
+    static let blue = Color(red: 0.20, green: 0.45, blue: 0.86)
+    static let teal = Color(red: 0.05, green: 0.55, blue: 0.47)
+    static let violet = Color(red: 0.49, green: 0.33, blue: 0.85)
+    static let amber = Color(red: 0.93, green: 0.58, blue: 0.16)
+    static let rose = Color(red: 0.90, green: 0.30, blue: 0.40)
+    /// Kategori cepat: emoji, nama, warna
+    static let kategori: [(emoji: String, name: String, color: Color)] = [
+        ("📌", "Umum", blue), ("💼", "Kerja", Color(red: 0.25, green: 0.50, blue: 0.95)), ("🕌", "Ibadah", teal),
+        ("🏋️", "Olahraga", amber), ("📚", "Belajar", violet), ("🍽️", "Makan", Color(red: 0.85, green: 0.45, blue: 0.25)),
+        ("💊", "Kesehatan", rose), ("🛏️", "Tidur", Color(red: 0.35, green: 0.40, blue: 0.75)), ("⭐️", "Penting", Color(red: 0.95, green: 0.70, blue: 0.10)),
+    ]
+    static func color(_ emoji: String) -> Color { kategori.first { $0.emoji == emoji }?.color ?? blue }
+    static let fKey: DateFormatter = { let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "yyyy-MM-dd"; return f }()
+    static let fDay: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "EEEE, d MMM yyyy"; return f }()
 
-    var body: some View {
-        PageScroll("Jadwal & Alarm", subtitle: "Saat jamnya tiba, Touch Bar berubah jadi banner pengingat dan berbunyi sampai kamu tekan Oke.") {
-            HStack {
-                Button("+ Tambah jadwal") { store.config.reminders.append(Reminder()) }
-                    .keyboardShortcut("n", modifiers: .command)
-                Button("Urutkan berdasarkan jam") {
-                    store.config.reminders.sort { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
-                }
-                Spacer()
-                Text("\(store.config.reminders.filter { $0.enabled }.count) aktif").foregroundColor(.secondary)
-            }
-            if store.config.reminders.isEmpty {
-                Card { Text("Belum ada jadwal. Klik “+ Tambah jadwal”.").foregroundColor(.secondary) }
-            }
-            ForEach($store.config.reminders) { $r in
-                ReminderEditor(
-                    reminder: $r,
-                    onDelete: {
-                        let id = r.id
-                        DispatchQueue.main.async { store.config.reminders.removeAll { $0.id == id } }
-                    },
-                    onTest: { actions.testItem(r.agendaItem(on: Date())) }
-                )
-            }
+    static func ulang(_ r: Reminder) -> String {
+        if let d = r.date, let x = fKey.date(from: d) { return "Sekali · " + fDay.string(from: x) }
+        let d = Set(r.days)
+        if d.count == 7 { return "Setiap hari" }
+        if d == [2, 3, 4, 5, 6] { return "Hari kerja (Sen–Jum)" }
+        if d == [1, 7] { return "Akhir pekan" }
+        if d.isEmpty { return "Tidak berulang" }
+        return r.days.sorted().map { dayNames[$0 - 1] }.joined(separator: ", ")
+    }
+
+    /// Jadwal sekali yang tanggalnya sudah lewat
+    static func lewat(_ r: Reminder, now: Date = Date()) -> Bool {
+        guard let d = r.date else { return false }
+        let k = fKey.string(from: now)
+        if d < k { return true }
+        if d == k { let c = Calendar.current.dateComponents([.hour, .minute], from: now); return r.hour * 60 + r.minute < (c.hour ?? 0) * 60 + (c.minute ?? 0) }
+        return false
+    }
+
+    /// Kapan alarm ini berbunyi berikutnya
+    static func berikutnya(_ r: Reminder, after now: Date = Date()) -> Date? {
+        guard r.enabled else { return nil }
+        let cal = Calendar.current
+        if let d = r.date, let day = fKey.date(from: d) {
+            let t = cal.date(bySettingHour: r.hour, minute: r.minute, second: 0, of: day)
+            return t.flatMap { $0 > now ? $0 : nil }
         }
+        for i in 0..<8 {
+            guard let day = cal.date(byAdding: .day, value: i, to: cal.startOfDay(for: now)),
+                  r.days.contains(cal.component(.weekday, from: day)),
+                  let t = cal.date(bySettingHour: r.hour, minute: r.minute, second: 0, of: day), t > now else { continue }
+            return t
+        }
+        return nil
+    }
+
+    static func sisa(_ d: Date, from now: Date = Date()) -> String {
+        let m = Int(d.timeIntervalSince(now) / 60)
+        if m < 1 { return "sebentar lagi" }
+        if m < 60 { return "\(m) menit lagi" }
+        let h = m / 60
+        if h < 24 { return m % 60 == 0 ? "\(h) jam lagi" : "\(h) jam \(m % 60) menit lagi" }
+        return "\(h / 24) hari lagi"
     }
 }
 
-struct ReminderEditor: View {
-    @Binding var reminder: Reminder
-    let onDelete: () -> Void
-    let onTest: () -> Void
+struct SchedulePage: View {
+    @ObservedObject var store: Store
+    let actions: AppActions
+    @State private var filter = "semua"
+    @State private var form: Reminder?
+    @State private var formBaru = false
+
+    private struct Isi: Identifiable { let id: UUID }
 
     var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    Toggle("", isOn: $reminder.enabled).labelsHidden().toggleStyle(.switch)
-                    DatePicker("", selection: timeBinding, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                        .frame(width: 90)
-                    Image(systemName: "alarm").foregroundColor(.neonPink).neonGlow(.neonPink, radius: 6)
-                    TextField("Judul (mis. Meeting tim)", text: $reminder.title)
-                        .font(.headline)
-                    Button("Tes") { onTest() }
-                    Button(role: .destructive) { onDelete() } label: { Image(systemName: "trash") }
-                }
-                TextField("Pesan yang tampil di Touch Bar", text: $reminder.message)
-                TextField("Catatan (opsional, ikut tampil di banner)", text: $reminder.note)
-                HStack(spacing: 4) {
-                    ForEach(1...7, id: \.self) { d in
-                        Toggle(dayNames[d - 1], isOn: dayBinding(d)).toggleStyle(.button)
+        let all = store.config.reminders.sorted { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
+        let now = Date()
+        let wd = Calendar.current.component(.weekday, from: now)
+        let todayKey = AlarmStyle.fKey.string(from: now)
+        let shown = all.filter {
+            switch filter {
+            case "hari": return $0.date.map { $0 == todayKey } ?? $0.days.contains(wd)
+            case "sekali": return $0.date != nil
+            case "ulang": return $0.date == nil
+            default: return true
+            }
+        }
+        let next = all.compactMap { r in AlarmStyle.berikutnya(r, after: now).map { (r, $0) } }.min { $0.1 < $1.1 }
+        let hariIni = all.filter { $0.enabled && ($0.date.map { $0 == todayKey } ?? $0.days.contains(wd)) }.count
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Jadwal & Alarm").font(.system(size: 30, weight: .bold)).tracking(-0.4)
+                        Text("Saat jamnya tiba, Touch Bar jadi banner pengingat dan berbunyi sampai kamu tekan Oke.")
+                            .font(.system(size: 13.5)).foregroundColor(.secondary)
                     }
-                    Button("Tiap hari") { reminder.days = [1, 2, 3, 4, 5, 6, 7] }.buttonStyle(.link)
-                    Button("Hari kerja") { reminder.days = [2, 3, 4, 5, 6] }.buttonStyle(.link)
                     Spacer()
-                    Picker("Suara", selection: $reminder.sound) {
-                        ForEach(systemSounds, id: \.self) { Text($0).tag($0) }
+                    Button { formBaru = true; form = Reminder(hour: nextHour(), minute: 0, emoji: "📌", title: "") } label: {
+                        HStack(spacing: 6) { Image(systemName: "plus"); Text("Jadwal baru") }
+                            .font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
+                            .padding(.horizontal, 16).padding(.vertical, 9)
+                            .background(Capsule().fill(AlarmStyle.blue))
+                            .shadow(color: AlarmStyle.blue.opacity(0.35), radius: 8, y: 3)
                     }
-                    .frame(width: 170)
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("n", modifiers: .command)
+                }
+
+                TimelineView(.periodic(from: Date(), by: 30)) { ctx in
+                    HStack(spacing: 14) {
+                        nextCard(next.map { ($0.0, $0.1) }, now: ctx.date)
+                        stat("\(all.filter { $0.enabled }.count)", "alarm aktif", "alarm.fill", AlarmStyle.blue)
+                        stat("\(hariIni)", "berbunyi hari ini", "sun.max.fill", AlarmStyle.amber)
+                    }
+                    .frame(height: 112)
+                }
+
+                HStack(spacing: 8) {
+                    chip("semua", "Semua", all.count)
+                    chip("hari", "Hari ini", nil)
+                    chip("ulang", "Berulang", nil)
+                    chip("sekali", "Sekali", nil)
+                    Spacer()
+                }
+
+                if shown.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "alarm").font(.system(size: 34, weight: .light)).foregroundColor(.secondary)
+                        Text(all.isEmpty ? "Belum ada jadwal" : "Tidak ada jadwal di filter ini").font(.system(size: 16, weight: .semibold))
+                        Text("Klik “Jadwal baru”, atau bilang ke Jagaku: “buat jadwal besok jam 9 untuk rapat”.")
+                            .font(.system(size: 13)).foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 40)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.neonCard))
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(shown.enumerated()), id: \.element.id) { i, r in
+                            if i > 0 { Divider().padding(.leading, 20) }
+                            AlarmRow(reminder: binding(r.id), onOpen: { formBaru = false; form = r },
+                                     onTest: { actions.testItem(r.agendaItem(on: Date())) },
+                                     onDelete: { hapus(r.id) })
+                        }
+                    }
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.neonCard))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
                 }
             }
-            .opacity(reminder.enabled ? 1 : 0.5)
+            .padding(28)
+            .frame(maxWidth: 980, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color.neonBg)
+        .sheet(item: Binding(get: { form.map { Isi(id: $0.id) } }, set: { if $0 == nil { form = nil } })) { _ in
+            if let f = form {
+                ReminderForm(draft: f, baru: formBaru,
+                             onSave: { r, keTugas, penting in simpan(r, keTugas: keTugas, penting: penting); form = nil },
+                             onDelete: { hapus(f.id); form = nil },
+                             onTest: { actions.testItem($0.agendaItem(on: Date())) },
+                             onCancel: { form = nil })
+            }
         }
     }
 
-    private var timeBinding: Binding<Date> {
-        Binding(
-            get: { Calendar.current.date(bySettingHour: reminder.hour, minute: reminder.minute, second: 0, of: Date()) ?? Date() },
-            set: { v in
-                let c = Calendar.current.dateComponents([.hour, .minute], from: v)
-                reminder.hour = c.hour ?? 0
-                reminder.minute = c.minute ?? 0
-            }
-        )
+    private func nextHour() -> Int { (Calendar.current.component(.hour, from: Date()) + 1) % 24 }
+
+    private func binding(_ id: UUID) -> Binding<Reminder> {
+        Binding(get: { store.config.reminders.first { $0.id == id } ?? Reminder() },
+                set: { v in if let i = store.config.reminders.firstIndex(where: { $0.id == id }) { store.config.reminders[i] = v } })
     }
 
-    private func dayBinding(_ d: Int) -> Binding<Bool> {
-        Binding(
-            get: { reminder.days.contains(d) },
-            set: { on in
-                if on {
-                    if !reminder.days.contains(d) { reminder.days.append(d); reminder.days.sort() }
+    private func hapus(_ id: UUID) { DispatchQueue.main.async { store.config.reminders.removeAll { $0.id == id } } }
+
+    private func simpan(_ r: Reminder, keTugas: Bool, penting: Bool) {
+        if let i = store.config.reminders.firstIndex(where: { $0.id == r.id }) { store.config.reminders[i] = r }
+        else { store.config.reminders.append(r) }
+        if keTugas {
+            var t = TodoItem(title: r.title.isEmpty ? "Jadwal" : r.title)
+            t.important = penting
+            t.due = r.date.map { "\($0) \(r.timeText)" } ?? ""
+            store.config.todos.insert(t, at: 0)
+        }
+    }
+
+    private func nextCard(_ n: (Reminder, Date)?, now: Date) -> some View {
+        let c = n.map { AlarmStyle.color($0.0.emoji) } ?? AlarmStyle.blue
+        return HStack(spacing: 16) {
+            ZStack {
+                Circle().fill(Color.white.opacity(0.18))
+                Image(systemName: "alarm.fill").font(.system(size: 22)).foregroundColor(.white)
+            }.frame(width: 52, height: 52)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("ALARM BERIKUTNYA").font(.system(size: 10.5, weight: .bold)).tracking(1).foregroundColor(.white.opacity(0.75))
+                if let n = n {
+                    Text(n.0.title.isEmpty ? "Jadwal" : n.0.title).font(.system(size: 19, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                    Text("\(n.0.timeText.replacingOccurrences(of: ":", with: ".")) · \(AlarmStyle.sisa(n.1, from: now))")
+                        .font(.system(size: 13.5, weight: .medium)).foregroundColor(.white.opacity(0.9))
                 } else {
-                    reminder.days.removeAll { $0 == d }
+                    Text("Tidak ada alarm aktif").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
                 }
             }
-        )
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .fill(LinearGradient(colors: [c, c.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+        .shadow(color: c.opacity(0.3), radius: 10, y: 4)
+    }
+
+    private func stat(_ v: String, _ label: String, _ icon: String, _ c: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icon).font(.system(size: 15)).foregroundColor(c)
+            Spacer(minLength: 0)
+            Text(v).font(.system(size: 28, weight: .bold, design: .rounded))
+            Text(label).font(.system(size: 12.5)).foregroundColor(.secondary)
+        }
+        .padding(16)
+        .frame(width: 160, alignment: .leading).frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.neonCard))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
+    }
+
+    private func chip(_ id: String, _ t: String, _ n: Int?) -> some View {
+        let on = filter == id
+        return Button { withAnimation(.easeOut(duration: 0.15)) { filter = id } } label: {
+            HStack(spacing: 5) {
+                Text(t)
+                if let n = n { Text("\(n)").foregroundColor(on ? .white.opacity(0.8) : .secondary) }
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(on ? .white : .primary)
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .background(Capsule().fill(on ? AlarmStyle.blue : Color.neonCard))
+            .overlay(Capsule().stroke(on ? .clear : Color.primary.opacity(0.08), lineWidth: 1))
+        }.buttonStyle(.plain)
+    }
+}
+
+/// Satu baris alarm, gaya aplikasi Jam: jam besar, judul, pengulangan, sakelar.
+struct AlarmRow: View {
+    @Binding var reminder: Reminder
+    let onOpen: () -> Void
+    let onTest: () -> Void
+    let onDelete: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        let r = reminder
+        let c = AlarmStyle.color(r.emoji)
+        let selesai = AlarmStyle.lewat(r)
+        HStack(spacing: 16) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.opacity(0.15))
+                Text(r.emoji).font(.system(size: 20))
+            }.frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(r.timeText.replacingOccurrences(of: ":", with: "."))
+                        .font(.system(size: 30, weight: .light, design: .rounded)).monospacedDigit()
+                    Text(r.title.isEmpty ? "Jadwal" : r.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                }
+                HStack(spacing: 6) {
+                    Image(systemName: r.date == nil ? "repeat" : "calendar").font(.system(size: 10.5))
+                    Text(AlarmStyle.ulang(r))
+                    if selesai { Text("· Selesai").foregroundColor(AlarmStyle.teal) }
+                    if !r.message.isEmpty { Text("· " + r.message).lineLimit(1) }
+                }
+                .font(.system(size: 12.5)).foregroundColor(.secondary)
+            }
+            Spacer(minLength: 8)
+            if hover {
+                HStack(spacing: 6) {
+                    iconBtn("play.fill", "Tes bunyi dan banner", onTest)
+                    iconBtn("pencil", "Ubah", onOpen)
+                    iconBtn("trash", "Hapus", onDelete, tint: AlarmStyle.rose)
+                }.transition(.opacity)
+            }
+            Toggle("", isOn: $reminder.enabled).labelsHidden().toggleStyle(.switch)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .opacity(reminder.enabled && !selesai ? 1 : 0.5)
+        .background(hover ? Color.primary.opacity(0.03) : .clear)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+        .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hover = h } }
+    }
+
+    private func iconBtn(_ s: String, _ help: String, _ a: @escaping () -> Void, tint: Color = .secondary) -> some View {
+        Button(action: a) {
+            Image(systemName: s).font(.system(size: 11.5, weight: .semibold)).foregroundColor(tint)
+                .frame(width: 30, height: 30).background(Circle().fill(Color.primary.opacity(0.06)))
+        }.buttonStyle(.plain).help(help)
+    }
+}
+
+/// Form tambah / ubah jadwal.
+struct ReminderForm: View {
+    @State var draft: Reminder
+    let baru: Bool
+    let onSave: (Reminder, Bool, Bool) -> Void
+    let onDelete: () -> Void
+    let onTest: (Reminder) -> Void
+    let onCancel: () -> Void
+
+    @State private var mode = "ulang"       // ulang | sekali
+    @State private var tanggal = Date()
+    @State private var keTugas = false
+    @State private var penting = false
+    @State private var siap = false
+
+    init(draft: Reminder, baru: Bool, onSave: @escaping (Reminder, Bool, Bool) -> Void, onDelete: @escaping () -> Void,
+         onTest: @escaping (Reminder) -> Void, onCancel: @escaping () -> Void) {
+        _draft = State(initialValue: draft)
+        self.baru = baru; self.onSave = onSave; self.onDelete = onDelete; self.onTest = onTest; self.onCancel = onCancel
+        _mode = State(initialValue: draft.date == nil ? "ulang" : "sekali")
+        _tanggal = State(initialValue: draft.date.flatMap { AlarmStyle.fKey.date(from: $0) } ?? Date())
+    }
+
+    var body: some View {
+        let c = AlarmStyle.color(draft.emoji)
+        VStack(spacing: 0) {
+            // Kepala: jam besar
+            VStack(spacing: 6) {
+                Text(baru ? "JADWAL BARU" : "UBAH JADWAL").font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundColor(.white.opacity(0.8))
+                HStack(spacing: 4) {
+                    stepper(value: $draft.hour, range: 0...23)
+                    Text(":").font(.system(size: 52, weight: .light, design: .rounded)).foregroundColor(.white.opacity(0.8)).offset(y: -4)
+                    stepper(value: $draft.minute, range: 0...59, step: 5)
+                }
+                Text(ringkas).font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9))
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 20)
+            .background(LinearGradient(colors: [c, c.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    field("Judul") {
+                        TextField("mis. Rapat klien, Minum obat, Gym", text: $draft.title)
+                            .textFieldStyle(.plain).font(.system(size: 16, weight: .medium))
+                            .padding(12).background(box)
+                    }
+                    field("Jam tepat") {
+                        DatePicker("", selection: Binding(
+                            get: { Calendar.current.date(bySettingHour: draft.hour, minute: draft.minute, second: 0, of: Date()) ?? Date() },
+                            set: { v in let x = Calendar.current.dateComponents([.hour, .minute], from: v); draft.hour = x.hour ?? 0; draft.minute = x.minute ?? 0 }),
+                                   displayedComponents: .hourAndMinute).labelsHidden().datePickerStyle(.field).frame(width: 110, alignment: .leading)
+                    }
+                    field("Kategori") {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                            ForEach(AlarmStyle.kategori, id: \.emoji) { k in
+                                let on = draft.emoji == k.emoji
+                                Button { draft.emoji = k.emoji } label: {
+                                    HStack(spacing: 6) { Text(k.emoji); Text(k.name).font(.system(size: 12.5, weight: .semibold)); Spacer(minLength: 0) }
+                                        .padding(.horizontal, 10).padding(.vertical, 8)
+                                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? k.color.opacity(0.18) : Color.primary.opacity(0.04)))
+                                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(on ? k.color : .clear, lineWidth: 1.5))
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    field("Pengulangan") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Picker("", selection: $mode) {
+                                Text("Berulang").tag("ulang"); Text("Sekali di tanggal").tag("sekali")
+                            }.pickerStyle(.segmented).labelsHidden()
+                            if mode == "sekali" {
+                                DatePicker("Tanggal", selection: $tanggal, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
+                                    .datePickerStyle(.field)
+                            } else {
+                                HStack(spacing: 6) {
+                                    ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { d in
+                                        let on = draft.days.contains(d)
+                                        Button {
+                                            if on { draft.days.removeAll { $0 == d } } else { draft.days.append(d); draft.days.sort() }
+                                        } label: {
+                                            Text(dayNames[d - 1]).font(.system(size: 12.5, weight: .semibold))
+                                                .foregroundColor(on ? .white : .primary)
+                                                .frame(width: 40, height: 34)
+                                                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? c : Color.primary.opacity(0.05)))
+                                        }.buttonStyle(.plain)
+                                    }
+                                }
+                                HStack(spacing: 14) {
+                                    quick("Setiap hari", [1, 2, 3, 4, 5, 6, 7]); quick("Hari kerja", [2, 3, 4, 5, 6]); quick("Akhir pekan", [1, 7])
+                                }
+                            }
+                        }
+                    }
+                    field("Pesan di Touch Bar") {
+                        TextField("Tulisan besar di banner (opsional)", text: $draft.message).textFieldStyle(.plain).padding(10).background(box)
+                    }
+                    field("Catatan") {
+                        TextField("Detail tambahan (opsional)", text: $draft.note).textFieldStyle(.plain).padding(10).background(box)
+                    }
+                    field("Suara alarm") {
+                        HStack {
+                            Picker("", selection: $draft.sound) { ForEach(systemSounds, id: \.self) { Text($0).tag($0) } }
+                                .labelsHidden().frame(width: 180)
+                            Button { NSSound(named: NSSound.Name(draft.sound))?.play() } label: {
+                                Label("Dengar", systemImage: "speaker.wave.2.fill").font(.system(size: 12.5, weight: .semibold))
+                            }
+                            Spacer()
+                        }
+                    }
+                    if baru {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle("Masukkan juga ke Tugas", isOn: $keTugas)
+                            if keTugas { Toggle("Tandai penting ⭐️", isOn: $penting).padding(.leading, 20) }
+                        }.toggleStyle(.switch).font(.system(size: 13.5))
+                    }
+                }
+                .padding(22)
+            }
+
+            Divider()
+            HStack(spacing: 10) {
+                if !baru {
+                    Button(role: .destructive) { onDelete() } label: { Label("Hapus", systemImage: "trash") }
+                        .foregroundColor(AlarmStyle.rose)
+                }
+                Button { onTest(hasil) } label: { Label("Tes", systemImage: "play.fill") }
+                Spacer()
+                Button("Batal", action: onCancel).keyboardShortcut(.cancelAction)
+                Button(baru ? "Tambah jadwal" : "Simpan") { onSave(hasil, keTugas, penting) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(mode == "ulang" && draft.days.isEmpty)
+            }
+            .padding(16)
+        }
+        .frame(width: 480, height: 680)
+    }
+
+    private var hasil: Reminder {
+        var r = draft
+        if mode == "sekali" {
+            r.date = AlarmStyle.fKey.string(from: tanggal)
+            r.days = [Calendar.current.component(.weekday, from: tanggal)]
+        } else { r.date = nil }
+        if r.title.trimmingCharacters(in: .whitespaces).isEmpty { r.title = AlarmStyle.kategori.first { $0.emoji == r.emoji }?.name ?? "Jadwal" }
+        r.enabled = true
+        return r
+    }
+
+    private var ringkas: String {
+        mode == "sekali" ? "Sekali · " + AlarmStyle.fDay.string(from: tanggal) : AlarmStyle.ulang(hasilUlang)
+    }
+    private var hasilUlang: Reminder { var r = draft; r.date = nil; return r }
+
+    private var box: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.05))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+    }
+
+    private func field<V: View>(_ label: String, @ViewBuilder _ v: () -> V) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(label.uppercased()).font(.system(size: 10.5, weight: .bold)).tracking(0.9).foregroundColor(.secondary)
+            v()
+        }
+    }
+
+    private func quick(_ t: String, _ d: [Int]) -> some View {
+        Button(t) { draft.days = d }.buttonStyle(.plain).font(.system(size: 12.5, weight: .semibold)).foregroundColor(AlarmStyle.color(draft.emoji))
+    }
+
+    /// Angka jam/menit besar dengan panah naik-turun (bisa juga digulir).
+    private func stepper(value: Binding<Int>, range: ClosedRange<Int>, step: Int = 1) -> some View {
+        VStack(spacing: 0) {
+            Button { value.wrappedValue = wrap(value.wrappedValue + step, range) } label: {
+                Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).frame(width: 70, height: 20)
+            }.buttonStyle(.plain).foregroundColor(.white.opacity(0.8))
+            Text(String(format: "%02d", value.wrappedValue))
+                .font(.system(size: 56, weight: .light, design: .rounded)).monospacedDigit().foregroundColor(.white)
+            Button { value.wrappedValue = wrap(value.wrappedValue - step, range) } label: {
+                Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).frame(width: 70, height: 20)
+            }.buttonStyle(.plain).foregroundColor(.white.opacity(0.8))
+        }
+    }
+    private func wrap(_ v: Int, _ r: ClosedRange<Int>) -> Int {
+        let n = r.upperBound - r.lowerBound + 1
+        return ((v - r.lowerBound) % n + n) % n + r.lowerBound
     }
 }
 

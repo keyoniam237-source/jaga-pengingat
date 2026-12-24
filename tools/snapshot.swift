@@ -197,6 +197,25 @@ func menuSnap() {
         if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: "build/snapshots/0-menu-penuh.png")); print("ok menu penuh") }
     }
     w2.orderOut(nil)
+    func foto<V: View>(_ v: V, _ w: CGFloat, _ h: CGFloat, _ name: String) {
+        let hv = NSHostingView(rootView: v.frame(width: w, height: h).preferredColorScheme(.dark))
+        hv.frame = NSRect(x: 0, y: 0, width: w, height: h); hv.appearance = NSAppearance(named: .darkAqua)
+        let ww = NSWindow(contentRect: hv.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        ww.contentView = hv; ww.orderFront(nil); hv.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        if let rep = hv.bitmapImageRepForCachingDisplay(in: hv.bounds) {
+            hv.cacheDisplay(in: hv.bounds, to: rep)
+            if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: "build/snapshots/\(name).png")); print("ok", name) }
+        }
+        ww.orderOut(nil)
+    }
+    var rr = store.config.reminders
+    rr.append(Reminder(hour: 5, minute: 0, emoji: "🕌", title: "Bangun, sholat Subuh", days: [1, 2, 3, 4, 5, 6, 7]))
+    rr.append(Reminder(hour: 13, minute: 0, emoji: "🍽️", title: "Makan siang", message: "Istirahat dulu", days: [2, 3, 4, 5, 6]))
+    store.config.reminders = rr
+    foto(SchedulePage(store: store, actions: acts), 1100, 980, "0-jadwal")
+    var dr = Reminder(hour: 10, minute: 0, emoji: "💼", title: "Rapat klien Mas Senno"); dr.date = "2026-12-26"
+    foto(ReminderForm(draft: dr, baru: true, onSave: { _, _, _ in }, onDelete: {}, onTest: { _ in }, onCancel: {}), 480, 680, "0-jadwal-form")
 }
 
 @main

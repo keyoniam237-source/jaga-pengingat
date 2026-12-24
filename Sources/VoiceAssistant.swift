@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Speech
+import Network
 import AVFoundation
 import Carbon
 
@@ -645,6 +646,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     func startListening() {
+        _ = Jaringan.shared
         guard phase == .idle || phase == .speaking else { return }
         lastError = nil
         SFSpeechRecognizer.requestAuthorization { auth in
@@ -667,6 +669,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     private func beginAudio() {
+        // tanpa internet: pakai pengenal suara di Mac ini, kalau Mac-nya mendukung
+        let offline = !Jaringan.shared.online
+        if offline, recognizer?.supportsOnDeviceRecognition != true {
+            lastError = "Tidak ada internet, dan Mac ini belum bisa mengenali bahasa Indonesia sendiri. Perintah suara butuh internet."
+            notify("Asisten", "Perintah suara butuh internet di Mac ini.", "wifi.slash")
+            return
+        }
         guard let rec = recognizer, rec.isAvailable else {
             lastError = "Pengenalan suara bahasa Indonesia belum tersedia. Pastikan Mac tersambung internet."
             return
@@ -675,6 +684,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         clap.stop(); clapActive = false
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
+        if offline { req.requiresOnDeviceRecognition = true }
         request = req
         liveText = ""
 
@@ -1218,5 +1228,19 @@ private struct OrbOverlay: View {
         JagaOrb(phase: va.phase, level: va.level, size: 140)
             .onTapGesture { va.phase == .listening ? va.finishListening() : va.cancelWork() }
             .frame(width: 220, height: 220)
+    }
+}
+
+/// Status internet untuk fitur suara (dipakai juga oleh Simak hafalan).
+final class Jaringan {
+    static let shared = Jaringan()
+    private let monitor = NWPathMonitor()
+    private(set) var online = true
+
+    private init() {
+        monitor.pathUpdateHandler = { [weak self] p in
+            DispatchQueue.main.async { self?.online = p.status == .satisfied }
+        }
+        monitor.start(queue: DispatchQueue(label: "my.id.jagapatner.jaringan"))
     }
 }

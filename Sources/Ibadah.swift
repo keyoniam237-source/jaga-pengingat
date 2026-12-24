@@ -489,11 +489,15 @@ final class SimakSuara {
 
     func mulai(balas: @escaping (Any?, String?) -> Void, kirim: @escaping (String, Bool) -> Void) {
         self.kirim = kirim
+        _ = Jaringan.shared
         SFSpeechRecognizer.requestAuthorization { st in
             AVCaptureDevice.requestAccess(for: .audio) { mic in
                 DispatchQueue.main.async {
                     guard st == .authorized, mic else {
                         balas(["ok": false, "galat": "Izinkan Mikrofon dan Pengenalan Ucapan untuk Jagaku di Pengaturan Sistem, Privasi dan Keamanan."], nil); return
+                    }
+                    if !Jaringan.shared.online, self.pengenal?.supportsOnDeviceRecognition != true {
+                        balas(["ok": false, "galat": "Tidak ada internet, dan Mac ini belum bisa mengenali bacaan Arab sendiri. Simak hafalan butuh internet."], nil); return
                     }
                     guard let p = self.pengenal, p.isAvailable else {
                         balas(["ok": false, "galat": "Pengenal bacaan Arab belum tersedia di Mac ini. Cek koneksi internet, lalu coba lagi."], nil); return
@@ -521,6 +525,7 @@ final class SimakSuara {
         let r = SFSpeechAudioBufferRecognitionRequest()
         r.shouldReportPartialResults = true
         if #available(macOS 13.0, *) { r.addsPunctuation = false }
+        if !Jaringan.shared.online && p.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
         minta = r
         tugas = p.recognitionTask(with: r) { [weak self] hasil, galat in
             guard let self = self else { return }

@@ -76,7 +76,7 @@ enum AppCommand {
                 title = title.replacingOccurrences(of: w, with: " ")
             }
             for w in ["besok", "lusa", "hari ini"] { title = title.replacingOccurrences(of: w, with: " ") }
-            if let r = title.range(of: #"(tanggal\s+\d{1,2}(\s+[a-z]+)?|(jam|pukul)\s+\S+(\s+(pagi|siang|sore|malam))?)"#, options: .regularExpression) { title.removeSubrange(r) }
+            while let r = title.range(of: #"(tanggal\s+\d{1,2}(\s+[a-z]+)?|(jam|pukul)\s+\S+(\s+(pagi|siang|sore|malam))?)"#, options: .regularExpression) { title.removeSubrange(r) }
             title = clean(title)
             guard !title.isEmpty else { return "Tugasnya apa? Sebutkan judulnya." }
             let day = parseDay(t, now: now)

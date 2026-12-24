@@ -433,6 +433,7 @@ struct ReminderForm: View {
             .padding(16)
         }
         .frame(width: 480, height: 680)
+        .background(Color.neonBg)
     }
 
     private var hasil: Reminder {

@@ -246,6 +246,18 @@ details summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
 @media (prefers-reduced-motion:reduce){.tk-track{animation:none}.ticker{overflow-x:auto}}
 @media (prefers-reduced-motion:reduce){.livedot{animation:none}.les{transition:none}}
 
+.dis h2{display:flex;align-items:center}.dis-streak{margin-left:auto;font-size:13px;font-weight:800;border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.dis-msg{display:flex;gap:10px;border-radius:14px;padding:12px;margin:10px 0;font-size:14px}.dis-msg>span{flex:none;width:38px;text-align:center;font-size:26px;line-height:1.2}.dis-msg b{display:block}.dis-msg span+div span{display:block;opacity:.85}.dis-msg .btn{margin-top:8px;min-height:40px;padding:8px 14px}
+.dis-msg.ok{background:color-mix(in srgb,#1fa36a 16%,var(--card));border:1px solid color-mix(in srgb,#1fa36a 45%,var(--line))}
+.dis-msg.bad{background:color-mix(in srgb,#d8443c 15%,var(--card));border:1px solid color-mix(in srgb,#d8443c 50%,var(--line))}
+.dis-msg.gold{background:color-mix(in srgb,#e0a92a 18%,var(--card));border:1px solid #e0a92a}
+.dis-pop{display:inline-block;animation:dispop .9s ease 2}@keyframes dispop{0%,100%{transform:scale(1)}40%{transform:scale(1.35) rotate(-10deg)}}
+@media (prefers-reduced-motion:reduce){.dis-pop{animation:none}}
+.dis-top{display:flex;align-items:center;gap:12px;margin:8px 0}.dis-top>b{font-size:30px;font-variant-numeric:tabular-nums}.dis-line{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:4px}.dis-line s{display:block;height:100%;background:#1fa36a;border-radius:99px}
+.dis-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dis-row .tm{min-width:44px;font-variant-numeric:tabular-nums}.dis-row.lewat .sub{color:#d8443c;font-weight:700}.dis-row.selesai span{opacity:.55;text-decoration:line-through}
+.dis-week{margin-top:10px;border-top:1px solid var(--line);padding-top:12px}.dis-h{display:flex;justify-content:space-between;align-items:baseline}
+.dis-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}.dis-bar{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}.dis-bar i{display:flex;align-items:flex-end;width:100%;max-width:30px;height:70px;border-radius:8px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}.dis-bar s{display:block;width:100%}.dis-bar s.g{background:#1fa36a}.dis-bar s.a{background:#e0a92a}.dis-bar s.r{background:#d8443c}.dis-bar em{font-style:normal;font-weight:800}.dis-bar.now span{font-weight:800;text-decoration:underline}
+.dis-gift{display:flex;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:14px;color:var(--ink);background:none;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -705,7 +717,7 @@ async function sync() {
       S.cursor = res.cursor || S.cursor; if (res.account) S.account = accFix(res.account);
       more = !!res.more || batch.length >= 400;
     }
-    S.lastSync = Date.now(); syncState = 'idle'; save();
+    S.lastSync = Date.now(); disSegar = true; syncState = 'idle'; save();
     setTimeout(gymMigrate, 0);
     refreshClasses();
   } catch (e) {
@@ -1055,6 +1067,7 @@ function androidSnapshot() {
     }
     les.sort((x, y) => x.a - y.a);
     const ag = agenda(d).filter(x => !x.prayer && !x.school).map(x => ({ t: +x.date, ti: x.title, de: x.detail || '' }));
+    ag.push(...disTegur(dkey(d)));
     const dk = dkey(d), wlogs = gymLogs('workout');
     const gy = gymPlans().filter(g => (g.days || []).includes(wd)).map(g => { const t = new Date(d); t.setHours(g.hour || 0, g.minute || 0, 0, 0); const lg = wlogs.find(l => l.planId === g.id && l.date === dk);
       return { n: g.name, ty: g.type || '', t: +t, c: (g.exercises || []).length, ex: (g.exercises || []).slice(0, 4).map(e => e.name).join(', '), done: !!lg, vol: lg ? Math.round(volOf(lg)) : 0 }; });
@@ -1188,6 +1201,7 @@ function render() {
   document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.style.display = ctx && ctx.role === 'guru' && !['today', 'school'].includes(b.dataset.tab) ? 'none' : ''; });
   $('#nav div').style.gridTemplateColumns = ctx && ctx.role === 'guru' ? 'repeat(2,1fr)' : '';
   if (tab === 'today') { tick(); tickerMark(); }
+  setTimeout(disKunci, 0);
   pushAndroid();
   pushWidgetCloud();
 }
@@ -1267,6 +1281,7 @@ function todayView() {
     <g transform="translate(42 42) scale(1.5)" fill="none" stroke="#f2cf7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></g></svg>
     ${prayerTicker()}</section>
   <div class="tiles" id="nowTiles">${nowTiles()}</div>
+  ${ctx ? '' : disiplinCard()}
   ${ctx ? '' : ibadahCard()}
   ${ctx ? '' : pushCard(true)}
   ${ctx ? '' : inviteCards()}
@@ -2489,6 +2504,116 @@ $('#app').addEventListener('submit', async e => {
   }
 });
 
+// ---------- Mode Disiplin: centang jadwal, progres harian/mingguan, teguran & hadiah ----------
+const DIS_JEDA = 60 * 60000, DIS_RINGAN = /^(sarapan|makan|camilan|minum|tidur|bangun|timbang|ukur|sunnah)/i;
+let disSemua = false, disSegar = false;
+const disCfg = () => (S.items.disiplin && !S.items.disiplin.deleted && S.items.disiplin.data) || null;
+const disNow = () => new Date(Date.now() - 3 * 3600e3);           // hari baru mulai jam 03.00
+const disKey = () => dkey(disNow());
+const disDate = k => new Date(k + 'T12:00:00');
+const disPlus = (k, n) => { const d = disDate(k); d.setDate(d.getDate() + n); return dkey(d); };
+function disItems(k, c) {
+  const d = disDate(k), wd = d.getDay() + 1, log = (c.log || {})[k] || {}, out = [];
+  const add = (id, h, m, title, todoDone) => {
+    const t = new Date(d); t.setHours(h, m, 0, 0); if (h < 3) t.setDate(t.getDate() + 1);
+    if (+t < (c.startAt || 0)) return;
+    const s = log[id] === 'i' ? 'izin' : (log[id] === 'd' || todoDone) ? 'selesai' : Date.now() >= +t + DIS_JEDA ? 'lewat' : Date.now() >= +t ? 'waktunya' : 'nanti';
+    out.push({ id, t: +t, title, s, berat: !DIS_RINGAN.test(title) });
+  };
+  for (const r of list('reminder')) if (r.enabled !== false && (r.days || []).includes(wd)) add(r.id, r.hour, r.minute, r.title || 'Pengingat');
+  for (const x of list('todo')) if (!x.daily && String(x.due || '').slice(0, 10) === k) { const j = String(x.due).slice(11).split(':'); add(x.id, +j[0] || 20, +j[1] || 0, x.title, x.done); }
+  for (const x of list('todo')) if (x.daily) add(x.id, 20, 0, x.title, x.doneDay === k);
+  return out.sort((a, b) => a.t - b.t);
+}
+function disNilai(it) {
+  const n = it.filter(x => x.s !== 'izin').length, d = it.filter(x => x.s === 'selesai').length;
+  return { n, d, pct: n ? Math.round(d * 100 / n) : null };
+}
+// Hari yang sudah lewat dikunci sekali, supaya tidak berubah kalau jadwal diubah.
+function disKunci() {
+  const c = disCfg(); if (!c || ctx || (!S.demo && !disSegar && navigator.onLine)) return;
+  const hist = Object.assign({}, c.hist), today = disKey(); let ubah = false;
+  for (let k = c.start > disPlus(today, -14) ? c.start : disPlus(today, -14); k < today; k = disPlus(k, 1)) {
+    if (hist[k]) continue;
+    const it = disItems(k, c), v = disNilai(it), lewat = it.filter(x => x.s !== 'selesai' && x.s !== 'izin');
+    hist[k] = { n: v.n, d: v.d, m: lewat.map(x => x.title).slice(0, 8), p: Math.min(30, lewat.filter(x => x.berat).length * 10) };
+    ubah = true;
+  }
+  if (!ubah) return;
+  const buang = (o, n) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => k >= disPlus(today, -n)));
+  change('disiplin', 'setting', Object.assign({}, c, { hist: buang(hist, 120), log: buang(c.log, 20), paid: buang(c.paid, 120) }), false);
+}
+function disRuntun(c, hariIni) {
+  let n = 0;
+  for (let k = disPlus(disKey(), -1); k >= c.start; k = disPlus(k, -1)) { const h = (c.hist || {})[k]; if (!h) break; if (!h.n) continue; if (h.d < h.n) break; n++; }
+  return n + (hariIni.n && hariIni.d === hariIni.n ? 1 : 0);
+}
+function disiplinCard() {
+  const c = disCfg();
+  if (!c || !c.on) return `<div class="card"><h2>${ic('activity','gold')}Mode Disiplin</h2><p class="sub wrap">Centang tiap jadwal yang sudah dikerjakan. Yang terlewat ditegur, yang lengkap dapat penghargaan dan hadiah pilihanmu.</p><button class="btn" data-dis="on" style="width:100%;margin-top:10px">Aktifkan</button></div>`;
+  const k = disKey(), it = disItems(k, c), v = disNilai(it), runtun = disRuntun(c, v);
+  const telat = it.filter(x => x.s === 'lewat'), aktif = it.filter(x => x.s === 'lewat' || x.s === 'waktunya'), next = it.find(x => x.s === 'nanti');
+  const kmr = (c.hist || {})[disPlus(k, -1)];
+  let pesan = '';
+  if (v.n && v.d === v.n) pesan = `<div class="dis-msg ok"><span class="dis-pop">🎉</span><div><b>Sempurna! Hari ini tidak ada yang terlewat.</b><span>Kamu menepati janjimu sendiri. Pertahankan.</span></div></div>`;
+  else if (telat.length) pesan = `<div class="dis-msg bad"><span>😠</span><div><b>Hei, ${esc(telat[0].title)} belum kamu kerjakan!</b><span>${telat.length > 1 ? telat.length + ' jadwal sudah lewat waktunya. ' : ''}Kerjakan sekarang, jangan ditunda lagi.<!--skip--></span></div></div>`;
+  else if (kmr && kmr.n && kmr.d < kmr.n) pesan = `<div class="dis-msg bad"><span>😠</span><div><b>Kemarin kamu lewatin ${kmr.n - kmr.d}.</b><span>${esc(kmr.m.join(', '))}. Janji sama diri sendiri kok ditinggal?</span></div></div>`;
+  else if (kmr && kmr.n) pesan = `<div class="dis-msg ok"><span>🏆</span><div><b>Kemarin lengkap, ${kmr.d} dari ${kmr.n}.</b><span>Lanjutkan hari ini.</span></div></div>`;
+  const hutang = Math.min(30, Object.entries(c.hist || {}).filter(([d]) => !(c.paid || {})[d]).reduce((a, [, h]) => a + (h.p || 0), 0));
+  const baris = x => `<div class="dis-row ${x.s}"><button class="chk ${x.s === 'selesai' ? 'on' : ''}" data-dis="cek:${esc(x.id)}" aria-label="Selesai">${x.s === 'selesai' ? '✓' : ''}</button><b class="tm">${hm(new Date(x.t))}</b><div class="grow"><span>${esc(x.title)}</span><div class="sub">${x.s === 'lewat' ? 'Terlewat' : x.s === 'waktunya' ? 'Sekarang waktunya' : x.s === 'izin' ? 'Izin' : x.s === 'selesai' ? 'Selesai' : 'Nanti'}</div></div>${x.s === 'selesai' ? '' : `<button class="lnk" data-dis="izin:${esc(x.id)}">${x.s === 'izin' ? 'Batal' : 'Izin'}</button>`}</div>`;
+  const tampil = disSemua ? it : aktif.slice(-4).concat(next ? [next] : []);
+  // minggu ini, Senin–Minggu
+  const sen = disPlus(k, -((disDate(k).getDay() + 6) % 7)); let tn = 0, td = 0, rusak = false, isi = 0, penuh = true;
+  const bar = [0,1,2,3,4,5,6].map(i => {
+    const d = disPlus(sen, i), h = (c.hist || {})[d], x = d === k ? v : d < k && h ? { n: h.n, d: h.d, pct: h.n ? Math.round(h.d * 100 / h.n) : null } : null;
+    if (x && x.n) { tn += d === k ? it.filter(y => y.s === 'selesai' || y.s === 'lewat').length : x.n; td += x.d; isi++; if (d === k ? telat.length : x.d < x.n) rusak = true; }
+    if (d < c.start || d > k || !x || x.d < x.n) penuh = false;
+    const p = x && x.pct != null ? x.pct : 0, w = !x || x.pct == null ? '' : p === 100 ? 'g' : p >= 60 ? 'a' : d === k ? 'a' : 'r';
+    return `<div class="dis-bar ${d === k ? 'now' : ''}"><i><s class="${w}" style="height:${Math.max(p, x && x.pct != null ? 8 : 0)}%"></s></i><span>${DAYS[disDate(d).getDay()]}</span><em>${x && x.pct != null ? (p === 100 ? '★' : p + '%') : '·'}</em></div>`;
+  }).join('');
+  if (tn - td > 0) pesan = pesan.replace('<!--skip-->', ' Minggu ini sudah ' + (tn - td) + ' kali kamu lewatkan.');
+  const hadiah = c.hadiah || '';
+  const juara = isi && !rusak && v.d === v.n && disDate(k).getDay() === 0 && penuh;
+  return `<div class="card dis"><h2>${ic('activity','gold')}Disiplin hari ini <span class="dis-streak">🔥 ${runtun} hari</span></h2>${pesan}
+    <div class="dis-top"><b>${v.pct == null ? '–' : v.pct + '%'}</b><div class="grow"><div class="dis-line"><s style="width:${v.pct || 0}%"></s></div><div class="sub">${v.d} dari ${v.n} selesai</div></div></div>
+    ${tampil.map(baris).join('') || '<div class="empty">Belum ada yang perlu dicentang sekarang.</div>'}
+    <button class="lnk" data-dis="semua">${disSemua ? 'Ringkas ▴' : 'Lihat semua hari ini (' + it.length + ') ▾'}</button>
+    ${hutang ? `<div class="dis-msg bad"><span>💪</span><div><b>Hukuman: ${hutang} push-up</b><span>Karena ada latihan atau tugas yang kamu lewatkan. Boleh push-up lutut; kalau sakit atau nyeri, jangan dipaksa.</span><button class="btn" data-dis="bayar">Sudah kukerjakan</button></div></div>` : ''}
+    <div class="dis-week"><div class="dis-h"><b>Minggu ini</b><span class="sub">${tn ? Math.round(td * 100 / tn) + '% tepat' : 'belum ada data'}</span></div><div class="dis-bars">${bar}</div>
+    ${juara ? '<div class="dis-msg gold"><span class="dis-pop">🏅</span><div><b>MINGGU SEMPURNA!</b><span>' + (hadiah ? 'Hadiahmu terbuka: ' + esc(hadiah) : 'Kamu berhak memberi hadiah untuk dirimu.') + '</span></div></div>' : ''}
+    <button class="dis-gift" data-dis="hadiah">🎁 <span class="grow">${hadiah ? 'Hadiah kalau minggu ini sempurna: <b>' + esc(hadiah) + '</b>' : 'Tentukan hadiah kalau minggu ini sempurna'}</span> ›</button></div></div>`;
+}
+document.getElementById('app').addEventListener('click', e => {
+  const t = e.target.closest('[data-dis]'); if (!t || ctx) return;
+  const [a, id] = [t.dataset.dis.split(':')[0], t.dataset.dis.slice(t.dataset.dis.indexOf(':') + 1)];
+  if (a === 'semua') { disSemua = !disSemua; render(); return; }
+  const c = disCfg() || {};
+  const simpan = x => change('disiplin', 'setting', Object.assign({}, c, x), false);
+  if (a === 'on') simpan({ on: true, start: c.start || disKey(), startAt: c.startAt || Date.now() - DIS_JEDA });
+  else if (a === 'cek' || a === 'izin') {
+    const k = disKey(), log = Object.assign({}, c.log), h = Object.assign({}, log[k]), mau = a === 'cek' ? 'd' : 'i';
+    const todo = list('todo').find(x => x.id === id);
+    if (todo && a === 'cek') { const tk = todayKey(); change(id, 'todo', Object.assign({}, todo, todo.daily ? { doneDay: todo.doneDay === tk ? '' : tk } : { done: !todo.done }), false); return; }
+    if (h[id] === mau) delete h[id]; else h[id] = mau;
+    log[k] = h; simpan({ log });
+    if (a === 'cek' && h[id]) { const v = disNilai(disItems(k, disCfg())); toast(v.d === v.n ? 'Sempurna! Semua selesai 🎉' : 'Mantap, ' + v.d + ' dari ' + v.n + ' ✓'); if (navigator.vibrate) navigator.vibrate(30); }
+  } else if (a === 'bayar') { const paid = Object.assign({}, c.paid); for (const d in c.hist) paid[d] = true; simpan({ paid }); toast('Lunas. Jangan diulangi ya.'); }
+  else if (a === 'hadiah') {
+    $('#sheetBody').innerHTML = `<div class="stack"><h2 style="margin:0">Hadiah minggu sempurna</h2><p class="sub wrap">Tulis sesuatu yang kamu suka, misalnya "nonton film" atau "beli kaus gym baru".</p><input id="disGift" maxlength="60" value="${esc(c.hadiah || '')}"><button class="btn" id="disGiftOk">Simpan</button></div>`;
+    $('#sheet').classList.add('open'); $('#disGiftOk').onclick = () => { simpan({ hadiah: $('#disGift').value.trim() }); closeSheet(); };
+  }
+});
+// Notifikasi teguran di Android: 1 jam setelah latihan/tugas belum dicentang, dan rekap jam 20.30
+function disTegur(k) {
+  const c = disCfg(); if (!c || !c.on || k < disKey()) return [];
+  const it = disItems(k, c).filter(x => x.s !== 'selesai' && x.s !== 'izin');
+  const out = it.filter(x => x.berat).map(x => ({ t: x.t + DIS_JEDA, ti: 'Belum dicentang: ' + x.title, de: 'Kerjakan sekarang, atau streak kamu putus.' }));
+  const jam = disDate(k); jam.setHours(20, 30, 0, 0);
+  const sisa = it.filter(x => x.t <= +jam).length;
+  if (sisa) out.push({ t: +jam, ti: 'Cek Disiplin sebelum tidur', de: 'Ada jadwal yang belum dicentang hari ini. Buka Jagaku.' });
+  return out;
+}
+setInterval(() => { const el = document.querySelector('.card.dis'); if (!el || ctx || tab !== 'today') return; disKunci(); const now = document.querySelector('.card.dis'); if (now) now.outerHTML = disiplinCard(); }, 60000);
 render(); sync(); loadMe(); swReg(); refreshPush();
 ibadahAntre();
 addEventListener('pageshow', ibadahAntre);

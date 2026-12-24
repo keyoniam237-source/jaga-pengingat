@@ -17,6 +17,13 @@ enum AlarmStyle {
         ("💊", "Kesehatan", rose), ("🛏️", "Tidur", Color(red: 0.35, green: 0.40, blue: 0.75)), ("⭐️", "Penting", Color(red: 0.95, green: 0.70, blue: 0.10)),
     ]
     static func color(_ emoji: String) -> Color { kategori.first { $0.emoji == emoji }?.color ?? blue }
+    /// Ikon garis yang sama dengan menu Jagaku. Emoji tetap disimpan sebagai data (untuk sinkron HP).
+    static func icon(_ emoji: String) -> String {
+        let e = emoji.replacingOccurrences(of: "\u{FE0F}", with: "")
+        let peta = ["📌": "pin", "💼": "briefcase", "🕌": "moon.stars", "🏋": "flame", "📚": "book",
+                    "🍽": "cup.and.saucer", "💊": "pills", "🛏": "bed.double", "⭐": "star", "💧": "drop"]
+        return peta[e] ?? "alarm"
+    }
     static let fKey: DateFormatter = { let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "yyyy-MM-dd"; return f }()
     static let fDay: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "EEEE, d MMM yyyy"; return f }()
 
@@ -241,6 +248,22 @@ struct SchedulePage: View {
     }
 }
 
+/// Kotak ikon kategori, gaya yang sama dengan ikon menu Jagaku.
+struct KategoriIcon: View {
+    let emoji: String
+    var size: CGFloat = 44
+    var body: some View {
+        let c = AlarmStyle.color(emoji)
+        let kotak = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        ZStack {
+            kotak.fill(LinearGradient(colors: [c.opacity(0.95), c.opacity(0.70)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            kotak.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            Image(systemName: AlarmStyle.icon(emoji)).font(.system(size: size * 0.44, weight: .medium)).foregroundColor(.white)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 /// Satu baris alarm, gaya aplikasi Jam: jam besar, judul, pengulangan, sakelar.
 struct AlarmRow: View {
     @Binding var reminder: Reminder
@@ -254,10 +277,7 @@ struct AlarmRow: View {
         let c = AlarmStyle.color(r.emoji)
         let selesai = AlarmStyle.lewat(r)
         HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.opacity(0.15))
-                Text(r.emoji).font(.system(size: 20))
-            }.frame(width: 44, height: 44)
+            KategoriIcon(emoji: r.emoji, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(r.timeText.replacingOccurrences(of: ":", with: "."))
@@ -355,7 +375,7 @@ struct ReminderForm: View {
                             ForEach(AlarmStyle.kategori, id: \.emoji) { k in
                                 let on = draft.emoji == k.emoji
                                 Button { draft.emoji = k.emoji } label: {
-                                    HStack(spacing: 6) { Text(k.emoji); Text(k.name).font(.system(size: 12.5, weight: .semibold)); Spacer(minLength: 0) }
+                                    HStack(spacing: 8) { KategoriIcon(emoji: k.emoji, size: 26); Text(k.name).font(.system(size: 12.5, weight: .semibold)); Spacer(minLength: 0) }
                                         .padding(.horizontal, 10).padding(.vertical, 8)
                                         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? k.color.opacity(0.18) : Color.primary.opacity(0.04)))
                                         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(on ? k.color : .clear, lineWidth: 1.5))
@@ -410,7 +430,7 @@ struct ReminderForm: View {
                     if baru {
                         VStack(alignment: .leading, spacing: 8) {
                             Toggle("Masukkan juga ke Tugas", isOn: $keTugas)
-                            if keTugas { Toggle("Tandai penting ⭐️", isOn: $penting).padding(.leading, 20) }
+                            if keTugas { Toggle("Tandai penting", isOn: $penting).padding(.leading, 20) }
                         }.toggleStyle(.switch).font(.system(size: 13.5))
                     }
                 }

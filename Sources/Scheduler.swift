@@ -21,7 +21,7 @@ struct AgendaItem: Identifiable {
     /// Ikon garis (SF Symbol) untuk tampilan outline
     var symbol: String {
         switch kind {
-        case .reminder: return "alarm"
+        case .reminder: return AlarmStyle.icon(emoji)
         case .prayer: return id.hasPrefix("p-buka") ? "sunset" : "moon.stars"
         case .puasa: return id.hasPrefix("p-sahur") ? "cup.and.saucer" : "moon"
         case .school:

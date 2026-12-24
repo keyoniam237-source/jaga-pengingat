@@ -79,7 +79,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .todo: return "Daftar tugas hari ini"
         case .school: return UserType.current == "pekerja" ? "Jadwal kegiatan kerja" : "Jadwal pelajaran dan nilai"
         case .prayer: return "Waktu sholat dan puasa"
-        case .sunnah: return "Amalan sunnah sepanjang hari"
+        case .sunnah: return "Amalan sunnah harian"
         case .quran: return "Baca Al-Quran"
         case .rekam: return "Rekam dan simak hafalan"
         case .tasbih: return "Hitungan dzikir"

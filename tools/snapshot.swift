@@ -136,6 +136,7 @@ func ibadah() {
 @available(macOS 13.0, *)
 @MainActor
 func menuSnap() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
     try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
     // layar semua menu (jendela utama)
     _ = NSApplication.shared

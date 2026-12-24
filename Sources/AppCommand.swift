@@ -19,6 +19,12 @@ enum AppCommand {
     static let keyFmt = fmt("yyyy-MM-dd")
     private static let sayFmt = fmt("EEEE, d MMMM")
 
+    /// Ambil ejaan asli (huruf besar) dari kalimat yang diucapkan.
+    private static func asli(_ s: String, in raw: String) -> String {
+        if let r = raw.range(of: s, options: .caseInsensitive) { let x = String(raw[r]); return x.prefix(1).uppercased() + x.dropFirst() }
+        return s.prefix(1).uppercased() + s.dropFirst()
+    }
+
     static func handle(_ raw: String, now: Date = Date()) -> String? {
         let t = " " + raw.lowercased()
             .replacingOccurrences(of: "jum'at", with: "jumat")
@@ -37,7 +43,7 @@ enum AppCommand {
                 return "Jamnya belum kutangkap. Coba sebut lagi, misalnya: jadwal tanggal 25 jam 10 pagi untuk rapat."
             }
             let day = parseDay(t, now: now) ?? now
-            let title = parseTitle(t) ?? "Jadwal"
+            let title = parseTitle(t).map { asli($0, in: raw) } ?? "Jadwal"
             let cal = Calendar.current
             var r = Reminder(hour: when.h, minute: when.m, emoji: important ? "⭐️" : "📌", title: title,
                              days: [cal.component(.weekday, from: day)])
@@ -69,13 +75,16 @@ enum AppCommand {
                       "tugas baru", "todo baru", " tugas", "todo", "dong", "ya ", "halo jagaku", "hai jaga", "jagaku", "penting", "karena", "yang"] {
                 title = title.replacingOccurrences(of: w, with: " ")
             }
+            for w in ["besok", "lusa", "hari ini"] { title = title.replacingOccurrences(of: w, with: " ") }
+            if let r = title.range(of: #"(tanggal\s+\d{1,2}(\s+[a-z]+)?|(jam|pukul)\s+\S+(\s+(pagi|siang|sore|malam))?)"#, options: .regularExpression) { title.removeSubrange(r) }
             title = clean(title)
             guard !title.isEmpty else { return "Tugasnya apa? Sebutkan judulnya." }
             let day = parseDay(t, now: now)
             let tm = parseTime(t)
             var due = ""
             if let d = day { due = keyFmt.string(from: d) + (tm.map { String(format: " %02d:%02d", $0.h, $0.m) } ?? "") }
-            addTodo(title.prefix(1).uppercased() + title.dropFirst(), due: due, important: important)
+            title = asli(title, in: raw)
+            addTodo(title, due: due, important: important)
             return "Sudah aku tambahkan ke Tugas: \(title)" + (important ? ", ditandai penting." : ".")
         }
         return nil

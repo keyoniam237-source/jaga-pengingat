@@ -381,6 +381,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Jendela utama
 
     func showMainWindow() {
+        WebCenter.shared.sync = sync
         if mainWindow == nil {
             let root = MainView(router: router, store: store, sync: sync, watcher: watcher,
                                 tasbih: tasbih, focus: focus, actions: actions)

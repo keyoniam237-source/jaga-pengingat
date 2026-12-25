@@ -48,11 +48,12 @@ extension View {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case home, schedule, gym, todo, school, prayer, tasbih, focus, notif, voice, account, settings, sunnah, quran, rekam
+    case web, home, schedule, gym, todo, school, prayer, tasbih, focus, notif, voice, account, settings, sunnah, quran, rekam
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .web: return "Jagaku Web"
         case .home: return "Beranda"
         case .schedule: return "Jadwal & Alarm"
         case .gym: return "Gym"
@@ -73,6 +74,7 @@ enum Page: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
+        case .web: return "Selalu versi terbaru dari website"
         case .home: return "Ringkasan hari ini dan agenda"
         case .schedule: return "Pengingat dan alarm harian"
         case .gym: return "Latihan dan catatan gym"
@@ -93,6 +95,7 @@ enum Page: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .web: return "globe"
         case .home: return "house"
         case .school: return UserType.current == "pekerja" ? "briefcase" : "backpack"
         case .schedule: return "alarm"
@@ -113,7 +116,7 @@ enum Page: String, CaseIterable, Identifiable {
 }
 
 final class Router: ObservableObject {
-    @Published var page: Page? = nil   // nil = layar semua menu
+    @Published var page: Page? = .web   // nil = layar semua menu (menu bawaan Mac)
 }
 
 /// Kumpulan aksi yang disediakan AppDelegate untuk tampilan.

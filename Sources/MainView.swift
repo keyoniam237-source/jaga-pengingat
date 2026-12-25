@@ -18,7 +18,7 @@ struct MainView: View {
                 VStack(spacing: 0) {
                     HStack(spacing: 10) {
                         Button { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } } label: {
-                            HStack(spacing: 6) { Image(systemName: "square.grid.2x2"); Text("Semua menu") }
+                            HStack(spacing: 6) { Image(systemName: "square.grid.2x2"); Text(p == .web ? "Menu Mac" : "Semua menu") }
                                 .font(.system(size: 13, weight: .semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .background(Capsule().fill(Color.neonCard))
@@ -30,6 +30,11 @@ struct MainView: View {
                         GlassIcon(symbol: p.icon, size: 24)
                         Text(p.title).font(.headline)
                         Spacer()
+                        if p == .web {
+                            Button("Muat ulang") { WebCenter.shared.muat() }
+                                .keyboardShortcut("r", modifiers: .command)
+                                .help("Ambil versi terbaru dari website (⌘R)")
+                        }
                     }
                     .padding(.horizontal, 18).padding(.vertical, 10)
                     .background(Color.neonBg)
@@ -63,6 +68,7 @@ struct MainView: View {
 
     @ViewBuilder private func destination(_ p: Page) -> some View {
         switch p {
+        case .web: WebPage(sync: sync, openMenu: { router.page = nil })
         case .home: HomePage(store: store, sync: sync, tasbih: tasbih, focus: focus, actions: actions, router: router)
         case .schedule: SchedulePage(store: store, actions: actions)
         case .gym: GymPage(store: store)
@@ -91,7 +97,7 @@ struct MenuLauncher: View {
 
     struct Group { let title: String; let note: String; let tint: Color; let pages: [Page] }
     static var groups: [Group] { [
-        Group(title: "Harian", note: "Rutinitas dan pengingat", tint: Color(red: 0.20, green: 0.45, blue: 0.86), pages: [.home, .schedule, .gym, .todo, .school]),
+        Group(title: "Harian", note: "Rutinitas dan pengingat", tint: Color(red: 0.20, green: 0.45, blue: 0.86), pages: [.web, .home, .schedule, .gym, .todo, .school]),
         Group(title: "Ibadah", note: "Sholat, sunnah, dan Al-Quran", tint: Color(red: 0.05, green: 0.55, blue: 0.47), pages: [.prayer, .sunnah, .quran, .rekam, .tasbih]),
         Group(title: "Produktif", note: "Fokus dan bantuan", tint: Color(red: 0.49, green: 0.33, blue: 0.85), pages: [.voice, .focus, .notif]),
         Group(title: "Akun", note: "Data dan pengaturan", tint: Color(red: 0.40, green: 0.45, blue: 0.53), pages: [.account, .settings]),

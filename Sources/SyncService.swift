@@ -108,6 +108,12 @@ final class SyncService: ObservableObject {
     var isLoggedIn: Bool { account != nil && sessionKey != nil }
     var isPro: Bool { account?.isPro ?? false }
 
+    /// Sesi untuk halaman web di dalam aplikasi, supaya tidak perlu masuk akun dua kali.
+    func sesiWeb() -> [String: String]? {
+        guard let a = account, let k = sessionKey else { return nil }
+        return ["key": k, "name": a.name]
+    }
+
     private struct FileState: Codable {
         var cursor: Int64 = 0
         var dataVersion: Int?

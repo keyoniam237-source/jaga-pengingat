@@ -3,6 +3,7 @@ import AppKit
 
 struct MainView: View {
     @ObservedObject var router: Router
+    @ObservedObject private var pusat = WebCenter.shared
     @AppStorage(UserType.key) private var userType = ""
     @AppStorage(JagaTheme.key) private var theme = ""
     let store: Store
@@ -16,6 +17,12 @@ struct MainView: View {
         ZStack {
             if let p = router.page {
                 VStack(spacing: 0) {
+                    // Dasbor website tampil penuh seperti dasbor asli, tanpa bilah atas
+                    if p == .web && pusat.dasbor {
+                        Button("Muat ulang") { WebCenter.shared.muat() }
+                            .keyboardShortcut("r", modifiers: .command)
+                            .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
+                    } else {
                     HStack(spacing: 10) {
                         Button { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } } label: {
                             HStack(spacing: 6) { Image(systemName: "square.grid.2x2"); Text(p == .web ? "Menu Mac" : "Semua menu") }
@@ -39,6 +46,7 @@ struct MainView: View {
                     .padding(.horizontal, 18).padding(.vertical, 10)
                     .background(Color.neonBg)
                     Divider()
+                    }
                     destination(p).id(p)
                 }
                 .transition(.opacity)
@@ -68,7 +76,7 @@ struct MainView: View {
 
     @ViewBuilder private func destination(_ p: Page) -> some View {
         switch p {
-        case .web: WebPage(sync: sync, openMenu: { router.page = nil })
+        case .web: WebPage(sync: sync, openMenu: { router.page = nil }, openPage: { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } })
         case .home: HomePage(store: store, sync: sync, tasbih: tasbih, focus: focus, actions: actions, router: router)
         case .schedule: SchedulePage(store: store, actions: actions)
         case .gym: GymPage(store: store)

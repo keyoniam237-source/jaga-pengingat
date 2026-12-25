@@ -78,7 +78,8 @@ final class Scheduler {
         let key = Self.dayKey.string(from: day)
         var items: [AgendaItem] = []
 
-        for r in cfg.reminders where r.enabled && (r.date.map { $0 == key } ?? r.days.contains(weekday)) {
+        let tanggal = Store.dayFormatter.string(from: day)   // r.date memakai format yyyy-MM-dd
+        for r in cfg.reminders where r.enabled && (r.date.map { $0 == tanggal } ?? r.days.contains(weekday)) {
             if let d = cal.date(bySettingHour: r.hour, minute: r.minute, second: 0, of: day) {
                 items.append(r.agendaItem(on: d, key: key))
             }

@@ -64,15 +64,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              duration: 4, symbol: "checkmark.seal"))
     }
 
-    /// iMac, Mac mini, dll. tidak punya Touch Bar, jadi pengingat selalu tampil di layar.
-    static let tanpaTouchBar: Bool = {
-        var n = 0
-        sysctlbyname("hw.model", nil, &n, nil, 0)
-        var b = [CChar](repeating: 0, count: max(1, n))
-        sysctlbyname("hw.model", &b, &n, nil, 0)
-        return !String(cString: b).hasPrefix("MacBook")
-    }()
-
     private func wireIbadah() {
         IbadahCenter.shared.onRemind = { [weak self] title, detail, symbol, tujuan in
             guard let self = self else { return }
@@ -144,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         touchBar.tasbih = tasbih
         touchBar.focus = focus
         touchBar.onBannerShow = { [weak self] b in
-            guard let self = self, self.store.config.general.screenBanner || Self.tanpaTouchBar || b.mascot != nil || b.tujuan != nil else { return }
+            guard let self = self, self.store.config.general.screenBanner || Azan.tanpaTouchBar || b.mascot != nil || b.tujuan != nil else { return }
             var openAction: (() -> Void)? = nil
             if b.bundleID != nil {
                 openAction = { [weak self] in self?.touchBar.openAppTapped() }

@@ -141,8 +141,9 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         var duration = banner.duration
         if let s = makeSound(banner) {
             s.loops = banner.loopSound
-            s.play()
+            let bunyi = s.play()
             sound = s
+            if banner.kind == .prayer && (banner.sound ?? "").hasPrefix("/") { Azan.catat(banner.title, bunyi ? "berbunyi" : "gagal diputar") }
             if banner.kind == .prayer && !banner.loopSound { duration = max(duration, s.duration + 2) }
         }
         onBannerShow?(banner)
@@ -154,8 +155,13 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
     private func makeSound(_ b: Banner) -> NSSound? {
         guard let name = b.sound, !name.isEmpty else { return nil }
-        if name.hasPrefix("/") { return NSSound(contentsOfFile: name, byReference: true) }
-        return NSSound(named: NSSound.Name(name))
+        if name.hasPrefix("/") {
+            if let f = Azan.berkas(name), let s = NSSound(contentsOfFile: f, byReference: false) { return s }
+            // Berkas azan tidak ada / tidak terbaca di Mac ini: jangan diam, pakai bunyi bawaan.
+            Azan.catat(b.title, "file azan tidak bisa dibuka di Mac ini, pilih ulang filenya")
+            return NSSound(named: "Glass")
+        }
+        return NSSound(named: NSSound.Name(name)) ?? NSSound(named: "Glass")
     }
 
     @objc func dismissTapped() { finishCurrent() }

@@ -645,7 +645,10 @@ struct PrayerPage: View {
                     }
                     .frame(maxWidth: 260)
                     Button("Pilih file adzan…") { pickAdhan() }
+                    Button("Dengarkan") { testMaghrib() }
                 }
+                Text("Azan berbunyi selama Jagaku terbuka dan Mac tidak ditidurkan. Layar boleh mati." + (Azan.terakhir.isEmpty ? "" : "\nAzan terakhir: " + Azan.terakhir))
+                    .font(.caption).foregroundColor(.secondary)
             }
 
             Card("Puasa", icon: "moon.fill") {
@@ -716,11 +719,18 @@ struct PrayerPage: View {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let dest = store.directory.appendingPathComponent("adzan." + url.pathExtension)
-        try? FileManager.default.removeItem(at: dest)
-        if (try? FileManager.default.copyItem(at: url, to: dest)) != nil {
-            store.config.prayer.sound = dest.path
+        guard NSSound(contentsOf: url, byReference: true) != nil else {
+            let a = NSAlert()
+            a.messageText = "File itu tidak bisa diputar"
+            a.informativeText = "Coba file azan lain dalam format MP3 atau M4A."
+            a.runModal()
+            return
         }
+        let dest = store.directory.appendingPathComponent("adzan." + url.pathExtension.lowercased())
+        if url.standardizedFileURL != dest.standardizedFileURL {
+            guard let isi = try? Data(contentsOf: url), (try? isi.write(to: dest, options: .atomic)) != nil else { return }
+        }
+        store.config.prayer.sound = dest.path
     }
 }
 

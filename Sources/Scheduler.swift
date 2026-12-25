@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 struct AgendaItem: Identifiable {
     enum Kind { case reminder, prayer, puasa, school }
@@ -58,12 +58,21 @@ final class Scheduler {
         let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        // Begitu Mac bangun dari tidur, langsung cek azan yang baru lewat.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.tick() }
+        }
+        Azan.jaga(store.config.prayer.enabled)
     }
 
+    /// Waktu sholat masih dibunyikan kalau baru lewat 10 menit (mis. Mac baru bangun); lainnya 3 menit.
+    private static func batas(_ i: AgendaItem) -> TimeInterval { i.kind == .prayer ? 600 : 180 }
+
     private func tick() {
+        Azan.jaga(store.config.prayer.enabled)
         let now = Date()
         for item in agenda(for: now)
-        where item.date > lastCheck && item.date <= now && now.timeIntervalSince(item.date) < 180 {
+        where item.date > lastCheck && item.date <= now && now.timeIntervalSince(item.date) < Self.batas(item) {
             onFire?(item)
         }
         lastCheck = now

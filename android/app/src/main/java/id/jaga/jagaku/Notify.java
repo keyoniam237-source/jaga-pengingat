@@ -25,6 +25,13 @@ final class Notify {
         nm.createNotificationChannel(ch);
     }
 
+    /** Kanal khusus azan kalau pemilik HP sudah memilih filenya; kalau belum, kanal biasa. */
+    static String prayerChannel(Context c) {
+        String id = Data.prefs(c).getString("azanChannel", null);
+        if (id != null && c.getSystemService(NotificationManager.class).getNotificationChannel(id) != null) return id;
+        return CHANNEL;
+    }
+
     static final class Ev { long t; String key, title, body; }
 
     /** Event berikutnya setelah 'after' */
@@ -92,7 +99,7 @@ final class Notify {
         channel(c);
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, 30, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(c, CHANNEL)
+        Notification n = new Notification.Builder(c, key.startsWith("p") ? prayerChannel(c) : CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(0xFF1F3A6B)
                 .setContentTitle(title)

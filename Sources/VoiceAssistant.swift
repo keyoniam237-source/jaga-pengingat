@@ -589,7 +589,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         Diagnosa.catat(ProcessInfo.processInfo.environment["JAGAKU_UJI"] != nil ? "dengar: \(t)" : "dengar: \(t.count) huruf")
         entries.append(Entry(fromUser: true, text: t))
         // sapaan saja bukan perintah: jangan sampai memakai Claude
-        if t.lowercased().range(of: #"^(hai|hei|hey|halo|hallo|hi|ya|iya|oke|ok|eh|hmm|jaga)[.,!? ]*$"#, options: .regularExpression) != nil, !AppCommand.sedangBunyi() {
+        if t.lowercased().range(of: #"^(hai|hei|hey|halo|hallo|hi|ya|iya|oke|ok|eh|hmm|jaga)[.,!? ]*$"#, options: .regularExpression) != nil {
             entries.append(Entry(fromUser: false, text: "Ya, Aim?")); listenAfterSpeech = true; selesaiDiam(); return
         }
         if let q = Self.youtubeQuery(t) {
@@ -860,6 +860,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     // MARK: Suara masuk
 
     func toggle() {
+        if AppCommand.sedangBunyi() { AppCommand.diamkan(); return }   // klik saat alarm berbunyi = matikan
         Diagnosa.catat("klik asisten, fasa \(phase)")
         switch phase {
         case .idle: listenAfterSpeech = false; isFollowUp = false; bukaLayar(); Bunyi.panggil.main(); startListening()

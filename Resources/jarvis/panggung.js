@@ -81,7 +81,7 @@ function hitung(t,x0,y0,l,tg){const h=hidup(k),x=W/2,y=y0+tg*.47,e=eo(t/1.1),R=M
  if(h.maju>0&&h.maju<1){const a=h.maju*e*6.2832-Math.PI/2;c.fillStyle=w(EMAS,1);c.beginPath();c.arc(x+Math.cos(a)*(R+12*S),y+Math.sin(a)*(R+12*S),5*S+1,0,7);c.fill()}
  for(const [r,s,g,q] of [[1.12,.35,1.5,CYAN],[1.12,.35,.5,EMAS]]){c.strokeStyle=w(q,.5);c.lineWidth=1.6;c.beginPath();c.arc(x,y,R*r,-T*s+(q===EMAS?3:0),-T*s+(q===EMAS?3:0)+g*e);c.stroke()}
  const f=Math.min(170*S,R*1.5/([...h.teks].reduce((a,z)=>a+(z===':'||z===','?.32:.66),0)));huruf(f,200);c.textBaseline='middle';c.fillStyle=w(h.kedip?EMAS:PUTIH,h.kedip?.6+.4*kd:1);digit(h.teks,x,y-12*S,f);c.textAlign='center';muat(h.ket,Math.max(14,27*S),R*1.35,11,300);c.fillStyle=w(REDUP,1);c.fillText(sandi(h.ket,t*1.4-.2,9),x,y+f*.55+22*S);
- if(h.kedip){huruf(Math.max(13,22*S),300);c.fillStyle=w(REDUP,.9);c.fillText('Bilang "stop", tepuk 2 kali, atau klik',x,y+R*1.12+44*S)}
+ if(h.kedip){huruf(Math.max(13,22*S),300);c.fillStyle=w(REDUP,.9);c.fillText('Bilang "stop", atau klik di mana saja',x,y+R*1.12+44*S)}
  c.restore();if(t>.02)bunyi('f','kolom');for(let i=1;i<9;i++)if(t>i*.085)bunyi('f'+i,'tek')}
 
 function fakta(t,x0,y0,l,tg){if(hidup&&['timer','stopwatch','habis'].includes(k.jenis))return hitung(t,x0,y0,l,tg);const x=W/2,y=y0+tg*.47,p=t/1.1,e=eo(p),R=Math.min(l*.3,tg*.41);c.save();c.globalAlpha=eo(t*2);for(let i=0;i<72;i++){const a=i/72*Math.PI*2-Math.PI/2+T*.05,u=i%6===0;if(i/72>e)break;c.strokeStyle=w(CYAN,u?.55:.2);c.lineWidth=1.2;c.beginPath();c.moveTo(x+Math.cos(a)*R,y+Math.sin(a)*R);c.lineTo(x+Math.cos(a)*(R-(u?18:9)*S),y+Math.sin(a)*(R-(u?18:9)*S));c.stroke()}

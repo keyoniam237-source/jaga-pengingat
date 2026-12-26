@@ -139,6 +139,7 @@ enum AppCommand {
         if cocokPola(t, "gerakan|latihan|jadwal|program|jam berapa|hari ini|besok") { t = buang(t, #"(^|\s)(game|gim|jim|jym|gem|gymnya)(?=\s|$)"#, " gym ") }
         t = buang(t, #"(^|\s)reminders?(nya|ku)?(?=\s|$)"#, " pengingat$2 "); t = rapat(t)
         t = rapat(buang(t, #"(^|\s)(stop ?w(atch|acth|at|ats|ach|hats?|och|otch)|stop ?wach|setop ?wat(ch)?)(nya)?(?=\s|$)"#, " stopwatch "))
+        if cocokPola(t, #"^(hari ini|besok|lusa|hari \w+)( aku| saya)?( ada)? (apa aja|apa saja|ngapain aja|ngapain)$"#) { t = "jadwal " + t }
         // "pengingatku hari ini apa aja" = minta isi jadwalnya
         if cocokPola(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?( (hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b.*)? apa (aja|saja)"#) { t = buang(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?(?=\s)"#, "jadwal") }
         // campuran bahasa Inggris yang sering dipakai
@@ -347,7 +348,7 @@ enum AppCommand {
 
     static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if let h = waktu(&c, t, raw, now) { return h }
-        if cocokPola(t, #"^((ya )?(sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {
+        if cocokPola(t, #"^((ya )?(sudah selesai|udah selesai|sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {
             var h = Hasil("Oke.", lengkap: true); h.tutup = true; return h
         }
         if let h = halaman(t) { return h }

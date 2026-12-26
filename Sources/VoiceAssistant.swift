@@ -61,12 +61,14 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @AppStorage("voice.followUp") var followUp = true
     /// Perintah yang sudah utuh langsung dikerjakan, tanpa menunggu diam lama
     @AppStorage("voice.cepat") var cepat = true
-    private var isFollowUp = false
+    private(set) var isFollowUp = false
+    /// Berapa detik tetap mendengarkan setelah satu tugas selesai
+    @AppStorage("voice.tetap") var tetapDetik = 60.0
+    private var lanjutSampai = Date.distantPast
+    /// Sapaan diucapkan suara orang; bawaannya cukup efek suara mesin
+    @AppStorage("voice.sapaSuara") var sapaSuara = false
     /// true = perintah ditangkap dari mikrofon pendengar "Hai Jaga" yang sudah menyala, tanpa jeda
     private var arusPanggil = false
-    private var sapaTunda: Timer?
-    private var sesi = 0
-    private var sambung = PenyambungUcapan()
     /// Bola-bola di dalam aplikasi. Selama salah satunya terlihat, bola melayang tidak muncul, jadi tidak pernah ada dua sekaligus.
     private let bolaDalam = NSHashTable<NSView>.weakObjects()
     weak var layarUtama: NSView?
@@ -83,7 +85,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     var kartu: AppCommand.Kartu?
     @Published var clapActive = false
     /// Level suara 0…1 (mikrofon saat mendengarkan) untuk animasi bola
-    @Published var level: Float = 0
+    let pengukur = PengukurSuara()
     private let clap = ClapDetector()
     private var listenAfterSpeech = false
 
@@ -100,9 +102,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "id-ID"))
-    private var audio: AVAudioEngine?
-    private var request: SFSpeechAudioBufferRecognitionRequest?
-    private var task: SFSpeechRecognitionTask?
+    private var batas: Timer?
+    /// Potongan ucapan yang masih menggantung ("ingatkan aku jam…"), disambung dengan ucapan berikutnya
+    private var awalan = ""
     private var silenceTimer: Timer?
     private var process: Process?
     private var hasSession = false
@@ -119,7 +121,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         clap.onWakeWord = { [weak self] sisa in self?.dipanggil(sisa) ?? false }
         clap.onPerintah = { [weak self] t, selesai in self?.lanjutPerintah(t, selesai) }
         clap.onAktif = { [weak self] on in self?.clapActive = on }
-        clap.onLevel = { [weak self] v in self?.level = v }
+        clap.onLevel = { [weak self] v in self?.pengukur.nilai = v }
     }
 
     // MARK: Tepuk tangan dua kali → bangun
@@ -168,10 +170,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private func phaseChanged() {
         segarkanBola()
         let wakeOK = wakeEnabled && SFSpeechRecognizer.authorizationStatus() == .authorized
-        let want = (clapEnabled || wakeOK) && (phase == .idle || (arusPanggil && phase == .listening)) && !paused && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        let dengar = arusPanggil && phase == .listening
+        let want = !paused && (dengar || (phase == .idle && (clapEnabled || wakeOK))) && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         clap.sensitivity = clapSensitivity
         clap.clapOn = clapEnabled
-        clap.wakeOn = wakeOK
+        clap.wakeOn = wakeOK || dengar
         if want { clapActive = clap.start() } else { clap.stop(); clapActive = false }
     }
 
@@ -193,32 +196,26 @@ final class VoiceAssistant: NSObject, ObservableObject {
         liveText = sisa
         bukaLayar()
         phase = .listening
-        sapaTunda?.invalidate()
-        // tidak ada lanjutannya → sapa dulu, lalu dengarkan seperti biasa
-        let t = Timer(timeInterval: 1.1, repeats: false) { [weak self] _ in
-            guard let self = self, self.arusPanggil, self.phase == .listening, self.liveText.isEmpty else { return }
-            self.lepasArus()
-            self.phase = .idle
-            self.wakeByClap(symbol: "waveform")
-        }
-        RunLoop.main.add(t, forMode: .common)
-        sapaTunda = t
-        if !sisa.isEmpty { restartSilenceTimer(after: jeda(sisa)) }
+        Bunyi.panggil.main()
+        awalan = ""
+        if sisa.isEmpty { pasangBatas(12) } else { restartSilenceTimer(after: jeda(sisa)) }
         return true
     }
 
     private func lanjutPerintah(_ t: String, _ selesai: Bool) {
         guard arusPanggil, phase == .listening else { return }
-        if t != liveText, !t.isEmpty { liveText = t; restartSilenceTimer(after: jeda(t)) }
+        let u = (awalan + " " + t).trimmingCharacters(in: .whitespaces)
+        if u != liveText, !t.isEmpty { liveText = u; restartSilenceTimer(after: jeda(u)) }
         guard selesai else { return }
-        if liveText.isEmpty { lepasArus(); phase = .idle; wakeByClap(symbol: "waveform") } else { finishListening() }
+        if liveText.isEmpty { clap.dengarBebas(); return }                                      // baru "Hai Jaga" saja: tunggu perintahnya
+        if AppCommand.menggantung(liveText) { awalan = liveText; clap.dengarBebas(); return }   // kalimat belum selesai: tunggu sambungannya
+        finishListening()
     }
 
     private func lepasArus() {
-        sapaTunda?.invalidate(); sapaTunda = nil
         guard arusPanggil else { return }
         arusPanggil = false
-        clap.akhiriPerintah()
+        clap.tungguPanggilan()
     }
 
     /// Berapa lama diam sebelum perintah dijalankan: sebentar kalau kalimatnya sudah utuh, lebih lama kalau masih menggantung.
@@ -236,6 +233,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard phase == .listening else { return }
         lepasArus(); stopAudio(); liveText = ""; isFollowUp = false
         phase = .idle
+        Bunyi.tutup.main()
     }
 
     private func wakeByClap(symbol: String = "hands.clap") {
@@ -244,16 +242,14 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let custom = greeting.trimmingCharacters(in: .whitespacesAndNewlines)
         let hi = custom.isEmpty ? L("Hai, ada yang bisa aku bantu?", "Hi, what can I do for you?") : custom
         notify("Jagaku siap", hi, symbol)
-        if !speakReplies && !silent {
-            // mode senyap: cukup bunyi "tink" pendek, lalu langsung mendengarkan perintah
-            NSSound(named: "Tink")?.play()
+        Bunyi.panggil.main()
+        if sapaSuara {
+            listenAfterSpeech = true
+            speak(hi, force: true)
+        } else {
             isFollowUp = false
             startListening()
-            return
         }
-        listenAfterSpeech = true
-        speak(hi, force: true)
-        DispatchQueue.main.async { self.isFollowUp = false }
     }
 
     // MARK: Perintah cepat di Mac (buka website, aplikasi, folder)
@@ -557,7 +553,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
         "Bash(ls:*)", "Bash(open:*)", "Bash(mkdir:*)"
     ]
 
-    func send(_ text: String) {
+    /// `lanjutan` = ucapan tanpa panggilan setelah tugas sebelumnya. Yang tidak dikenali dianggap obrolan biasa dan tidak dikerjakan.
+    func send(_ text: String, lanjutan: Bool = false) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { phase = .idle; return }
         guard phase != .working else { return }
@@ -572,6 +569,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
             kartu = h.kartu
             entries.append(Entry(fromUser: false, text: h.say))
             listenAfterSpeech = followUp && !h.tutup
+            perpanjang()
+            if h.tutup { Bunyi.tutup.main() } else if h.kartu != nil { Bunyi.slide.main() } else if h.jawab { Bunyi.klik.main() } else { Bunyi.selesai.main() }
             // Jawaban ditampilkan sebagai tulisan, tidak dibacakan. Kalau layar utama tidak terlihat, dibuka dulu.
             if h.jawab, !layarTampil() {
                 if LayarJarvis.aktif { AppCommand.bukaHalaman?("utama") } else { onStatus?("Jagaku", h.say, "text.bubble") }
@@ -583,15 +582,25 @@ final class VoiceAssistant: NSObject, ObservableObject {
             entries.append(Entry(fromUser: false, text: done))
             notify("Asisten", done, "arrow.up.forward.app")
             listenAfterSpeech = followUp
+            perpanjang()
+            Bunyi.selesai.main()
             speak(done)
             return
         }
         if Self.isApproval(t) && hasSession {
             run(prompt: "Pemilik bilang acc. Terbitkan perubahan yang tadi: commit kalau belum, lalu git push ke cabang utama repo yang diubah. Laporkan singkat apa yang sudah terbit.", allowPush: true)
         } else {
+            if lanjutan, Date().timeIntervalSince(claudeTerakhir) > 90 {
+                entries.append(Entry(fromUser: false, text: "Belum kutangkap. Ulangi, atau awali dengan Hai Jaga."))
+                listenAfterSpeech = lanjutSampai.timeIntervalSinceNow > 3
+                selesaiDiam()
+                return
+            }
             run(prompt: t, allowPush: false)
         }
     }
+    private var claudeTerakhir = Date.distantPast
+    private func perpanjang() { lanjutSampai = Date().addingTimeInterval(max(8, tetapDetik)) }
 
     func approve() {
         guard hasSession, phase != .working else { return }
@@ -650,6 +659,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         p.standardInput = FileHandle.nullDevice
 
         phase = .working
+        Bunyi.proses.main()
         notify("Asisten bekerja…", prompt, "hammer")
 
         p.terminationHandler = { [weak self] proc in
@@ -668,6 +678,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private func finished(status: Int32, reason: Process.TerminationReason, out: String, err: String, pushed: Bool) {
         process = nil
+        claudeTerakhir = Date(); perpanjang()
         if reason == .uncaughtSignal { phase = .idle; return }   // dibatalkan
         let reply: String
         switch status {
@@ -690,13 +701,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
                 : "Maaf, ada kendala saat mengerjakan. Detailnya ada di halaman Asisten Suara."
         }
         entries.append(Entry(fromUser: false, text: reply))
+        (status != 0 ? Bunyi.galat : kartu != nil ? .slide : .selesai).main()
         if kartu != nil {   // jawaban berupa slide: ditampilkan, tidak dibacakan
             listenAfterSpeech = followUp
             if !layarTampil(), LayarJarvis.aktif { AppCommand.bukaHalaman?("utama") }
             selesaiDiam()
             return
         }
-        if silent && status != 0 { NSSound(named: "Basso")?.play() }
         notify("Asisten", reply, "checkmark.bubble")
         listenAfterSpeech = followUp && status == 0
         speak(reply)
@@ -762,15 +773,19 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     // MARK: Pilihan suara
 
+    private var daftarSuara: [AVSpeechSynthesisVoice]?
     /// Suara bahasa Indonesia & Inggris yang ada di Mac, yang paling natural (Premium/Enhanced) di atas.
     var availableVoices: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices()
+        if let d = daftarSuara { return d }   // memuat daftar suara itu lambat: cukup sekali
+        let d = AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language.hasPrefix("id") || $0.language.hasPrefix("en") || $0.language.hasPrefix("ms") }
             .sorted {
                 let a = ($0.language.hasPrefix("id") ? 10 : 0) + $0.quality.rawValue
                 let b = ($1.language.hasPrefix("id") ? 10 : 0) + $1.quality.rawValue
                 return a != b ? a > b : $0.name < $1.name
             }
+        daftarSuara = d
+        return d
     }
 
     var currentVoice: AVSpeechSynthesisVoice? {
@@ -799,7 +814,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     func toggle() {
         Diagnosa.catat("klik asisten, fasa \(phase)")
         switch phase {
-        case .idle: listenAfterSpeech = false; bukaLayar(); startListening()
+        case .idle: listenAfterSpeech = false; isFollowUp = false; bukaLayar(); Bunyi.panggil.main(); startListening()
         case .listening: finishListening()
         case .speaking: synth.stopSpeaking(at: .immediate); startListening()
         case .working: break
@@ -829,81 +844,40 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
     }
 
-    private func beginAudio(_ percobaan: Int = 0) {
-        // tanpa internet: pakai pengenal suara di Mac ini, kalau Mac-nya mendukung
-        let offline = !Jaringan.shared.online
-        if offline, recognizer?.supportsOnDeviceRecognition != true {
-            lastError = "Tidak ada internet, dan Mac ini belum bisa mengenali bahasa Indonesia sendiri. Perintah suara butuh internet."
+    private func beginAudio() {
+        guard phase == .idle || phase == .speaking else { return }
+        if !Jaringan.shared.online, recognizer?.supportsOnDeviceRecognition != true {
+            lastError = "Perintah suara butuh internet di Mac ini."
             notify("Asisten", "Perintah suara butuh internet di Mac ini.", "wifi.slash")
+            Bunyi.galat.main()
             return
         }
-        guard let rec = recognizer, rec.isAvailable else {
-            lastError = "Pengenalan suara bahasa Indonesia belum tersedia. Pastikan Mac tersambung internet."
-            phaseChanged()
+        guard recognizer?.isAvailable == true else {
+            lastError = "Pengenalan suara bahasa Indonesia belum tersedia. Coba lagi sebentar lagi."
+            Bunyi.galat.main()
             return
         }
-        lepasArus()
-        stopAudio()
-        clap.stop(); clapActive = false
-        sesi += 1
-        let ini = sesi
-        sambung = PenyambungUcapan()
-        let req = SFSpeechAudioBufferRecognitionRequest()
-        req.shouldReportPartialResults = true
-        req.contextualStrings = AppCommand.kosakata()
-        if offline { req.requiresOnDeviceRecognition = true }
-        request = req
-        liveText = ""
-
-        // Mesin baru setiap kali: mesin lama masih memegang format mikrofon yang bisa sudah berubah (headset, panggilan suara).
-        let mesin = AVAudioEngine()
-        var galat: Error?
-        let lempar = JagaCoba {
-            let input = mesin.inputNode
-            guard input.inputFormat(forBus: 0).sampleRate > 0 else { galat = NSError(domain: "Jagaku", code: 1, userInfo: [NSLocalizedDescriptionKey: "tidak ada mikrofon yang aktif"]); return }
-            input.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
-                req.append(buf)
-                if let ch = buf.floatChannelData?[0] {
-                    var peak: Float = 0
-                    for k in 0..<Int(buf.frameLength) { peak = max(peak, abs(ch[k])) }
-                    let lv = min(1, peak * 3)
-                    DispatchQueue.main.async { self?.level = lv }
-                }
-            }
-            mesin.prepare()
-            do { try mesin.start() } catch { galat = error }
-        }
-        if lempar != nil || galat != nil {
-            request = nil
-            if percobaan < 2 {   // mikrofon sedang berpindah tangan: coba lagi sebentar
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { if self.phase == .idle || self.phase == .speaking { self.beginAudio(percobaan + 1) } }
-                return
-            }
-            lastError = "Mikrofon tidak bisa dipakai: \(galat?.localizedDescription ?? lempar ?? "")"
-            phase = .idle
-            phaseChanged()   // hidupkan lagi pendengar "Hai Jaga"
-            return
-        }
-        audio = mesin
-        Diagnosa.catat("mikrofon menyala \(mesin.inputNode.outputFormat(forBus: 0).sampleRate) Hz")
-        phase = .listening
+        liveText = ""; awalan = ""
+        arusPanggil = true
+        phase = .listening   // menyalakan mikrofon lewat phaseChanged()
+        clap.dengarBebas()
         notify("Mendengarkan…", "Bicara sekarang. Diam sebentar untuk mengirim.", "mic")
-        // beri waktu mulai bicara; saat lanjutan percakapan sedikit lebih lama
-        restartSilenceTimer(after: max(isFollowUp ? 8 : 6, pauseSeconds + 3))
+        let s = isFollowUp ? max(5, lanjutSampai.timeIntervalSinceNow) : 12
+        pasangBatas(s)
+    }
 
-        task = rec.recognitionTask(with: req) { [weak self] result, error in
-            DispatchQueue.main.async {
-                guard let self = self, self.phase == .listening, ini == self.sesi, !self.arusPanggil else { return }
-                if let r = result {
-                    let t = self.sambung.terima(r.bestTranscription.formattedString)
-                    let berubah = t != self.liveText
-                    self.liveText = t
-                    if r.isFinal { self.finishListening(); return }
-                    if berubah { self.restartSilenceTimer(after: self.jeda(t)) }
-                }
-                if error != nil { self.finishListening() }
-            }
+    /// Tidak ada yang bicara sampai batas ini → layar kembali siaga, tetap menunggu "Hai Jaga".
+    private func pasangBatas(_ s: TimeInterval) {
+        batas?.invalidate()
+        let t = Timer(timeInterval: s, repeats: false) { [weak self] _ in
+            guard let self = self, self.phase == .listening, self.liveText.isEmpty else { return }
+            self.isFollowUp = false
+            self.lepasArus()
+            self.phase = .idle
+            Bunyi.tutup.main()
         }
+        RunLoop.main.add(t, forMode: .common)
+        batas = t
     }
 
     private func restartSilenceTimer(after s: TimeInterval) {
@@ -915,27 +889,25 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     func finishListening() {
         guard phase == .listening else { return }
+        let lanjutan = isFollowUp && !clap.denganPanggilan
         lepasArus()
         stopAudio()
         let text = liveText
         liveText = ""
-        let wasFollowUp = isFollowUp
         isFollowUp = false
         if text.trimmingCharacters(in: .whitespaces).isEmpty {
             phase = .idle
-            if !wasFollowUp { notify("Asisten", "Tidak ada suara yang tertangkap.", "mic.slash") }
+            Bunyi.tutup.main()
         } else {
             phase = .idle
-            send(text)
+            send(text, lanjutan: lanjutan)
         }
     }
 
     private func stopAudio() {
         silenceTimer?.invalidate(); silenceTimer = nil
-        sesi += 1   // hasil terlambat dari sesi lama diabaikan
-        if let a = audio { audio = nil; _ = JagaCoba { a.inputNode.removeTap(onBus: 0); a.stop() } }
-        request?.endAudio(); request = nil
-        task?.cancel(); task = nil
+        batas?.invalidate(); batas = nil
+        awalan = ""
     }
 }
 
@@ -957,231 +929,6 @@ extension VoiceAssistant: AVSpeechSynthesizerDelegate {
     }
 }
 
-// MARK: - Pendeteksi tepuk tangan dua kali
-
-final class ClapDetector {
-    var onDoubleClap: (() -> Void)?
-    /// "Hai Jaga" terdengar, beserta kata yang menyusul. true = perintahnya diteruskan lewat onPerintah.
-    var onWakeWord: ((String) -> Bool)?
-    var onPerintah: ((String, Bool) -> Void)?
-    var onAktif: ((Bool) -> Void)?
-    private var perintah = false
-    private var sambung = PenyambungUcapan()
-    private var generasi = 0
-    private let kunci = NSLock()
-    private var mauHidup = false
-    private var pengamat: [NSObjectProtocol] = []
-    var clapOn = true
-    var wakeOn = false
-
-    // "Hai Jaga" — pengenalan ucapan berjalan terus selama Jagaku menunggu
-    private let wakeRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "id-ID"))
-    private var wakeRequest: SFSpeechAudioBufferRecognitionRequest?
-    private var wakeTask: SFSpeechRecognitionTask?
-    private var wakeRestart: Timer?
-    private var wakeFiredAt: TimeInterval = 0
-    static let wakePattern = #"(^|\s)((hai|hay|hey|hei|halo|hallo|hello|hi|oke|ok|okay|ayo)\s*,?\s*(jaga|jagaku|jagak|jagga|jagah|jogja|jagal|jagat|jaka|jaja|zaga|chaga)|(hai|hei|hey|halo|hi)jaga(ku)?)(\s|$|\.|,|!|\?)"#
-
-    /// Kata-kata setelah "Hai Jaga" yang terakhir, atau nil kalau tidak ada panggilan.
-    static func setelahPanggilan(_ t: String) -> String? {
-        var akhir: String.Index?, dari = t.startIndex
-        while dari < t.endIndex, let r = t.range(of: wakePattern, options: [.regularExpression, .caseInsensitive], range: dari..<t.endIndex) {
-            akhir = r.upperBound
-            dari = r.upperBound > dari ? r.upperBound : t.index(after: dari)
-        }
-        return akhir.map { String(t[$0...]).trimmingCharacters(in: CharacterSet(charactersIn: " ,.!?")) }
-    }
-
-    private func startWake() {
-        stopWake()
-        guard wakeOn else { return }
-        guard let rec = wakeRecognizer, rec.isAvailable else { jadwalkan(4); return }   // mis. internet belum tersambung saat Mac baru menyala
-        generasi += 1
-        let gen = generasi
-        perintah = false
-        sambung = PenyambungUcapan()
-        let req = SFSpeechAudioBufferRecognitionRequest()
-        req.shouldReportPartialResults = true
-        if #available(macOS 13.0, *) { req.addsPunctuation = false }
-        if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
-        req.contextualStrings = AppCommand.kosakata()
-        kunci.lock(); wakeRequest = req; kunci.unlock()
-        wakeTask = rec.recognitionTask(with: req) { [weak self] result, error in
-            DispatchQueue.main.async {
-                // hasil dari sesi yang sudah diganti diabaikan, supaya pendengar tidak saling mematikan
-                guard let self = self, gen == self.generasi, self.engine != nil else { return }
-                if let r = result {
-                    let text = self.sambung.terima(r.bestTranscription.formattedString)
-                    self.terakhirBicara = Date().timeIntervalSince1970
-                    if self.perintah {
-                        self.onPerintah?(Self.setelahPanggilan(text) ?? "", r.isFinal)
-                        if r.isFinal && gen == self.generasi { self.startWake() }
-                        return
-                    }
-                    if let sisa = Self.setelahPanggilan(text), sisa.count < 80 {
-                        let now = Date().timeIntervalSince1970
-                        if now - self.wakeFiredAt > 2 {
-                            self.wakeFiredAt = now
-                            self.wakeRestart?.invalidate()
-                            self.perintah = true
-                            if self.onWakeWord?(sisa) != true { self.perintah = false; self.startWake() }
-                        }
-                        return
-                    }
-                    if r.isFinal { self.startWake() }
-                } else if error != nil {
-                    if self.perintah { self.onPerintah?("", true) }
-                    if gen == self.generasi { self.jadwalkan(0.3) }
-                }
-            }
-        }
-        // pengenalan ucapan Apple dibatasi ±1 menit per sesi: mulai ulang berkala, tapi jangan di tengah ucapan
-        jadwalkan(45, sopan: true)
-    }
-
-    private var terakhirBicara: TimeInterval = 0
-    private func jadwalkan(_ s: TimeInterval, sopan: Bool = false) {
-        wakeRestart?.invalidate()
-        let t = Timer(timeInterval: s, repeats: false) { [weak self] _ in
-            guard let self = self, self.engine != nil, !self.perintah else { return }
-            if sopan, Date().timeIntervalSince1970 - self.terakhirBicara < 1.5 { self.jadwalkan(2, sopan: true) } else { self.startWake() }
-        }
-        RunLoop.main.add(t, forMode: .common)
-        wakeRestart = t
-    }
-
-    /// Perintah selesai ditangkap: buang teks lama dan kembali menunggu "Hai Jaga".
-    func akhiriPerintah() {
-        perintah = false
-        if engine != nil { startWake() }
-    }
-
-    private func stopWake() {
-        generasi += 1
-        wakeRestart?.invalidate(); wakeRestart = nil
-        kunci.lock(); let lama = wakeRequest; wakeRequest = nil; kunci.unlock()   // dibaca juga oleh utas audio
-        lama?.endAudio()
-        wakeTask?.cancel(); wakeTask = nil
-    }
-
-    /// Mikrofon diganti, headset dicabut, atau Mac baru bangun tidur: mesin audio berhenti diam-diam, jadi nyalakan lagi.
-    private func pasangPengamat() {
-        guard pengamat.isEmpty else { return }
-        let pulih: (Notification) -> Void = { [weak self] n in
-            guard let self = self, self.mauHidup else { return }
-            if n.name == .AVAudioEngineConfigurationChange, (n.object as? AVAudioEngine) !== self.engine { return }
-            self.matikan()
-            self.cobaLagi(0.6)
-        }
-        pengamat = [NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main, using: pulih),
-                    NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: pulih)]
-    }
-    private func cobaLagi(_ s: TimeInterval) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + s) { [weak self] in
-            guard let self = self, self.mauHidup, self.engine == nil else { return }
-            self.onAktif?(self.start())
-        }
-    }
-    /// 0 = kurang peka, 1 = sangat peka
-    var sensitivity: Double = 0.5
-    private var engine: AVAudioEngine?
-    private var background: Float = 0.01
-    private var lastClap: TimeInterval = 0
-    private var lastLoud: TimeInterval = 0
-    private var cooldownUntil: TimeInterval = 0
-
-    @discardableResult
-    func start() -> Bool {
-        mauHidup = true
-        pasangPengamat()
-        if engine != nil {
-            if wakeOn && wakeTask == nil { startWake() }
-            if !wakeOn && wakeTask != nil { stopWake() }
-            return true
-        }
-        let e = AVAudioEngine()
-        var jalan = false
-        let lempar = JagaCoba {
-            let input = e.inputNode
-            guard input.inputFormat(forBus: 0).sampleRate > 0 else { return }
-            input.installTap(onBus: 0, bufferSize: 512, format: nil) { [weak self] buf, _ in
-                guard let self = self else { return }
-                self.analyze(buf)
-                self.kunci.lock(); let q = self.wakeRequest; self.kunci.unlock()
-                q?.append(buf)
-            }
-            e.prepare()
-            jalan = (try? e.start()) != nil
-        }
-        guard lempar == nil, jalan else { _ = JagaCoba { e.inputNode.removeTap(onBus: 0); e.stop() }; cobaLagi(3); return false }
-        engine = e
-        startWake()
-        return true
-    }
-
-    func stop() { mauHidup = false; perintah = false; matikan() }
-
-    private func matikan() {
-        stopWake()
-        guard let e = engine else { return }
-        engine = nil
-        _ = JagaCoba { e.inputNode.removeTap(onBus: 0); e.stop() }
-    }
-
-    /// Level mikrofon 0…1 untuk tampilan (dibaca dari thread utama)
-    var onLevel: ((Float) -> Void)?
-    private var levelTick: TimeInterval = 0
-    private var floor: Float = 0.003
-
-    private func analyze(_ buf: AVAudioPCMBuffer) {
-        guard let ch = buf.floatChannelData?[0] else { return }
-        let n = Int(buf.frameLength)
-        guard n > 0 else { return }
-        let rate = buf.format.sampleRate > 0 ? buf.format.sampleRate : 44100
-        let chunk = max(64, Int(rate / 100))            // ±10 ms
-        let base = Date().timeIntervalSince1970 - Double(n) / rate
-        let s = Float(min(max(sensitivity, 0), 1))
-        let minAbs: Float = 0.015 + 0.12 * (1 - s)      // 0.015 … 0.135
-        let ratio: Float = 5 + 7 * (1 - s)              // 5 … 12 × suara latar
-        var maxPeak: Float = 0
-        var i = 0
-        while i < n {
-            let end = min(n, i + chunk)
-            var peak: Float = 0, sq: Float = 0
-            for k in i..<end { let v = ch[k]; let a = abs(v); sq += v * v; if a > peak { peak = a } }
-            let rms = (sq / Float(end - i)).squareRoot()
-            maxPeak = max(maxPeak, peak)
-            let t = base + Double(i) / rate
-            // tepukan = lonjakan tajam & singkat jauh di atas suara latar
-            let isClap = clapOn && peak > minAbs && rms > floor * ratio && peak > rms * 2.2
-            if isClap {
-                if t - lastLoud > 0.09 && t > cooldownUntil {
-                    let gap = t - lastClap
-                    if gap > 0.12 && gap < 0.9 {
-                        lastClap = 0
-                        cooldownUntil = t + 2.0
-                        DispatchQueue.main.async { self.onDoubleClap?() }
-                    } else {
-                        lastClap = t
-                    }
-                }
-                lastLoud = t
-            } else if rms > floor * ratio {
-                lastLoud = t                             // suara panjang (bicara/musik) bukan tepukan
-            } else {
-                floor = max(0.0005, floor * 0.995 + rms * 0.005)
-            }
-            i = end
-        }
-        let now = Date().timeIntervalSince1970
-        if now - levelTick > 0.08 {
-            levelTick = now
-            let lv = min(1, maxPeak * 3)
-            DispatchQueue.main.async { self.onLevel?(lv) }
-        }
-    }
-}
-
 // MARK: - Tombol pintas ⌥⌘J (tanpa izin Aksesibilitas)
 
 enum VoiceHotKey {
@@ -1200,6 +947,37 @@ enum VoiceHotKey {
 }
 
 // MARK: - Halaman
+
+/// Keras-pelannya mikrofon. Dipisah supaya halaman lain tidak digambar ulang 12 kali sedetik.
+final class PengukurSuara: ObservableObject { @Published var nilai: Float = 0 }
+
+struct BarMikrofon: View {
+    @ObservedObject var ukur: PengukurSuara
+    let hidup: Bool
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule().fill(Color.neonGreen).frame(width: g.size.width * CGFloat(hidup ? ukur.nilai : 0))
+            }
+        }
+        .frame(height: 6)
+    }
+}
+
+struct EfekSuaraRow: View {
+    @AppStorage(Bunyi.kunci) private var efek = true
+    @AppStorage(Bunyi.kunciVolume) private var volume = 0.6
+    var body: some View {
+        HStack {
+            Toggle("Efek suara mesin (dipanggil, pindah layar, jawaban muncul)", isOn: $efek)
+            if efek {
+                Slider(value: $volume, in: 0.1...1).frame(maxWidth: 160)
+                Button("Coba") { Bunyi.panggil.main(paksa: true) }
+            }
+        }
+    }
+}
 
 struct VoicePage: View {
     @ObservedObject var va = VoiceAssistant.shared
@@ -1273,6 +1051,13 @@ struct VoicePage: View {
                 Text(va.suaraOffline ? "Suara tanpa internet: bisa di Mac ini." : "Suara tanpa internet: belum bisa di Mac ini, pengenal bahasa Indonesia dari macOS butuh internet. Jadwal, alarm, dan layar utama tetap jalan tanpa internet.")
                     .font(.caption).foregroundColor(.secondary)
                 Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
+                if va.followUp {
+                    Picker("Lama mendengarkan setelah tugas selesai", selection: va.$tetapDetik) {
+                        Text("30 detik").tag(30.0); Text("1 menit").tag(60.0); Text("3 menit").tag(180.0); Text("10 menit").tag(600.0)
+                    }.frame(maxWidth: 420)
+                }
+                EfekSuaraRow()
+                Toggle("Ucapkan sapaan dengan suara orang", isOn: va.$sapaSuara)
                 HStack {
                     Toggle("Respons cepat", isOn: va.$cepat).help("Perintah yang sudah jelas langsung dikerjakan tanpa menunggu diam lama")
                     Text("Tunggu diam \(String(format: "%.1f", va.pauseSeconds)) detik sebelum dikirim").font(.caption)
@@ -1319,13 +1104,7 @@ struct VoicePage: View {
                     }
                     HStack(spacing: 8) {
                         Text("Mikrofon").font(.caption)
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Color.primary.opacity(0.08))
-                                Capsule().fill(Color.neonGreen).frame(width: g.size.width * CGFloat(va.clapActive || va.phase == .listening ? va.level : 0))
-                            }
-                        }
-                        .frame(height: 6)
+                        BarMikrofon(ukur: va.pengukur, hidup: va.clapActive || va.phase == .listening)
                         Text(va.clapActive ? "mendengar" : "mati").font(.caption).foregroundColor(va.clapActive ? .neonGreen : .secondary)
                     }
                     Text("Bar hijau harus melonjak saat kamu tepuk. Kalau tidak bergerak sama sekali, cek izin Mikrofon untuk Jagaku.")

@@ -26,7 +26,8 @@ struct JarvisHome: NSViewRepresentable {
         context.coordinator.pasang(w)
         let dir = WidgetAssets.directory.map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL ?? URL(fileURLWithPath: "/")
         let f = dir.appendingPathComponent("jarvis/index.html")
-        w.loadFileURL(f, allowingReadAccessTo: f.deletingLastPathComponent())
+        let mutlak = URL(fileURLWithPath: f.path)
+        w.loadFileURL(mutlak, allowingReadAccessTo: mutlak.deletingLastPathComponent())
         return w
     }
     func updateNSView(_ w: WKWebView, context: Context) { context.coordinator.induk = self }
@@ -63,6 +64,9 @@ struct JarvisHome: NSViewRepresentable {
             va.objectWillChange
                 .throttle(for: .milliseconds(60), scheduler: RunLoop.main, latest: true)
                 .sink { [weak self] _ in DispatchQueue.main.async { self?.kirimSuara() } }
+                .store(in: &pantau)
+            va.pengukur.$nilai
+                .sink { [weak self] n in if self?.siap == true, va.phase == .listening { self?.web?.evaluateJavaScript("jarvis.level(\(n))", completionHandler: nil) } }
                 .store(in: &pantau)
             NotificationCenter.default.publisher(for: .jagaConfigChanged)
                 .debounce(for: .milliseconds(200), scheduler: RunLoop.main)
@@ -113,13 +117,12 @@ struct JarvisHome: NSViewRepresentable {
             }
             let akhir = v.entries.last
             var isi: [String: Any] = ["fasa": fasa, "teks": v.liveText, "jawab": akhir.map { $0.fromUser ? "" : $0.text } ?? "",
-                                         "galat": v.lastError ?? "", "sapa": v.greeting.isEmpty ? "Ya, Aim?" : v.greeting, "n": "\(v.entries.count)", "awal": ""]
+                                         "galat": v.lastError ?? "", "sapa": v.isFollowUp ? "Masih mendengarkan" : v.greeting.isEmpty ? "Ya, Aim?" : v.greeting, "n": "\(v.entries.count)", "awal": ""]
             let tanda = isi.sorted { $0.key < $1.key }.map { "\($0.value)" }.joined(separator: "\u{1}")
             // Saat layar baru dibuka, percakapan lama tidak ditampilkan lagi; jawaban yang baru saja keluar tetap tampil.
             if suaraLama.isEmpty, (akhir?.date).map({ Date().timeIntervalSince($0) > 12 }) ?? true { isi["awal"] = "1" }
             if let k = v.kartu { isi["kartu"] = ["judul": k.judul, "sub": k.sub, "jenis": k.jenis, "baris": k.baris] } else { isi["kartu"] = NSNull() }
             if siap, tanda != suaraLama { suaraLama = tanda; panggil("suara", isi) }
-            if siap, v.phase == .listening { web?.evaluateJavaScript("jarvis.level(\(v.level))", completionHandler: nil) }
         }
 
         // MARK: Isi layar
@@ -174,10 +177,14 @@ struct BolaJarvis: NSViewRepresentable {
     final class Otak: NSObject, WKNavigationDelegate {
         weak var web: WKWebView?
         var pantau: AnyCancellable?
+        var pantauLevel: AnyCancellable?
         private var fasa = ""
         func mulai(_ w: WKWebView) {
             web = w
             w.navigationDelegate = self
+            pantauLevel = VoiceAssistant.shared.pengukur.$nilai.sink { [weak self] n in
+                if VoiceAssistant.shared.phase == .listening { self?.web?.evaluateJavaScript("jarvis.level(\(n))", completionHandler: nil) }
+            }
             pantau = VoiceAssistant.shared.objectWillChange
                 .throttle(for: .milliseconds(60), scheduler: RunLoop.main, latest: true)
                 .sink { [weak self] _ in DispatchQueue.main.async { self?.kirim() } }
@@ -187,7 +194,6 @@ struct BolaJarvis: NSViewRepresentable {
             let v = VoiceAssistant.shared, f: String
             switch v.phase { case .idle: f = "idle"; case .listening: f = "listening"; case .working: f = "working"; case .speaking: f = "speaking" }
             if f != fasa { fasa = f; web?.evaluateJavaScript("jarvis.suara({fasa:'\(f)'})", completionHandler: nil) }
-            if v.phase == .listening { web?.evaluateJavaScript("jarvis.level(\(v.level))", completionHandler: nil) }
         }
     }
     func makeCoordinator() -> Otak { Otak() }
@@ -197,11 +203,11 @@ struct BolaJarvis: NSViewRepresentable {
         context.coordinator.mulai(w)
         let dir = WidgetAssets.directory.map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL ?? URL(fileURLWithPath: "/")
         let f = dir.appendingPathComponent("jarvis/index.html")
-        var u = URLComponents(url: f, resolvingAgainstBaseURL: false)
-        u?.fragment = "bola"
-        w.loadFileURL(u?.url ?? f, allowingReadAccessTo: f.deletingLastPathComponent())
+        // Alamat harus mutlak: di dalam aplikasi, resourceURL itu relatif, dan WebKit menutup aplikasi kalau alamatnya bukan file://
+        let mutlak = URL(fileURLWithPath: f.path), u = URL(string: mutlak.absoluteString + "#bola") ?? mutlak
+        if u.isFileURL { w.loadFileURL(u, allowingReadAccessTo: mutlak.deletingLastPathComponent()) }
         return w
     }
     func updateNSView(_ w: WKWebView, context: Context) {}
-    static func dismantleNSView(_ w: WKWebView, coordinator: Otak) { coordinator.pantau = nil }
+    static func dismantleNSView(_ w: WKWebView, coordinator: Otak) { coordinator.pantau = nil; coordinator.pantauLevel = nil }
 }

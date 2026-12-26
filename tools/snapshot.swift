@@ -266,7 +266,7 @@ func jarvis() {
     foto("j2-dipanggil")
     va.liveText = "geser gym besok ke jam lima sore"
     _ = js("N=0;1")
-    for i in 0..<60 { va.level = 0.4 + 0.5 * abs(sin(Float(i) * 0.7)); tunggu(0.05) }
+    for i in 0..<60 { va.pengukur.nilai = 0.4 + 0.5 * abs(sin(Float(i) * 0.7)); tunggu(0.05) }
     print("JARVIS fps bicara:", js("[(N/3).toFixed(1), 'Q', Q.toFixed(2), 'V', V.toFixed(2), teksBawah()].join(' ')"))
     foto("j3-bicara")
     print("JARVIS bola HD:", js("[!!B3, window.G3||'', document.getElementById('g')?.width, Q].join(' ')"))

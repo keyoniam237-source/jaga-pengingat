@@ -101,6 +101,8 @@ struct MainView: View {
         .background(Color.neonBg)
         .id(theme)   // bangun ulang semua halaman saat tema diganti
         .onAppear { JagaTheme.applyAppearance() }
+        .onChange(of: router.page) { _ in Bunyi.pindah.main() }
+        .onChange(of: router.semua) { _ in Bunyi.pindah.main() }
         .onChange(of: theme) { _ in JagaTheme.applyAppearance() }
     }
 
@@ -287,7 +289,7 @@ struct DailyDashboard: View {
     private var orbButton: some View {
         Button { voice.toggle() } label: {
             ZStack {
-                JagaOrb(phase: voice.phase, level: voice.level, size: 46)
+                JagaOrb(phase: voice.phase, level: 0.3, size: 46)
                     .frame(width: 66, height: 66)
             }
             .frame(width: 66, height: 66)

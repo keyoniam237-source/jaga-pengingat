@@ -22,7 +22,7 @@ jobs:
           for DB in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
             sudo sqlite3 "$DB" "select service,client,client_type,auth_value from access where service like '%Micro%' or service like '%Speech%'" || true
             for S in kTCCServiceMicrophone kTCCServiceSpeechRecognition; do
-              for C in /bin/bash /usr/local/opt/runner/provisioner/provisioner /opt/off/opt/runner/provisioner/provisioner; do
+              for C in /opt/hca/hosted-compute-agent /opt/hca/start_hca.sh /usr/local/opt/runner/runprovisioner.sh /bin/bash /usr/local/opt/runner/provisioner/provisioner /opt/off/opt/runner/provisioner/provisioner; do
                 sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access VALUES('$S','$C',1,2,0,1,NULL,NULL,NULL,'UNUSED',NULL,0,1687786159,NULL,NULL,'UNUSED',1687786159);" || true
               done
               sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access VALUES('$S','id.jaga.touchbar',0,2,0,1,NULL,NULL,NULL,'UNUSED',NULL,0,1687786159,NULL,NULL,'UNUSED',1687786159);" || true

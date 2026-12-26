@@ -72,6 +72,7 @@ struct JarvisHome: NSViewRepresentable {
                 .debounce(for: .milliseconds(200), scheduler: RunLoop.main)
                 .sink { [weak self] _ in self?.kirimData() }
                 .store(in: &pantau)
+            NotificationCenter.default.publisher(for: Cuaca.perubahan).receive(on: RunLoop.main).sink { [weak self] _ in self?.kirimData() }.store(in: &pantau)
             NotificationCenter.default.publisher(for: .jagaWaktu).receive(on: RunLoop.main).sink { [weak self] _ in self?.kirimWaktu() }.store(in: &pantau)
             let t = Timer(timeInterval: 20, repeats: true) { [weak self] _ in self?.kirimData() }
             RunLoop.main.add(t, forMode: .common)
@@ -218,6 +219,12 @@ struct JarvisHome: NSViewRepresentable {
             out["agenda"] = tampil
             // "Berikutnya" selalu sama dengan baris teratas
             if let b = tampil.first, let ts = Double(b[3]) { out["next"] = ["judul": b[1], "ts": ts] }
+            // langit mengikuti matahari dan cuaca di kota yang dipilih
+            Cuaca.segarkan(cfg.prayer, now: now)
+            var langit: [String: Any] = [:]
+            for (n, d) in PrayerCalculator(settings: cfg.prayer).times(for: now) { langit["\(n)"] = d.timeIntervalSince1970 * 1000 }
+            out["langit"] = langit
+            if let c = Cuaca.layar(cfg.prayer, now) { out["cuaca"] = c }
             out["item"] = [jadwal, belanja, n == 0 ? "Sudah beres" : "\(n) belum selesai", sholat, gym]
             return out
         }

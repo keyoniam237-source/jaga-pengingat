@@ -258,6 +258,16 @@ func semuaHalaman() {
     foto("todo")
     for p in [Page.web, .quran, .home, .schedule, .gym, .school, .prayer, .tasbih, .focus, .notif, .voice, .account, .settings, .sunnah] { router.page = p; foto(p.rawValue) }
     router.semua = true; router.page = nil; foto("menu")
+    // cuaca sungguhan dari BMKG
+    var ps = PrayerSettings(); if let k = CityPreset.all.first(where: { $0.name == "Solo" }) { ps.city = "Solo"; ps.latitude = k.lat; ps.longitude = k.lon }
+    store.config.prayer = ps; Cuaca.segarkan(ps); for _ in 0..<20 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
+    print("CUACA:", Cuaca.tersimpan(ps).map { "\($0.tempat) \($0.jam.count)" } ?? "gagal", Cuaca.layar(ps, Date()) as Any)
+    var sudah: [String] = []; let grup = DispatchGroup()
+    for k in CityPreset.all { if let kd = Cuaca.kodeKota[k.name] { grup.enter(); Cuaca.ambil((k.name, kd), (k.lat, k.lon), ["01.1001", "02.1001", "03.1001", "01.1002", "04.1001"]) { h in DispatchQueue.main.async { if h == nil { sudah.append(k.name) }; grup.leave() } } } }
+    var beres = false; grup.notify(queue: .main) { beres = true }; for _ in 0..<40 where !beres { tunggu(1) }
+    print("CUACA tanpa data:", sudah)
+    router.page = nil; router.semua = false; tunggu(9)
+    if let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-utama.jpg")); print("ok utama", g.width) }
     router.page = .web; tunggu(4); foto("web"); router.page = .todo; foto("todo2")
     router.page = nil; router.semua = false; tunggu(4)
     // laporan pagi: urutan kartunya

@@ -353,6 +353,7 @@ enum AppCommand {
     static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if let h = waktu(&c, t, raw, now) { return h }
         if let h = perintahLaporan(c, t, now) { return h }
+        if let h = perintahCuaca(c, t, now) { return h }
         if cocokPola(t, #"^((ya )?(sudah selesai|udah selesai|sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {
             var h = Hasil("Oke.", lengkap: true); h.tutup = true; return h
         }

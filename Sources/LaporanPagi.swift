@@ -34,6 +34,9 @@ extension AppCommand {
         var s: [Kartu] = []
         if !x.isEmpty { s.append(Kartu(judul: "Agenda hari ini", sub: "\(x.count) kegiatan, mulai \(pukul(x[0].0 / 60, x[0].0 % 60))", jenis: "waktu", baris: x.enumerated().map { [$1.1, pukul($1.0 / 60, $1.0 % 60), $0 == 0 ? "on" : ""] })) }
         for g in gym where !g.exercises.isEmpty { s.append(Kartu(judul: g.name, sub: "Latihan hari ini" + (jamGym(g).map { " jam \($0)" } ?? ""), jenis: "harga", baris: g.exercises.map { [$0.name, "\($0.sets) × \($0.reps)", ""] })) }
+        // cuaca hari ini dari BMKG, kalau prakiraannya sudah ada
+        let cu = Cuaca.tersimpan(c.prayer).flatMap { Cuaca.ringkas($0, now, dari: now) }
+        if cu != nil, let k = perintahCuaca(c, "cuaca hari ini", now)?.kartu { s.append(k) }
         // menu makan hari ini
         let mk = c.reminders.filter { r in r.enabled && !r.message.isEmpty && (r.date.map { $0 == k } ?? r.days.contains(wd)) && r.hour * 60 + r.minute >= kini && cocokPola(inti(r.title).lowercased(), "^(sarapan|makan|camilan|whey)") }.sorted { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
         if !mk.isEmpty { s.append(Kartu(judul: "Menu hari ini", sub: "\(mk.count) kali makan", baris: mk.map { [$0.message, "\(inti($0.title)) \(pukul($0.hour, $0.minute))", ""] })) }
@@ -58,6 +61,7 @@ extension AppCommand {
                 u += "Ini adalah jadwal Anda hari ini. " + jd.prefix(12).map { "\(jamUcap($0.0)), \($0.1)" }.joined(separator: ". ") + ". "
                 if jd.count > 12 { u += "Dan \(jd.count - 12) kegiatan lagi di layar. " }
             }
+            if let w = cu { u += "Cuaca hari ini \(w.ket.lowercased()), \(w.min) sampai \(w.max) derajat. " }
             if let g = gym.first, !g.exercises.isEmpty { u += "Latihan hari ini \(g.name), \(g.exercises.count) gerakan. " }
             if !tg.isEmpty { u += "Ada \(tg.count) tugas" + (tg.first.map { ", yang pertama \(inti($0.title))" } ?? "") + ". " }
             if let f = pr.first { u += "Yang perlu diperhatikan, \(f.inti). " }

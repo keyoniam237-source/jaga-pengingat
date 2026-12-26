@@ -128,7 +128,7 @@ extension AppCommand {
         }
         guard let r = Cuaca.ringkas(s, hari, dari: n == 0 ? now : nil) else { return Hasil("Prakiraan untuk \(nama) belum keluar dari BMKG.", lengkap: true, jawab: true) }
         let isi = Cuaca.pada(s, hari).filter { n > 0 || $0.ts + 3 * 3600 > now.timeIntervalSince1970 }
-        return Hasil("Cuaca \(nama) di \(s.kota): \(r.ket.lowercased()), \(r.min) sampai \(r.max) derajat.", lengkap: true, jawab: true,
+        return Hasil("Cuaca \(nama) di \(s.kota): \(r.ket.lowercased()), \(r.min) sampai \(r.max) derajat.", lengkap: ada(t, "hari ini|besok|besoknya|lusa"), jawab: true,
                      kartu: Kartu(judul: "Cuaca \(nama)", sub: "\(r.ket), \(r.min)–\(r.max)°. Sumber: BMKG, \(s.kota)", jenis: "waktu", baris: isi.map { x in
                         let h = cal.component(.hour, from: Date(timeIntervalSince1970: x.ts)); return ["\(x.ket), \(x.t)°", pukul(h, 0), Cuaca.parah(x.kode) > 0 ? "on" : ""] }))
     }

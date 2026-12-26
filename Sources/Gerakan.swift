@@ -84,7 +84,11 @@ extension AppCommand {
         let minta = ada(t, "contoh|contohnya|contohkan|contohin|cara|caranya|gimana caranya|peragakan|peragain|peraga|gambar|gambarnya|gerakan|gerakannya|teknik|pola")
         guard minta, !ada(t, "tambah|tambahkan|hapus|ganti|ubah|catat|jadi|sholat|salat|masak|shalat") else { return nil }
         let kataGym = ada(t, "gerakan|gerakannya|gym|latihan|pola|peragakan|peragain")
-        let q = t.replacingOccurrences(of: #"\b(coba|tolong|dong|ya|kasih|lihat|liat|tampilkan|tampilin|kasi|tahu|contoh|contohnya|contohkan|contohin|cara|caranya|gimana|bagaimana|peragakan|peragain|peraga|gambar|gambarnya|gerakan|gerakannya|teknik|pola|latihan|gym|yang|benar|untuk|buat|melakukan|nya|day|aku|apa|aja|saja|semua|hari|ini|besok|dengan|dan)\b"#, with: " ", options: .regularExpression).split(separator: " ").joined(separator: " ")
+        var q = t.replacingOccurrences(of: #"\b(coba|tolong|dong|ya|kasih|lihat|liat|tampilkan|tampilin|kasi|tahu|contoh|contohnya|contohkan|contohin|cara|caranya|gimana|bagaimana|peragakan|peragain|peraga|gambar|gambarnya|gerakan|gerakannya|teknik|pola|latihan|gym|yang|benar|untuk|buat|melakukan|nya|day|aku|apa|aja|saja|semua|hari|ini|besok|dengan|dan)\b"#, with: " ", options: .regularExpression).split(separator: " ").joined(separator: " ")
+        // salah dengar yang umum untuk nama program
+        for (a, b) in [("pul|pool|pull|puul|pol|full(?! body)", "pull"), ("pus|puss|push|posh|puh|pusy", "push"), ("lek|leg|leks|lex", "legs"), ("aper|uper|apper", "upper"), ("lower|lowor|loer", "lower")] {
+            q = q.replacingOccurrences(of: "^(\(a))$", with: b, options: .regularExpression)
+        }
         // satu gerakan
         if !q.isEmpty {
             let punya = c.gymPlans.flatMap(\.exercises).first { Gerakan.rapikan($0.name) == Gerakan.rapikan(q) }
@@ -92,7 +96,7 @@ extension AppCommand {
             if prog == nil || punya != nil, let g = Gerakan.satu(q) {
                 let tk = c.gymPlans.flatMap(\.exercises).first { Gerakan.cari($0.name).contains(g) }
                 var e = tk ?? GymExercise(); e.name = g.nama; if tk == nil { e.sets = 1; e.reps = 1; e.weight = 0 }
-                if let k = kartuGerakan(g.nama, "Otot \(g.otot)", [e]) { return Hasil("Ini contoh \(g.nama).", lengkap: true, jawab: true, kartu: k) }
+                if let k = kartuGerakan(g.nama, "Otot \(g.otot)", [e]) { return Hasil("Ini contoh \(g.nama).", lengkap: false, jawab: true, kartu: k) }
             }
             if let p = prog, let k = kartuGerakan(p.name, "Contoh gerakan", p.exercises) { return Hasil("Ini contoh gerakan \(p.name).", lengkap: true, jawab: true, kartu: k) }
             return nil
@@ -102,7 +106,7 @@ extension AppCommand {
         for n in awal..<(awal + 7) {
             let d = cal.date(byAdding: .day, value: n, to: now)!, p = c.gymPlans.filter { $0.days.contains(cal.component(.weekday, from: d)) }
             if let k = kartuGerakan(p.map(\.name).joined(separator: " + "), n == 0 ? "Latihan hari ini" : "Latihan \(namaHari(cal.component(.weekday, from: d)))", p.flatMap(\.exercises)) {
-                return Hasil("Ini contoh gerakannya.", lengkap: true, jawab: true, kartu: k)
+                return Hasil("Ini contoh gerakannya.", lengkap: ada(t, "hari ini|besok"), jawab: true, kartu: k)
             }
         }
         return nil

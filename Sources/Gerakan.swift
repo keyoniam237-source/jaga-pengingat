@@ -109,6 +109,7 @@ extension AppCommand {
                 return Hasil("Ini contoh gerakannya.", lengkap: ada(t, "hari ini|besok"), jawab: true, kartu: k)
             }
         }
-        return nil
+        guard ada(t, "contoh|contohnya|contohkan|contohin|cara|caranya|peragakan|peragain|gambar|teknik") else { return nil }
+        return Hasil("Sebut nama gerakannya, misalnya contoh gerakan bench press.", jawab: true)
     }
 }

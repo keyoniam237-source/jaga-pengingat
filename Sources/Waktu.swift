@@ -257,8 +257,8 @@ extension AppCommand {
     }
 
     private static func perintahStopwatch(_ t: String, _ w: PengaturWaktu, _ now: Date) -> Hasil? {
-        // pengenal suara kadang memotong "stopwatch" jadi "stop": "mulai stop" hanya bisa berarti itu
-        if cocokPola(t, "^(mulai|nyalakan|nyalain|jalankan|start|lanjutkan) (stop|stok|setop)$") { return perintahStopwatch(t.replacingOccurrences(of: #"(stop|stok|setop)$"#, with: "stopwatch", options: .regularExpression), w, now) }
+        // pengenal suara sering memotong "stopwatch" jadi "stop", "stop what", "stop live"; "mulai stop …" hanya bisa berarti itu
+        if let g = grup(t, #"^(mulai|nyalakan|nyalain|jalankan|start|lanjutkan) (?:stop|stok|setop|hitung waktu|hitung|menghitung)(?: [a-z]+)?$"#), !ada(t, "stopwatch|mundur") { return perintahStopwatch("\(g[1]!) stopwatch", w, now) }
         guard ada(t, "stopwatch|stopwatchnya|stopwatchku") else {
             if let s = w.stopwatch, s.mulai != nil, cocokPola(t, #"^(catat )?(putaran|lap|split)( baru| berikutnya)?$"#) {
                 return Hasil("Putaran \(s.putaran.count + 1).", lengkap: true, kartu: Kartu(judul: "", sub: "Putaran \(s.putaran.count + 1)", jenis: "stopwatch"), efek: { w.stopwatchPutaran() })

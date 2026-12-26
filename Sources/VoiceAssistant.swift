@@ -588,6 +588,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
         kartu = nil
         Diagnosa.catat(ProcessInfo.processInfo.environment["JAGAKU_UJI"] != nil ? "dengar: \(t)" : "dengar: \(t.count) huruf")
         entries.append(Entry(fromUser: true, text: t))
+        // sapaan saja bukan perintah: jangan sampai memakai Claude
+        if t.lowercased().range(of: #"^(hai|hei|hey|halo|hallo|hi|ya|iya|oke|ok|eh|hmm|jaga)[.,!? ]*$"#, options: .regularExpression) != nil, !AppCommand.sedangBunyi() {
+            entries.append(Entry(fromUser: false, text: "Ya, Aim?")); listenAfterSpeech = true; selesaiDiam(); return
+        }
         if let q = Self.youtubeQuery(t) {
             playYouTube(q)
             return

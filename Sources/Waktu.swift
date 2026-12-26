@@ -142,7 +142,7 @@ extension AppCommand {
     /// Sedang di sela-sela bunyi alarm (hening)?
     static var selaBunyi: () -> Bool = { true }
     /// Selama alarm berbunyi, kata ini cukup diucapkan tanpa "Hai Jaga".
-    static func mintaDiam(_ t: String) -> Bool { cocokPola(t.lowercased(), #"(^|\s)(stop|setop|matikan|matiin|berhenti|hentikan|diam|cukup)(\s|$|[.,!])"#) }
+    static func mintaDiam(_ t: String) -> Bool { cocokPola(t.lowercased(), #"(^|\s)(stop|stok|stock|setop|matikan|matiin|berhenti|hentikan|diam|cukup)(\s|$|[.,!])"#) }
 
     static let kataTimer = #"timer|timernya|timerku|timer-nya|taimer|taymer|tymer|tamer|pewaktu|hitung mundur|hitungan mundur|countdown|count down"#
     private static let polaLama = #"(\d+(?:[.,]\d+)?) ?(jam|menit|detik|mnt|dtk|hours?|minutes?|seconds?)(?:an)?(?=\s|$)"#
@@ -174,7 +174,7 @@ extension AppCommand {
                 let d = lama(t)?.d.first ?? 300, n = w.timer.first(where: \.habis)?.nama ?? "Alarm"
                 return Hasil("Oke, bunyi lagi \(PengaturWaktu.sebut(d)) lagi.", lengkap: lama(t) != nil, efek: { diamkan(); w.tambah(d, nama: n) })
             }
-            if cocokPola(t, #"^(matikan|matiin|stop|setop|hentikan|berhenti|diam|diamkan|cukup|udah|sudah|oke|ok|iya|ya|bangun|selesai)( (alarm|alarmnya|timer|timernya|bunyi|bunyinya|suara|suaranya|azan|azannya|adzan|dulu|aja|saja|sudah|udah|bangun|aku|itu|ya))*$"#) {
+            if cocokPola(t, #"^(matikan|matiin|stop|stok|stock|setop|hentikan|berhenti|diam|diamkan|cukup|udah|sudah|oke|ok|iya|ya|bangun|selesai)( (alarm|alarmnya|timer|timernya|bunyi|bunyinya|suara|suaranya|azan|azannya|adzan|dulu|aja|saja|sudah|udah|bangun|aku|itu|ya))*$"#) {
                 return Hasil("Oke, bunyinya aku matikan.", lengkap: true, efek: { diamkan() })
             }
         }
@@ -257,6 +257,8 @@ extension AppCommand {
     }
 
     private static func perintahStopwatch(_ t: String, _ w: PengaturWaktu, _ now: Date) -> Hasil? {
+        // pengenal suara kadang memotong "stopwatch" jadi "stop": "mulai stop" hanya bisa berarti itu
+        if cocokPola(t, "^(mulai|nyalakan|nyalain|jalankan|start|lanjutkan) (stop|stok|setop)$") { return perintahStopwatch(t.replacingOccurrences(of: #"(stop|stok|setop)$"#, with: "stopwatch", options: .regularExpression), w, now) }
         guard ada(t, "stopwatch|stopwatchnya|stopwatchku") else {
             if let s = w.stopwatch, s.mulai != nil, cocokPola(t, #"^(catat )?(putaran|lap|split)( baru| berikutnya)?$"#) {
                 return Hasil("Putaran \(s.putaran.count + 1).", lengkap: true, kartu: Kartu(judul: "", sub: "Putaran \(s.putaran.count + 1)", jenis: "stopwatch"), efek: { w.stopwatchPutaran() })

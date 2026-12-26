@@ -93,12 +93,12 @@ let antre=[],urut=[],batasUlang=0;
 function bukaMenu(on){if(!on){antre=[];urut=[];pesan='';if(kartu)tb=now();kartu=null}if(!buka){buka=true;tb=now();el.forEach(e=>e.tabIndex=0)}}
 const jamku=t=>String(t.getHours()).padStart(2,'0')+'.'+String(t.getMinutes()).padStart(2,'0');
 function sisa(ms){const n=Math.max(1,Math.ceil(ms/6e4)),j=Math.floor(n/60),k=n%60;return(j?j+' jam':'')+(j&&k?' ':'')+(k?k+' menit':'')+' lagi'}
-function tulis(){const t=new Date();const J=$('J').children;$('jam').textContent=J[0].textContent=jamku(t);J[1].textContent=t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});J[2].textContent='';if(D.next){const i=document.createElement('i');i.textContent=D.next.judul;J[2].append('Berikutnya ',i,', '+sisa(D.next.ts-t))}else J[2].textContent='Jadwal hari ini sudah selesai';$('tgl').textContent=t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+const sisaAgenda=t=>D.agenda.filter(a=>!a[3]||+a[3]>+t);
+function tulis(){const t=new Date();if(D.next&&D.next.ts<=+t){const a=sisaAgenda(t)[0];D.next=a&&a[3]?{judul:a[1],ts:+a[3]}:null}const J=$('J').children;$('jam').textContent=J[0].textContent=jamku(t);J[1].textContent=t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});J[2].textContent='';if(D.next){const i=document.createElement('i');i.textContent=D.next.judul;J[2].append('Berikutnya ',i,', '+sisa(D.next.ts-t))}else J[2].textContent='Jadwal hari ini sudah selesai';$('tgl').textContent=t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
 const n=D.next,h=$('nxt');h.textContent='';if(n){h.append('Berikutnya ');const b=document.createElement('b');b.textContent=n.judul;h.append(b);$('sm').textContent=sisa(n.ts-t)}else{h.textContent='Jadwal hari ini sudah selesai';$('sm').textContent=''}
-{const u=$('G').lastChild,A=D.agenda.map((a,i)=>[a[0],a[1],a[2]+(i?'':' on')]),n=Math.max(4,Math.floor(H_*.62/Math.max(33,56*S)));let L=A;
- // kalau tidak muat, yang ringan (minum, camilan) dilewati dulu, baru sisanya diringkas
- if(L.length>n)L=L.filter((a,i)=>!i||!a[2].includes('ringan'));const T=L.length>n?L.slice(0,n-1):L,lebih=L.length-T.length,kunci=JSON.stringify([T,lebih]);
- if(u.dataset.k!==kunci){u.dataset.k=kunci;u.textContent='';const li=(a,b,c)=>{const l=document.createElement('li'),i=document.createElement('i'),t=document.createElement('span');i.textContent=a;t.textContent=b;l.className=c.trim();l.append(i,t);u.append(l)};for(const [a,b,c] of T)li(a,b,c);if(lebih)li('','dan '+lebih+' lagi','sisa');if(!A.length)li('','Sudah selesai semua','sisa')}}
+{// hanya 3 kegiatan terdekat; yang jamnya sudah lewat langsung hilang begitu jamnya ganti
+ const u=$('G').lastChild,L=sisaAgenda(t).filter((a,i)=>!i||!a[2].includes('ringan')).slice(0,3),kunci=JSON.stringify([L.map(a=>a.slice(0,3)),D.besok]);
+ if(u.dataset.k!==kunci){u.dataset.k=kunci;u.textContent='';u.previousElementSibling.textContent=D.besok?'Agenda besok':'Agenda hari ini';const li=(a,b,c)=>{const l=document.createElement('li'),i=document.createElement('i'),t=document.createElement('span');i.textContent=a;t.textContent=b;l.className=c.trim();l.append(i,t);u.append(l)};L.forEach(([a,b,c],i)=>li(a,b,c+(i?'':' on')));if(!L.length)li('','Sudah selesai semua','sisa')}}
 el.forEach((e,i)=>e.lastChild.textContent=D.item[IK[i]]||'')}
 // Jawaban berupa isi (jadwal, belanja, tugas, pengeluaran) tampil sebagai satu slide
 let OR=1.25,arah=false;const orbit=[];
@@ -125,7 +125,7 @@ function detikW(){for(const d of $('W').children){const t=d._t,s=t.t?sisaT(t.t):
 function pasangKartu(k){if(!k){antre=[];urut=[]}kartu=k||null;if(!k)return;tc=now();Panggung.pasang(k);const c=$('C'),[h,p]=c.children,u=c.querySelector('ul');h.textContent=k.judul;p.textContent=k.sub||'';u.textContent='';for(const [a,b] of k.baris){const l=document.createElement('li');l.textContent=a+' '+b;u.append(l)}}
 // Dipanggil aplikasi
 window.jarvis={
- data(a){D.item=a.item;D.next=a.next;D.agenda=a.agenda||[];tulis();$('Z').hidden=!a.izin;$('Z').textContent=a.izin||''},
+ data(a){D.item=a.item;D.next=a.next;D.agenda=a.agenda||[];D.besok=!!a.besok;tulis();$('Z').hidden=!a.izin;$('Z').textContent=a.izin||''},
  suara(a){const f0=D.fasa,n0=D.n,g0=D.galat;Object.assign(D,a);const f=D.fasa;if(a.awal&&f==='idle')return;
   if(f==='listening'||f==='working'||f==='speaking'){bukaMenu(true);tahan=Math.max(tahan,now()+9)}
   if(f==='listening'&&f0!=='listening'){if(!D.teks&&now()>psn)pesan=''}

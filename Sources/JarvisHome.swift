@@ -160,7 +160,7 @@ struct JarvisHome: NSViewRepresentable {
         /// Belanja sengaja tidak ditampilkan di layar utama (tetap bisa ditanya lewat suara).
         static func soalBelanja(_ s: String) -> Bool { s.range(of: "belanja", options: .caseInsensitive) != nil }
 
-        /// Agenda yang tersisa hari ini: latihan, sholat, jadwal harian, dan reminder. Tiap baris [jam, judul, jenis].
+        /// Agenda yang tersisa hari ini: latihan, sholat, jadwal harian, dan reminder. Tiap baris [jam, judul, jenis, waktu ms]; layar hanya menampilkan 3 terdekat.
         static func agenda(_ cfg: AppConfig, _ semua: [AgendaItem], now: Date) -> [[String]] {
             let cal = Calendar.current
             let gymRem = Set(cfg.reminders.filter { $0.gymPlan != nil }.map { "r-\($0.id)-" })
@@ -181,7 +181,7 @@ struct JarvisHome: NSViewRepresentable {
             for g in cfg.gymPlans where g.days.contains(w) && !cfg.reminders.contains(where: { $0.enabled && $0.gymPlan == g.id.uuidString.lowercased() }) {
                 if let d = cal.date(bySettingHour: g.hour, minute: g.minute, second: 0, of: now) { baris.append((d, g.name, "gym")) }
             }
-            return baris.filter { $0.0 > now }.sorted { $0.0 < $1.0 }.map { [hm.string(from: $0.0), $0.1, $0.2] }
+            return baris.filter { $0.0 > now }.sorted { $0.0 < $1.0 }.map { [hm.string(from: $0.0), $0.1, $0.2, String(Int($0.0.timeIntervalSince1970 * 1000))] }
         }
 
         static func isi(_ store: Store, _ actions: AppActions, now: Date = Date()) -> [String: Any] {
@@ -212,7 +212,12 @@ struct JarvisHome: NSViewRepresentable {
                 return cfg.gymPlans.filter { $0.days.contains(w) }.min { $0.hour * 60 + $0.minute < $1.hour * 60 + $1.minute }
             }
             let gym = latihan(now).map { "\($0.name), \($0.exercises.count) gerakan" } ?? latihan(besok).map { "Besok \($0.name)" } ?? "Libur hari ini"
-            out["agenda"] = agenda(cfg, sekarang, now: now)
+            let tersisa = agenda(cfg, sekarang, now: now)
+            out["besok"] = tersisa.isEmpty
+            let tampil = tersisa.isEmpty ? agenda(cfg, actions.agendaFor(besok), now: besok) : tersisa
+            out["agenda"] = tampil
+            // "Berikutnya" selalu sama dengan baris teratas
+            if let b = tampil.first, let ts = Double(b[3]) { out["next"] = ["judul": b[1], "ts": ts] }
             out["item"] = [jadwal, belanja, n == 0 ? "Sudah beres" : "\(n) belum selesai", sholat, gym]
             return out
         }

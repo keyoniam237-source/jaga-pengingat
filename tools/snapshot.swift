@@ -258,7 +258,7 @@ func semuaHalaman() {
     foto("todo")
     for p in [Page.web, .quran, .home, .schedule, .gym, .school, .prayer, .tasbih, .focus, .notif, .voice, .account, .settings, .sunnah] { router.page = p; foto(p.rawValue) }
     router.semua = true; router.page = nil; foto("menu")
-    router.page = .web; tunggu(4); foto("web")
+    router.page = .web; tunggu(4); foto("web"); router.page = .todo; foto("todo2")
     router.page = nil; router.semua = false; tunggu(4)
     // laporan pagi: urutan kartunya
     let pagi = Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: Date())!

@@ -4,10 +4,11 @@ import AppKit
 import IOKit.pwr_mgt
 #endif
 
-// MARK: - Laporan pagi: isi hari ini, ditampilkan berurutan di layar bola (tulisan dan bunyi mesin, tanpa suara orang)
+// MARK: - Laporan pagi: isi hari ini, diucapkan asisten sambil layarnya tampil berurutan
 
 extension AppCommand {
     static var laporanAktif: Bool { UserDefaults.standard.object(forKey: "laporan.aktif") as? Bool ?? true }
+    static var laporanSuara: Bool { UserDefaults.standard.object(forKey: "laporan.suara") as? Bool ?? true }
     /// Menit sejak tengah malam
     static var laporanMenit: Int { UserDefaults.standard.object(forKey: "laporan.menit") as? Int ?? 390 }
 
@@ -46,8 +47,25 @@ extension AppCommand {
         if !pr.isEmpty { s.append(Kartu(judul: "Perlu perhatian", sub: "Hasil analisis datamu", jenis: "rinci", baris: pr.map { [$0.alasan, $0.inti, "on"] })) }
         let t = cal.dateComponents([.day, .month], from: now), tgl = "\(namaHari(wd)), \(t.day!) \(nBulan[t.month! - 1].capitalized)"
         var r = Hasil("\(salam), \(nama). " + (x.isEmpty ? "Tidak ada agenda lagi hari ini." : "Hari ini ada \(x.count) kegiatan" + (gym.first.map { ", latihan \($0.name)" + (jamGym($0).map { " jam \($0)" } ?? "") } ?? "") + (tg.isEmpty ? "" : ", dan \(tg.count) tugas") + "."), lengkap: true, jawab: true,
-                      kartu: Kartu(judul: "\(salam), \(nama)", sub: x.isEmpty ? tgl : "\(tgl), \(x.count) kegiatan"))
+                      kartu: Kartu(judul: "\(salam), \(nama)", sub: x.isEmpty ? "\(tgl), tidak ada agenda lagi" : "Ini adalah jadwal Anda hari ini"))
         r.susul = s
+        if laporanSuara {
+            // yang dibacakan hanya yang penting; minum air dan camilan cukup terlihat di layar
+            let p = x.filter { !cocokPola($0.1.lowercased(), "minum|camilan|whey") }, jd = p.isEmpty ? x : p
+            func jamUcap(_ m: Int) -> String { m % 60 == 0 ? "jam \(m / 60)" : "jam \(m / 60) lewat \(m % 60) menit" }
+            var u = "\(salam), \(nama). Hari ini \(tgl). "
+            if jd.isEmpty { u += "Tidak ada agenda lagi hari ini. " } else {
+                u += "Ini adalah jadwal Anda hari ini. " + jd.prefix(12).map { "\(jamUcap($0.0)), \($0.1)" }.joined(separator: ". ") + ". "
+                if jd.count > 12 { u += "Dan \(jd.count - 12) kegiatan lagi di layar. " }
+            }
+            if let g = gym.first, !g.exercises.isEmpty { u += "Latihan hari ini \(g.name), \(g.exercises.count) gerakan. " }
+            if !tg.isEmpty { u += "Ada \(tg.count) tugas" + (tg.first.map { ", yang pertama \(inti($0.title))" } ?? "") + ". " }
+            if let f = pr.first { u += "Yang perlu diperhatikan, \(f.inti). " }
+            // "Rp102.000" dibaca "102 ribu rupiah"
+            u = u.replacingOccurrences(of: #"Rp(\d+)\.(\d)00\.000"#, with: "$1 koma $2 juta rupiah", options: .regularExpression)
+                .replacingOccurrences(of: #"Rp(\d+)\.000\b"#, with: "$1 ribu rupiah", options: .regularExpression)
+            r.ucap = u + "Selamat beraktivitas, \(nama)."
+        }
         return r
     }
 

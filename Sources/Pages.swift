@@ -1324,6 +1324,7 @@ struct SettingsPage: View {
     @State private var launchAtLogin = false
     @AppStorage(LayarJarvis.kunci) private var jarvis = true
     @AppStorage("laporan.aktif") private var laporan = true
+    @AppStorage("laporan.suara") private var laporanSuara = true
     @AppStorage("laporan.menit") private var laporanMenit = 390
 
     var body: some View {
@@ -1350,6 +1351,7 @@ struct SettingsPage: View {
                         get: { Calendar.current.date(bySettingHour: laporanMenit / 60, minute: laporanMenit % 60, second: 0, of: Date()) ?? Date() },
                         set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0); laporanMenit = (c.hour ?? 6) * 60 + (c.minute ?? 30) }),
                                displayedComponents: .hourAndMinute).datePickerStyle(.field).frame(maxWidth: 160, alignment: .leading)
+                    Toggle("Dibacakan dengan suara", isOn: $laporanSuara)
                     Button("Lihat sekarang") { PenjagaLaporan.shared.tampil() }
                 }
                 Text("Kalau Mac sedang tidur pada jam itu, laporannya tampil begitu Mac dibuka.").font(Font.j(.caption)).foregroundColor(.redup)

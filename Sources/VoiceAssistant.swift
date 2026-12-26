@@ -591,6 +591,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard phase == .idle else { return }
         kartu = h.kartu; susul = h.susul; ulangSusul = ulang
         entries.append(Entry(fromUser: false, text: h.say)); Bunyi.panggil.main()
+        ucapkan(h.ucap, tunda: 1.1)
+    }
+    /// Membacakan laporan; panggilan "Hai Jaga" hidup lagi setelah selesai.
+    private func ucapkan(_ s: String?, tunda: Double) {
+        guard let s = s else { return }
+        listenAfterSpeech = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + tunda) { [weak self] in guard let self = self, self.phase == .idle else { return }; self.speak(s, force: true, batas: 2400) }
     }
 
     func send(_ text: String, lanjutan: Bool = false, ketikan: Bool = false) {
@@ -619,7 +626,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             if h.jawab, !layarTampil() {
                 if LayarJarvis.aktif { AppCommand.bukaHalaman?("utama") } else { onStatus?("Jagaku", h.say, "text.bubble") }
             } else { notify("Asisten", h.say, "checkmark.circle") }
-            if h.jawab { selesaiDiam() } else { speak(h.say) }
+            if h.ucap != nil { selesaiUcap(h.ucap!) } else if h.jawab { selesaiDiam() } else { speak(h.say) }
             return
         }
         if let done = quickAction(t) {
@@ -812,18 +819,20 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     // MARK: Suara keluar
 
+    private func selesaiUcap(_ s: String) { phase = .idle; ucapkan(s, tunda: 0.9) }
+
     private func selesaiDiam() {
         phase = .idle
         if diketik { listenAfterSpeech = false }
         if listenAfterSpeech { listenAfterSpeech = false; isFollowUp = true; startListening() }
     }
 
-    private func speak(_ text: String, force: Bool = false) {
+    private func speak(_ text: String, force: Bool = false, batas: Int = 700) {
         guard (speakReplies && !silent) || force else { selesaiDiam(); return }
         let clean = text.replacingOccurrences(of: "`", with: "")
             .replacingOccurrences(of: "*", with: "")
             .replacingOccurrences(of: "#", with: "")
-        let u = AVSpeechUtterance(string: String(clean.prefix(700)))
+        let u = AVSpeechUtterance(string: String(clean.prefix(batas)))
         u.voice = currentVoice
         u.rate = Float(voiceRate)
         u.pitchMultiplier = Float(voicePitch)

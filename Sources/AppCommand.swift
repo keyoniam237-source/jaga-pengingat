@@ -21,6 +21,8 @@ enum AppCommand {
         var kartu: Kartu?
         /// kartu berikutnya, ditampilkan berurutan
         var susul: [Kartu] = []
+        /// dibacakan dengan suara (hanya laporan pagi; jawaban lain cukup tulisan)
+        var ucap: String?
         var efek: (() -> Void)?
         init(_ s: String, lengkap: Bool = false, jawab: Bool = false, buka: String? = nil, kartu: Kartu? = nil, efek: (() -> Void)? = nil) {
             say = s; self.kartu = kartu; self.lengkap = lengkap; self.jawab = jawab; self.buka = buka; self.efek = efek

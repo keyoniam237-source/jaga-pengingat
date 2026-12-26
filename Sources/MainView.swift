@@ -195,7 +195,7 @@ struct MenuLauncher: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .background(Group {
+        .background(SwiftUI.Group {
             if !JagaTheme.jarvis {
                 ZStack {
                     Color.neonBg

@@ -134,7 +134,7 @@ enum AppCommand {
         // ejaan yang sering keluar dari pengenal suara
         t = buang(t, #"(^|\s)(solat|shalat|salat|sholad|sholah)(nya|ku)?(?=\s|$)"#, " sholat$3 ")
         if cocokPola(t, "gerakan|latihan|jadwal|program|jam berapa|hari ini|besok") { t = buang(t, #"(^|\s)(game|gim|jim|jym|gem|gymnya)(?=\s|$)"#, " gym ") }
-        t = buang(t, #"(^|\s)reminders?(nya|ku)?(?=\s|$)"#, " pengingat$2 ")
+        t = buang(t, #"(^|\s)reminders?(nya|ku)?(?=\s|$)"#, " pengingat$2 "); t = rapat(t)
         // "pengingatku hari ini apa aja" = minta isi jadwalnya
         if cocokPola(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?( (hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b.*)? apa (aja|saja)"#) { t = buang(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?(?=\s)"#, "jadwal") }
         // campuran bahasa Inggris yang sering dipakai
@@ -145,6 +145,12 @@ enum AppCommand {
         t = rapat(t)
         t = buang(t, #"^((halo|hallo|hai|hay|hey|hei|hi|oke|ok|ayo) )?(jaga|jagaku) "#, "")
         for _ in 0..<4 { t = buang(t, #"^(tolong|coba|dong|eh|oh|ya|oke|ok|terus|sekarang|bisa|aku mau|saya mau|aku pengen|aku ingin|mau)( tolong)? "#, "") }
+        // "gym besok ganti jam 5 sore" → "ubah gym besok jadi jam 5 sore"
+        t = rapat(t)
+        if !cocokPola(t, kataPerintah), !cocokPola(t, "^(ingatkan|ingetin|ingatin|catat|kalau|apa|kapan|jam)"),
+           cocokPola(t, #"^\S.* (di)?(ganti|ubah|geser|pindah|pindahin|gantiin)( ke| jadi)? (jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu) "#) {
+            t = "ubah " + buang(t, #" (?:di)?(?:ganti|ubah|geser|pindah|pindahin|gantiin)(?: ke| jadi)? (?=(jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu) )"#, " jadi ")
+        }
         return buang(rapat(t), #"( dong| deh| ya| yah| tolong| please| sih)+$"#, "")
     }
 
@@ -654,7 +660,7 @@ enum AppCommand {
     static func buatJadwal(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         let kataJadwal = ada(t, "jadwal|jadwalkan|jadwalin|pengingat|alarm|ingatkan|ingetin|ingatin|agenda|bangunkan|bangunin")
         let verba = cocokPola(t, polaBuat) || cocokPola(t, #"(pengen|ingin|mau) ada "#) || cocokPola(t, #"(^|\s)(buatkan|ingatkan|jadwalkan|ingetin|pasang)(\s|$)"#) || cocokPola(t, #"^(jadwal|alarm|pengingat)( baru)? .*(jam|pukul) \d"#)
-        guard kataJadwal, verba, !ada(t, "ganti|ubah|geser|hapus|matikan") else { return nil }
+        guard kataJadwal, verba, cocokPola(t, "^(ingatkan|ingetin|ingatin)") || !ada(t, "ganti|ubah|geser|hapus|matikan") else { return nil }
         let penting = ada(t, "penting|prioritas|urgent")
         let cal = Calendar.current
         var h = 0, m = 0, tgl = now, lengkap = false
@@ -748,9 +754,6 @@ enum AppCommand {
             return ubahJadwal(&c, "\(g[2]!.hasPrefix("maju") ? "majukan" : "undur") \(g[1]!) \(g[3]!)", raw, now)
         }
         // "sarapan jadi jam 7", "gym besok pindah ke jam 9"
-        // "tidurnya ganti jam 10 malam" → "tidurnya jadi jam 10 malam"
-        let kal = cocokPola(kal, #"^(ubah|ganti|geser|pindah|undur|mundur|maju|atur|set)"#) ? kal
-            : buang(kal, #" (?:di)?(?:ganti|ubah|geser|pindah|pindahin|gantiin)(?: ke| jadi)? (?=(jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu) ?)"#, " jadi ")
         let t0 = cocokPola(kal, #"^\S.* (jadi|pindah ke|dipindah ke|geser ke|digeser ke|diganti ke|diganti jadi|diundur ke|mundur ke|maju ke|dimajukan ke) (jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu)"#)
             && !cocokPola(kal, #"^(ubah|ganti|geser|pindah|undur|mundur|maju|atur|set)"#)
             ? "ubah " + buang(kal, #" (?:di)?(?:pindah|geser|ganti|undur|mundur|maju|majukan) (ke|jadi) "#, " $1 ") : kal

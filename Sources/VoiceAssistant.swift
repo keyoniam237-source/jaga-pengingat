@@ -88,6 +88,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
     let pengukur = PengukurSuara()
     private let clap = ClapDetector()
     private var listenAfterSpeech = false
+    /// Perintah terakhir diketik atau dipilih: mikrofon tidak dibuka setelahnya
+    private var diketik = false
 
     /// Dipanggil untuk menampilkan status di Touch Bar.
     var onStatus: ((String, String, String) -> Void)?
@@ -581,7 +583,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
     ]
 
     /// `lanjutan` = ucapan tanpa panggilan setelah tugas sebelumnya. Yang tidak dikenali dianggap obrolan biasa dan tidak dikerjakan.
-    func send(_ text: String, lanjutan: Bool = false) {
+    func send(_ text: String, lanjutan: Bool = false, ketikan: Bool = false) {
+        diketik = ketikan
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { phase = .idle; return }
         guard phase != .working else { return }
@@ -801,6 +804,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private func selesaiDiam() {
         phase = .idle
+        if diketik { listenAfterSpeech = false }
         if listenAfterSpeech { listenAfterSpeech = false; isFollowUp = true; startListening() }
     }
 
@@ -970,6 +974,7 @@ extension VoiceAssistant: AVSpeechSynthesizerDelegate {
         DispatchQueue.main.async {
             guard self.phase == .speaking else { return }
             self.phase = .idle
+            if self.diketik { self.listenAfterSpeech = false }
             if self.listenAfterSpeech {
                 self.listenAfterSpeech = false
                 self.isFollowUp = true

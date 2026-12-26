@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "halaman": self.router.page = Page(rawValue: k.last ?? ""); self.showMainWindow()
             case "klik": va.toggle()
             case "batal": va.cancelWork()
-            case "ketik": va.batalDengar(); va.send(k.dropFirst().joined(separator: " "))
+            case "ketik": va.batalDengar(); va.send(k.dropFirst().joined(separator: " "), ketikan: true)
             default: break
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { Diagnosa.catat("UJI \(k.joined(separator: " ")) → fasa \(va.phase), halaman \(self.router.page?.rawValue ?? "utama"), galat \(va.lastError ?? "-"), timer \(PengaturWaktu.shared.timer.map { $0.habis ? "HABIS" : PengaturWaktu.angka($0.sisa(Date())) }), stopwatch \(PengaturWaktu.shared.stopwatch.map { PengaturWaktu.angka($0.lama(Date()), naik: false) } ?? "-"), bunyi \(AppCommand.sedangBunyi()), jawab \(va.entries.last?.text.prefix(90) ?? "-")") }

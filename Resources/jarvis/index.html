@@ -31,10 +31,16 @@ body.bola{background:radial-gradient(circle at 50% 50%,rgba(4,11,18,.86) 0,rgba(
 #W .w u{position:absolute;left:0;top:-1px;height:2px;background:#6fd3f5;width:100%;transform-origin:0 0}#W .w.diam u{background:#7f9aab}#W .w>div{display:flex;gap:.9em;font-size:max(12px,calc(18px*var(--s)));line-height:1.3}#W em{flex:1;font-style:normal;color:#7f9aab;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #W b{display:block;margin-top:.04em;font-weight:200;font-size:max(28px,calc(54px*var(--s)));line-height:1.12;color:#f3f9fc;white-space:nowrap}#W b i{display:inline-block;font-style:normal;width:.64em;text-align:center}#W b i.t{width:.3em}#W .w.dekat b{color:#f2c14e}#W .w.dekat u{background:#f2c14e}
 #W button{color:#8fe3ff}#W button:hover{color:#f2c14e}
+#T{position:absolute;bottom:3.4%;transform:translateX(-50%);padding:.55em 1.3em;border:1px solid rgba(111,211,245,.38);border-radius:2em;font-size:max(14px,calc(21px*var(--s)));color:#8fe3ff;background:rgba(5,14,20,.6);transition:opacity .25s}#T:hover,#T:focus-visible{border-color:#f2c14e;color:#f2c14e}
+#K{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,8,13,.9);z-index:9999}#K[hidden]{display:none}#K>div{width:min(86%,calc(1080px*var(--s) + 180px))}
+#K1{width:100%;background:none;border:0;border-bottom:1px solid rgba(111,211,245,.5);outline:none;padding:.35em 0;font:300 max(24px,calc(50px*var(--s)))/1.3 Sora,system-ui,sans-serif;color:#f3f9fc;caret-color:#f2c14e}#K1:focus{border-color:#6fd3f5}#K1::placeholder{color:#5d7685}
+#K p{margin:1.9em 0 .9em;font-size:max(13px,calc(20px*var(--s)));color:#7f9aab}#K2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(14px*var(--s) + 2px)}
+#K2 button{text-align:left;padding:.8em 1em;border:1px solid rgba(111,211,245,.26);border-radius:.5em;font-size:max(14px,calc(23px*var(--s)));color:#dbe8ef;background:rgba(111,211,245,.05)}#K2 button:hover,#K2 button:focus-visible{border-color:#f2c14e;color:#f2c14e;outline:none}
+body.bola #T,body.bola #K{display:none}
 </style></head><body><canvas id="d"></canvas><canvas id="g"></canvas>
 <div id="A"><div class="mid" id="tgl"></div><div class="mid" id="jam"></div><div class="mid" id="nx"><div id="nxt"></div><div id="sm"></div></div></div>
 <div id="J"><b></b><p></p><p></p></div><div id="G"><h2>Agenda hari ini</h2><ul></ul></div><div id="C" role="status" aria-live="polite"><h1></h1><p></p><ul></ul></div><div id="I"></div><div id="H" class="mid" role="status" aria-live="polite"></div>
-<div id="W"></div><button id="O" aria-label="Bicara dengan Jagaku"></button><button id="M">Semua menu</button><button id="Z" hidden></button>
+<div id="W"></div><button id="O" aria-label="Bicara dengan Jagaku"></button><button id="M">Semua menu</button><button id="T">Ketik perintah</button><form id="K" hidden autocomplete="off"><div><input id="K1" maxlength="160" placeholder="Ketik perintah, lalu Enter" aria-label="Ketik perintah" spellcheck="false" autocomplete="off"><p>Atau pilih</p><div id="K2"></div><p>Esc untuk menutup</p></div></form><button id="Z" hidden></button>
 <script src="bola.js"></script><script src="panggung.js"></script><script src="ikon.js"></script>
 <script>
 'use strict';
@@ -131,16 +137,20 @@ window.jarvis={
   if(!h&&kartu&&kartu.jenis==='habis'){kartu=null;tb=now()}},
  pilih(k){el.forEach(e=>e.classList.toggle('on',e.dataset.k===k))},
  tutup(){bukaMenu(false)}};
-function teksBawah(){if(!buka)return'';if(ketik)return'› '+ketik+(now()%1<.55?'▏':' ');if(D.fasa==='listening'&&D.teks)return'“'+D.teks+'”';if(pesan&&now()<psn)return pesan;if(D.fasa==='working')return'Sebentar, aku kerjakan';return D.fasa==='idle'||kartu?'':D.sapa}
+function teksBawah(){if(!buka)return'';if(D.fasa==='listening'&&D.teks)return'“'+D.teks+'”';if(pesan&&now()<psn)return pesan;if(D.fasa==='working')return'Sebentar, aku kerjakan';return D.fasa==='idle'||kartu?'':D.sapa}
 $('O').onclick=()=>{bukaMenu(true);tahan=now()+9;kirim('bola')};$('M').onclick=()=>kirim('menu');$('Z').onclick=()=>kirim('izin');
 el.forEach(e=>e.onclick=()=>kirim(e.dataset.k));
 document.body.addEventListener('click',e=>{if(!e.target.closest('button')){const k=kartu;if(k&&k.jenis==='habis'){kirim('waktu:diam');return}bukaMenu(false);if(!k)kirim('tutup')}});
-// Mengetik perintah di layar ini: jalan juga tanpa internet, karena dikerjakan Jagaku sendiri.
-let ketik='';addEventListener('keydown',e=>{if(MINI||e.metaKey||e.ctrlKey)return;
- if(e.key==='Enter'&&ketik.trim()){const q=ketik.trim();ketik='';e.preventDefault();pasangKartu(null);kirim('ketik:'+q);return}
- if(e.key==='Backspace'&&ketik){ketik=ketik.slice(0,-1);e.preventDefault();return}
- if(e.key==='Escape'&&ketik){ketik='';return}
- if(e.key.length===1&&(ketik||e.key!==' ')&&ketik.length<160){if(kartu){kartu=null;tb=now()}ketik+=e.key;e.preventDefault();return}
+// Kalau sedang tidak mau bicara: ketik perintahnya, atau pilih yang sudah jadi. Jalan juga tanpa internet.
+const PILIH=['Jadwal hari ini','Jadwal besok','Latihan hari ini','Jadwal sholat','Tugasku apa aja','Menu makan besok','Sisa budget','Analisis keuanganku','Timer 5 menit','Mulai stopwatch','Buka YouTube','Buka game'];
+let ketik=false;function bukaKetik(a){if(kartu&&kartu.jenis==='habis')return;kartu=null;tb=now();ketik=true;$('K').hidden=false;const i=$('K1');i.value=a||'';i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+function tutupKetik(){ketik=false;$('K').hidden=true;$('K1').blur()}
+function jalankan(q){q=q.trim();if(!q)return;tutupKetik();pasangKartu(null);kirim('ketik:'+q)}
+for(const x of PILIH){const b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>jalankan(x);$('K2').append(b)}
+$('T').onclick=()=>bukaKetik();$('K').onsubmit=e=>{e.preventDefault();jalankan($('K1').value)};$('K').addEventListener('click',e=>{e.stopPropagation();if(e.target===$('K'))tutupKetik()});
+addEventListener('keydown',e=>{if(MINI||e.metaKey||e.ctrlKey)return;
+ if(ketik){if(e.key==='Escape'){e.preventDefault();tutupKetik()}return}
+ if(e.key.length===1&&e.key!==' '&&!e.target.closest('input')){e.preventDefault();bukaKetik(e.key);return}
  if(e.key==='Escape'){const k=kartu;if(k&&k.jenis==='habis'){kirim('waktu:diam');return}bukaMenu(false);if(!k)kirim('tutup')}});
 $('I').addEventListener('mouseover',()=>tahan=Math.max(tahan,now()+5));
 
@@ -163,7 +173,7 @@ function maju(dt,t){
  orbit.length=0;el.forEach((e,i)=>{const p=cl(m[i].p),a=OR+i*6.2832/el.length+2.4*(1-p)*(1-p),pt=letak(a,p);orbit.push({i,p,a,...pt});const k=pt.k,o=cl(p*1.5-.3);e.style.visibility=p<.03?'hidden':'visible';e.style.opacity=o*(.80+.20*(pt.z*.5+.5));e.style.zIndex=Math.round(10+pt.z*5);
   e.style.paddingTop=RP*2.2+12*Math.max(.7,S)+'px';e.style.transform=`translate(${pt.x}px,${pt.y-RP*1.0*k}px) scale(${k})`});
  detikW();$('W').style.opacity=(1-cl(C*2.5))*($('W').children.length>2&&teksBawah()?.12:1);$('W').style.pointerEvents=C>.3?'none':'auto';
- const h=teksBawah();if(h){if($('H').textContent!==h)$('H').textContent=h;$('H').style.color=h[0]==='“'||h[0]==='›'?'#e6f1f7':'#a9c3d1'}$('H').style.opacity=h?cl(KC*3-2):0;
+ const h=teksBawah();{const t=$('T'),n=$('W').children.length>2,v=!h&&C<.3&&K>.8;t.style.left=(n?W*.4:CX)+'px';t.style.opacity=v?1:0;t.style.pointerEvents=v?'auto':'none'}if(h){if($('H').textContent!==h)$('H').textContent=h;$('H').style.color=h[0]==='“'?'#e6f1f7':'#a9c3d1'}$('H').style.opacity=h?cl(KC*3-2):0;
  const q=new Date().getMinutes();if(q!==mnt){mnt=q;tulis()}}
 function putar(){requestAnimationFrame(putar);const t=now(),tenang=MINI?D.fasa==='idle'&&V<.01:!ketik&&!kartu&&Cs.p<.004&&K>.996&&Math.abs(m[m.length-1].p-1)<.004&&V<.01;if(tenang&&t-akhir<(B3?1/30:1/24)-.004)return;const dt=Math.min(.1,t-lalu||.016);lalu=t;akhir=t;maju(dt,t);
  const g0=performance.now();(B3?gambar3:gambar2)(t+3);if(!tenang){const c=performance.now()-g0;if(c>13||dt>(B3?.030:.034)){if(++berat>12&&Q>(B3?.1:.3)){Q*=.85;berat=0}ringan=0}else{berat=0;if(c<5&&++ringan>(B3?900:240)&&Q<1){Q=Math.min(1,Q*1.1);ringan=0}}}}

@@ -292,6 +292,11 @@ func jarvis() {
     pw.hapus(pw.timer.map(\.id)); pw.stopwatchHapus(); pw.tambah(1.2, nama: "Plank"); tunggu(3); foto("j8-habis"); print("JARVIS habis:", pw.berbunyi, js("kartu&&kartu.jenis"))
     _ = js("document.body.click();1"); tunggu(1.5); print("JARVIS diam:", pw.berbunyi, js("kartu&&kartu.jenis"))
     if let h = AppCommand.jalankan("analisis jadwal hari ini") { va.kartu = h.kartu; va.entries.append(.init(fromUser: false, text: h.say)); va.objectWillChange.send(); tunggu(3); foto("j9-analisis") }
+    // tidak mau bicara: ketik atau pilih
+    _ = js("jarvis.tutup();document.getElementById('T').click();1"); tunggu(1); foto("j10-ketik"); print("JARVIS ketik:", js("!$('K').hidden&&document.activeElement.id"))
+    let jml = va.entries.count
+    _ = js("K1.value='jadwal besok';$('K').requestSubmit();1"); tunggu(2.5); print("JARVIS hasil ketik:", va.entries.count - jml, va.entries.last?.text.prefix(50) ?? "", "fasa", va.phase)
+    _ = js("jarvis.tutup();bukaKetik();document.querySelector('#K2 button').click();1"); tunggu(2.5); print("JARVIS hasil pilih:", va.entries.last?.text.prefix(50) ?? "", "fasa", va.phase, js("$('K').hidden"))
     // perubahan bebas dari Claude: tersimpan, menolak yang rusak, dan bisa dibatalkan
     let sebelum = store.config.reminders.count
     print("DATA tambah:", AppCommand.tambal(#"{"aksi":"tambah","bagian":"reminders","isi":{"title":"Uji data","hour":22,"minute":5,"days":[2]}}"#) ?? "ditolak", store.config.reminders.count - sebelum)

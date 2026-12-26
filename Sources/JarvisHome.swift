@@ -95,7 +95,7 @@ struct JarvisHome: NSViewRepresentable {
             case let b where b.hasPrefix("bunyi:"): Bunyi(rawValue: String(b.dropFirst(6)))?.main()
             case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": va.batalDengar()
-            case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)))
+            case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)), ketikan: true)
             case "menu": va.batalDengar(); induk.menu()
             case "belanja": va.batalDengar(); NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil)
             case "jadwal": va.batalDengar(); induk.buka(.schedule)

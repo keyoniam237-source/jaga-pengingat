@@ -41,7 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         watcher.onNotification = { [weak self] n in self?.handle(n) }
         watcher.setEnabled(store.config.notifications.enabled)
 
+        Diagnosa.mulai()
         sync.start()
+        mulaiUji()
         location.start()
         widgets.onOpen = { [weak self] in self?.showMainWindow() }
         widgets.onSettings = { [weak self] in self?.openSettings() }
@@ -123,6 +125,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         VoiceAssistant.shared.checkClaude()
         VoiceAssistant.shared.startClapIfAllowed()
+    }
+
+    /// Kendali untuk tes otomatis; mati total kecuali variabel lingkungan JAGAKU_UJI diset.
+    private func mulaiUji() {
+        guard let dir = ProcessInfo.processInfo.environment["JAGAKU_UJI"] else { return }
+        let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            guard let self = self, let p = try? String(contentsOfFile: dir + "/perintah", encoding: .utf8) else { return }
+            try? FileManager.default.removeItem(atPath: dir + "/perintah")
+            let k = p.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: " ").map(String.init), va = VoiceAssistant.shared
+            switch k.first {
+            case "halaman": self.router.page = Page(rawValue: k.last ?? ""); self.showMainWindow()
+            case "klik": va.toggle()
+            case "batal": va.cancelWork()
+            default: break
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { Diagnosa.catat("UJI \(k.joined(separator: " ")) → fasa \(va.phase), halaman \(self.router.page?.rawValue ?? "utama"), galat \(va.lastError ?? "-")") }
+        }
+        RunLoop.main.add(t, forMode: .common)
     }
 
     @objc func talkToAssistant() { VoiceAssistant.shared.toggle() }

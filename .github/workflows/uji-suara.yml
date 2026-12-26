@@ -1,0 +1,43 @@
+name: Uji suara
+on:
+  push:
+    branches: [uji-suara]
+jobs:
+  uji:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mikrofon virtual & izin
+        run: |
+          brew install --cask blackhole-2ch 2>&1 | tail -2 || true
+          brew install switchaudio-osx 2>&1 | tail -1
+          sudo killall coreaudiod || true; sleep 3
+          SwitchAudioSource -a || true
+          SwitchAudioSource -t input -s "BlackHole 2ch" || true
+          SwitchAudioSource -t output -s "BlackHole 2ch" || true
+          SwitchAudioSource -t system -s "BlackHole 2ch" || true
+          osascript -e 'set volume output volume 90' || true
+          say -v '?' | grep -E 'id_ID|en_US' | head
+          for DB in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
+            sudo sqlite3 "$DB" "select service,client,client_type,auth_value from access where service like '%Micro%' or service like '%Speech%'" || true
+            for S in kTCCServiceMicrophone kTCCServiceSpeechRecognition; do
+              for C in /bin/bash /usr/local/opt/runner/provisioner/provisioner /opt/off/opt/runner/provisioner/provisioner; do
+                sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access VALUES('$S','$C',1,2,0,1,NULL,NULL,NULL,'UNUSED',NULL,0,1687786159,NULL,NULL,'UNUSED',1687786159);" || true
+              done
+              sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access VALUES('$S','id.jaga.touchbar',0,2,0,1,NULL,NULL,NULL,'UNUSED',NULL,0,1687786159,NULL,NULL,'UNUSED',1687786159);" || true
+            done
+          done
+          sudo killall tccd || true
+      - name: Rakit aplikasi
+        run: |
+          bash build.sh
+          ls build
+      - name: Jalankan aplikasi sungguhan, bicara, dan klik asisten
+        run: bash tools/uji-suara.sh
+      - name: Catatan crash
+        if: always()
+        run: |
+          ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null
+          for f in ~/Library/Logs/DiagnosticReports/JagaTouchBar*.ips; do [ -f "$f" ] && head -c 9000 "$f"; done
+          log show --last 8m --predicate 'process == "JagaTouchBar"' --style compact 2>/dev/null | grep -iE 'error|fault|exception|assert|tcc' | tail -40 | cut -c1-300 || true

@@ -23,7 +23,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let date = Date()
     }
 
-    @Published var phase: Phase = .idle { didSet { if phase != oldValue { phaseChanged() } } }
+    @Published var phase: Phase = .idle { didSet { if phase != oldValue { Diagnosa.catat("fasa \(phase)"); phaseChanged() } } }
     @Published var liveText = ""
     @Published var entries: [Entry] = []
     @Published var claudePath: String? = nil
@@ -184,6 +184,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     /// Dipanggil begitu "Hai Jaga" terdengar. `sisa` = kata-kata yang sudah menyusul setelahnya.
     private func dipanggil(_ sisa: String) -> Bool {
+        Diagnosa.catat("dipanggil Hai Jaga")
         guard phase == .idle, !paused else { return false }
         AppCommand.sinkron?()   // data terbaru dari HP/web diambil selagi kamu bicara
         lastError = nil
@@ -561,6 +562,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard !t.isEmpty else { phase = .idle; return }
         guard phase != .working else { return }
         kartu = nil
+        Diagnosa.catat("dengar: \(t.count) huruf")
         entries.append(Entry(fromUser: true, text: t))
         if let q = Self.youtubeQuery(t) {
             playYouTube(q)
@@ -795,6 +797,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     // MARK: Suara masuk
 
     func toggle() {
+        Diagnosa.catat("klik asisten, fasa \(phase)")
         switch phase {
         case .idle: listenAfterSpeech = false; bukaLayar(); startListening()
         case .listening: finishListening()
@@ -882,6 +885,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             return
         }
         audio = mesin
+        Diagnosa.catat("mikrofon menyala \(mesin.inputNode.outputFormat(forBus: 0).sampleRate) Hz")
         phase = .listening
         notify("Mendengarkan…", "Bicara sekarang. Diam sebentar untuk mengirim.", "mic")
         // beri waktu mulai bicara; saat lanjutan percakapan sedikit lebih lama

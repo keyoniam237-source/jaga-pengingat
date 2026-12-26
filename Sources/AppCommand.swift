@@ -78,7 +78,8 @@ enum AppCommand {
     /// Nama-nama milik pemilik, supaya pengenal suara lebih gampang menangkapnya.
     static func kosakata() -> [String] {
         let c = Store.shared.config
-        var out = ["Hai Jaga", "Jagaku", "timer", "stopwatch", "alarm", "analisis", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower"]
+        var out = ["Hai Jaga", "Jagaku", "timer", "stopwatch", "alarm", "analisis", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower", "contoh gerakan pull", "contoh gerakan push", "contoh gerakan legs", "cuaca besok"]
+        out += c.gymPlans.flatMap { p in p.exercises.map { Gerakan.rapikan($0.name) } }
         out += c.reminders.map { inti($0.title) } + c.todos.filter { !$0.done }.map(\.title)
         out += (c.budget?.lists ?? []).flatMap { $0.items.map { kunciBarang($0.n).joined(separator: " ") } }
         var ada = Set<String>()

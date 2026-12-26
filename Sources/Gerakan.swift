@@ -28,7 +28,7 @@ struct Gerakan: Equatable, Identifiable {
         "dumbbell shoulder press": "seated-dumbbell-press", "shoulder press machine": "machine-shoulder-press", "military press": "overhead-press", "ohp": "overhead-press", "triceps cable pushdown": "tricep-pushdown", "cable pushdown": "tricep-pushdown",
         "pushdown": "tricep-pushdown", "seated cable row": "seated-row", "cable row": "seated-row", "row": "seated-row", "rowing": "rowing", "dumbbell biceps curl": "bicep-curl", "dumbbell curl": "bicep-curl", "curl": "bicep-curl", "bisep curl": "bicep-curl",
         "barbell squat": "squat", "back squat": "squat", "rdl": "romanian-deadlift", "dumbbell rdl": "dumbbell-romanian-deadlift", "lunges": "forward-lunge", "lunge": "forward-lunge", "leg raise": "lying-leg-raise", "leg raises": "lying-leg-raise",
-        "calf raises": "calf-raise", "lateral raises": "lateral-raise", "side raise": "lateral-raise", "sit up": "crunch", "situp": "crunch", "pushup": "push-up", "pullup": "pull-up", "pec fly": "pec-deck", "chest fly": "pec-deck", "butterfly": "pec-deck",
+        "calf raises": "calf-raise", "lateral raises": "lateral-raise", "side raise": "lateral-raise", "sit up": "crunch", "situp": "crunch", "pushup": "push-up", "benchpress": "bench-press", "legpress": "leg-press", "facepull": "face-pull", "deadbug": "dead-bug", "pullup": "pull-up", "pec fly": "pec-deck", "chest fly": "pec-deck", "butterfly": "pec-deck",
         "lari": "running", "lari santai": "running", "lari sore": "running", "jogging": "running", "jalan": "walking", "jalan santai": "walking", "pemanasan jalan": "walking", "pendinginan jalan": "walking", "treadmill": "treadmill-incline-walk",
         "sepeda": "cycling", "sepeda statis": "cycling", "lompat tali": "jump-rope", "skipping": "jump-rope", "renang": "swimming", "peregangan": "hamstring-stretch", "stretching": "hamstring-stretch", "back extension": "back-extension", "abduktor": "hip-abduction-machine", "adduktor": "hip-adduction-machine"]
 
@@ -86,7 +86,7 @@ extension AppCommand {
         let kataGym = ada(t, "gerakan|gerakannya|gym|latihan|pola|peragakan|peragain")
         var q = t.replacingOccurrences(of: #"\b(coba|tolong|dong|ya|kasih|lihat|liat|tampilkan|tampilin|kasi|tahu|contoh|contohnya|contohkan|contohin|cara|caranya|gimana|bagaimana|peragakan|peragain|peraga|gambar|gambarnya|gerakan|gerakannya|teknik|pola|latihan|gym|yang|benar|untuk|buat|melakukan|nya|day|aku|apa|aja|saja|semua|hari|ini|besok|dengan|dan)\b"#, with: " ", options: .regularExpression).split(separator: " ").joined(separator: " ")
         // salah dengar yang umum untuk nama program
-        for (a, b) in [("pul|pool|pull|puul|pol|full(?! body)", "pull"), ("pus|puss|push|posh|puh|pusy", "push"), ("lek|leg|leks|lex", "legs"), ("aper|uper|apper", "upper"), ("lower|lowor|loer", "lower")] {
+        for (a, b) in [("tarik|narik", "pull"), ("dorong", "push"), ("kaki", "legs"), ("atas|badan atas", "upper"), ("pul|pool|pull|puul|pol|full(?! body)", "pull"), ("pus|puss|push|posh|puh|pusy", "push"), ("lek|leg|leks|lex", "legs"), ("aper|uper|apper", "upper"), ("lower|lowor|loer", "lower")] {
             q = q.replacingOccurrences(of: "^(\(a))$", with: b, options: .regularExpression)
         }
         // satu gerakan

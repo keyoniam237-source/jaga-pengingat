@@ -143,6 +143,8 @@ final class SyncService: ObservableObject {
         // Versi 2: data gym ikut disinkron — ambil ulang semua dari server sekali.
         // Versi 3: belanja & pengeluaran ikut disinkron.
         if (file.dataVersion ?? 1) < 3 { file.cursor = 0; file.dataVersion = 3 }
+        // Versi 4: tanggal mulai belanja, ambil ulang supaya ikut terbaca (kecuali ada perubahan yang belum terkirim).
+        if (file.dataVersion ?? 1) < 4 { if file.pending["budget"] == nil { file.cursor = 0; store.config.budgetUpdatedAt = 0 }; file.dataVersion = 4 }
         account = file.account
         lastSync = file.lastSync
         pendingCount = file.pending.count

@@ -5,6 +5,9 @@ import Foundation
 // mengembalikan perubahan dan jawabannya, jadi bisa dicoba dulu (dry run) saat kalimat masih diucapkan.
 
 enum AppCommand {
+    /// Jawaban yang ditampilkan sebagai satu slide di layar utama. baris = [teks, jam/harga, gaya: "" | "on" | "cek"]
+    struct Kartu { var judul: String; var sub = ""; var jenis = ""; var baris: [[String]] = [] }
+
     struct Hasil {
         var say: String
         /// kalimatnya sudah pasti selesai, boleh langsung dikerjakan tanpa menunggu diam lama
@@ -15,9 +18,10 @@ enum AppCommand {
         var buka: String?
         /// percakapan selesai, tidak perlu mendengarkan lagi
         var tutup = false
+        var kartu: Kartu?
         var efek: (() -> Void)?
-        init(_ s: String, lengkap: Bool = false, jawab: Bool = false, buka: String? = nil, efek: (() -> Void)? = nil) {
-            say = s; self.lengkap = lengkap; self.jawab = jawab; self.buka = buka; self.efek = efek
+        init(_ s: String, lengkap: Bool = false, jawab: Bool = false, buka: String? = nil, kartu: Kartu? = nil, efek: (() -> Void)? = nil) {
+            say = s; self.kartu = kartu; self.lengkap = lengkap; self.jawab = jawab; self.buka = buka; self.efek = efek
         }
     }
 
@@ -126,6 +130,12 @@ enum AppCommand {
         t = buang(t, #"["“”]"#)
         t = angka(rapat(t))
         t = buang(t, #"(\d) koma (\d)"#, "$1,$2")
+        // campuran bahasa Inggris yang sering dipakai
+        t = buang(t, #"(^|\s)(so |to me |my )*(show|tell) (to )?me "#, " tampilkan ")
+        t = buang(t, #"(^|\s)(my schedule|schedule|my agenda)(?=\s|$)"#, " jadwal ")
+        t = buang(t, #"(^|\s)(for )?today(?=\s|$)"#, " hari ini "); t = buang(t, #"(^|\s)(for )?tomorrow(?=\s|$)"#, " besok ")
+        t = buang(t, #"(^|\s)(tunjukkan|tunjukan|tunjukin|perlihatkan|liatin|kasih lihat)(?=\s|$)"#, " tampilkan ")
+        t = rapat(t)
         t = buang(t, #"^((halo|hallo|hai|hay|hey|hei|hi|oke|ok|ayo) )?(jaga|jagaku) "#, "")
         for _ in 0..<4 { t = buang(t, #"^(tolong|coba|dong|eh|oh|ya|oke|ok|terus|sekarang|bisa|aku mau|saya mau|aku pengen|aku ingin|mau)( tolong)? "#, "") }
         return buang(rapat(t), #"( dong| deh| ya| yah| tolong| please| sih)+$"#, "")
@@ -312,7 +322,7 @@ enum AppCommand {
             if hs.count == bagian.count {
                 c = x
                 let e = hs.compactMap(\.efek)
-                return Hasil(hs.map(\.say).joined(separator: " "), lengkap: hs.allSatisfy(\.lengkap), jawab: hs.contains(where: \.jawab), buka: hs.compactMap(\.buka).last, efek: e.isEmpty ? nil : { e.forEach { $0() } })
+                return Hasil(hs.map(\.say).joined(separator: " "), lengkap: hs.allSatisfy(\.lengkap), jawab: hs.contains(where: \.jawab), buka: hs.compactMap(\.buka).last, kartu: hs.compactMap(\.kartu).last, efek: e.isEmpty ? nil : { e.forEach { $0() } })
             }
         }
         return satu(&c, penuh, raw, now)
@@ -407,7 +417,7 @@ enum AppCommand {
         let harga = cocokPola(t, #"^(harga|ganti harga|ubah harga|update harga) "#)
         let tambah = sebut && cocokPola(t, #"^(tambah|tambahin|tambahkan|masukkan|masukin|masukan|taruh|catat)( .+)? (ke|di|buat|untuk) (daftar )?belanja"#)
         let hapus = sebut && cocokPola(t, #"^(hapus|hapusin|buang|coret|keluarkan)( .+)? (dari|di) (daftar )?belanja"#)
-        let tanyaList = sebut && ada(t, "apa|apa saja|apa aja|berapa|bacakan|bacain|sebutkan|sebutin|apalagi|sisa|kurang")
+        let tanyaList = sebut && ada(t, "apa|apa saja|apa aja|berapa|tampilkan|tampilin|bacakan|bacain|sebutkan|sebutin|apalagi|sisa|kurang")
         guard centang || lepas || harga || tambah || hapus || tanyaList else { return nil }
         guard var b = c.budget else { return sebut || harga ? belumAda : nil }
         guard !b.lists.isEmpty else { return sebut ? Hasil("Daftar belanjanya masih kosong. Buat dulu di Jadwal, bagian Belanja.", jawab: true) : nil }
@@ -417,8 +427,11 @@ enum AppCommand {
             guard let l = sini ?? b.berikutnya(now: now) else { return nil }
             let tk = b.ticks[Anggaran.kunci(l, now: now)] ?? [:], sisa = l.items.filter { tk[$0.id] == nil }
             let d = sebutHari(Anggaran.tanggal(l, now: now), now: now)
-            if sisa.isEmpty { return Hasil("Belanja \(d) sudah beres semua.", lengkap: true, jawab: true) }
-            return Hasil("Belanja \(d): \(daftar(sisa.map { kunciBarang($0.n).joined(separator: " ") })). Kira-kira \(Anggaran.rp(sisa.reduce(0) { $0 + $1.p })).", lengkap: true, jawab: true)
+            let tot = Anggaran.rp(sisa.reduce(0) { $0 + $1.p })
+            let ka = Kartu(judul: "Belanja \(l.name)", sub: "\(asli(d.replacingOccurrences(of: l.name + ", ", with: ""), in: "")), " + (sisa.isEmpty ? "sudah beres" : "kira-kira \(tot)"), jenis: "harga",
+                           baris: l.items.map { [$0.n, Anggaran.rp(tk[$0.id]?.harga ?? $0.p), tk[$0.id] == nil ? "" : "cek"] })
+            if sisa.isEmpty { return Hasil("Belanja \(d) sudah beres semua.", lengkap: true, jawab: true, kartu: ka) }
+            return Hasil("Belanja \(d): \(daftar(sisa.map { kunciBarang($0.n).joined(separator: " ") })). Kira-kira \(tot).", lengkap: true, jawab: true, kartu: ka)
         }
         if tambah {
             var x = grup(t, #"^\w+ (.+?) (?:ke|di|buat|untuk) (?:daftar )?belanja"#)?[1] ?? ""
@@ -488,8 +501,11 @@ enum AppCommand {
             let m = ada(t, "bulan lalu|bulan kemarin") ? Anggaran.bulanPlus(ym, -1) : ym, o = b.keluar(m)
             let kk = kat.map { [$0] } ?? Anggaran.kategori.map(\.id)
             let u = kk.reduce(0) { $0 + (o[$1] ?? 0) }, p = kk.reduce(0) { $0 + b.budget($1, m) }
+            func isiBaris(_ k: String) -> [String] { let b0 = b.budget(k, m); return [Anggaran.nama(k), Anggaran.rp(o[k] ?? 0) + (b0 > 0 ? " dari \(Anggaran.rp(b0))" : ""), ""] }
+            let ka = Kartu(judul: Anggaran.rp(u), sub: (kat.map { Anggaran.nama($0) } ?? "Pengeluaran") + (m == ym ? " bulan ini" : " bulan lalu") + (p > 0 ? (u > p ? ", lewat \(Anggaran.rp(u - p))" : ", sisa \(Anggaran.rp(p - u))") : ""),
+                           jenis: "harga", baris: kat == nil ? kk.filter { (o[$0] ?? 0) > 0 || b.budget($0, m) > 0 }.map(isiBaris) : [])
             let nm = kat.map { Anggaran.nama($0) + " " } ?? "", bl = m == ym ? "bulan ini" : "bulan lalu"
-            return Hasil("\(nm.isEmpty ? "Pengeluaran " : nm)\(bl) \(Anggaran.rp(u))" + (p > 0 ? (u > p ? ", lewat \(Anggaran.rp(u - p)) dari budget \(Anggaran.rp(p))." : ", sisa \(Anggaran.rp(p - u)) dari budget \(Anggaran.rp(p)).") : "."), lengkap: true, jawab: true)
+            return Hasil("\(nm.isEmpty ? "Pengeluaran " : nm)\(bl) \(Anggaran.rp(u))" + (p > 0 ? (u > p ? ", lewat \(Anggaran.rp(u - p)) dari budget \(Anggaran.rp(p))." : ", sisa \(Anggaran.rp(p - u)) dari budget \(Anggaran.rp(p)).") : "."), lengkap: true, jawab: true, kartu: ka)
         }
         if cocokPola(t, #"^(hapus|hapusin|batalkan|buang) (catatan )?(pengeluaran|ngopi|kopi|jajan|makan|catatan)( ngopi| kopi| makan| gym| listrik| kos)? (terakhir|tadi|barusan)$"#) {
             guard var b = c.budget else { return belumAda }
@@ -539,16 +555,17 @@ enum AppCommand {
     }
     private static func tanya(_ c: AppConfig, _ t: String, _ now: Date) -> Hasil? {
         let cal = Calendar.current, kini = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
-        if cocokPola(t, #"^(sekarang )?jam berapa( sekarang| ini)?$"#) { return Hasil("Sekarang jam \(pukul(kini / 60, kini % 60)).", lengkap: true, jawab: true) }
+        if cocokPola(t, #"^(sekarang )?jam berapa( sekarang| ini)?$"#) { return Hasil("Sekarang jam \(pukul(kini / 60, kini % 60)).", lengkap: true, jawab: true, kartu: Kartu(judul: pukul(kini / 60, kini % 60), sub: "Sekarang")) }
         if cocokPola(t, #"^(hari|tanggal) (apa|berapa)( ini| sekarang| hari ini)*$|^(sekarang|hari ini) (hari|tanggal) (apa|berapa)$"#) {
-            let x = cal.dateComponents([.weekday, .day, .month], from: now); return Hasil("Hari ini \(namaHari(x.weekday!)), \(x.day!) \(nBulan[x.month! - 1].capitalized).", lengkap: true, jawab: true)
+            let x = cal.dateComponents([.weekday, .day, .month], from: now); return Hasil("Hari ini \(namaHari(x.weekday!)), \(x.day!) \(nBulan[x.month! - 1].capitalized).", lengkap: true, jawab: true, kartu: Kartu(judul: namaHari(x.weekday!), sub: "\(x.day!) \(nBulan[x.month! - 1].capitalized)"))
         }
         let tanyaJam = cocokPola(t, #"jam berapa|kapan|pukul berapa"#), h = hari(t, now: now), d = h?.tgl ?? now
         if tanyaJam, !cocokPola(t, "^(ubah|ganti|geser|buat|pasang)") {
             for n in PrayerName.allCases where ada(t, n == .dzuhur ? "dzuhur|zuhur|dhuhur|duhur|lohor" : n == .isya ? "isya|isa" : n == .ashar ? "ashar|asar" : n == .maghrib ? "maghrib|magrib" : n.rawValue.lowercased()) {
                 let calc = PrayerCalculator(settings: c.prayer); var z = Calendar(identifier: .gregorian); z.timeZone = calc.timeZone
                 guard let x = calc.times(for: d).first(where: { $0.0 == n })?.1 else { continue }
-                return Hasil("\(n.rawValue) \(sebutHari(d, now: now)) jam \(pukul(z.component(.hour, from: x), z.component(.minute, from: x))).", lengkap: true, jawab: true)
+                let j = pukul(z.component(.hour, from: x), z.component(.minute, from: x))
+                return Hasil("\(n.rawValue) \(sebutHari(d, now: now)) jam \(j).", lengkap: true, jawab: true, kartu: Kartu(judul: j, sub: "\(n.rawValue) \(sebutHari(d, now: now))"))
             }
             let q = kata(buang(tanpaWaktu(t), #"(jam|pukul) berapa|kapan|berangkat|mulai"#)); guard !q.isEmpty else { return nil }
             let k = keyFmt.string(from: d), wd = cal.component(.weekday, from: d)
@@ -557,24 +574,31 @@ enum AppCommand {
             var kpn = h.map { sebutHari($0.tgl, now: now) } ?? ""
             if h == nil { kpn = jarak(r, now) < 9e8 ? sebutHari(now.addingTimeInterval(jarak(r, now)), now: now) : "" }
             let lain = h == nil ? [] : hr.filter { $0.id != r.id }.map { pukul($0.hour, $0.minute) }
-            return Hasil("\(inti(r.title)) \(kpn) jam \(daftar(([pukul(r.hour, r.minute)] + lain).sorted())).", lengkap: true, jawab: true)
+            let js = daftar(([pukul(r.hour, r.minute)] + lain).sorted())
+            return Hasil("\(inti(r.title)) \(kpn) jam \(js).", lengkap: true, jawab: true, kartu: Kartu(judul: js, sub: rapat("\(inti(r.title)) \(kpn)")))
         }
-        if cocokPola(t, #"^(tugas|todo|tugasku|apa tugasku|ada tugas|sebutkan tugas|bacakan tugas|daftar tugas)( aku| saya)?( hari ini)?( apa| apa saja| apa aja)?$"#), cocokPola(t, "apa|bacakan|sebutkan|ada") {
+        if cocokPola(t, #"^(tugas|todo|tugasku|apa tugasku|ada tugas|sebutkan tugas|tampilkan tugas|bacakan tugas|daftar tugas)( aku| saya)?( hari ini)?( apa| apa saja| apa aja)?$"#), cocokPola(t, "apa|bacakan|sebutkan|ada") {
             let x = c.todos.filter { !$0.isDone(today: keyFmt.string(from: now)) }
-            return Hasil(x.isEmpty ? "Tidak ada tugas yang tertunda." : "Ada \(x.count) tugas: \(x.prefix(5).map(\.title).joined(separator: ", "))" + (x.count > 5 ? ", dan lainnya." : "."), lengkap: true, jawab: true)
+            return Hasil(x.isEmpty ? "Tidak ada tugas yang tertunda." : "Ada \(x.count) tugas: \(x.prefix(5).map(\.title).joined(separator: ", "))" + (x.count > 5 ? ", dan lainnya." : "."), lengkap: true, jawab: true,
+                         kartu: Kartu(judul: "Tugas", sub: x.isEmpty ? "Tidak ada yang tertunda" : "\(x.count) belum selesai", jenis: "harga", baris: x.prefix(14).map { a in
+                [a.title, a.due.isEmpty ? "" : keyFmt.date(from: String(a.due.prefix(10))).map { sebutHari($0, now: now) } ?? "", a.important ? "on" : ""] }))
         }
         if cocokPola(t, #"^(jadwal|agenda|acara|kegiatan)?( ?apa)?( ?(berikutnya|selanjutnya|habis ini|abis ini|setelah ini))( apa| ngapain| ada apa)?( aku)?$"#) {
             guard let n = isiHari(c, now).first(where: { $0.0 > kini }) else { return Hasil("Jadwal hari ini sudah selesai semua.", lengkap: true, jawab: true) }
-            return Hasil("Berikutnya \(n.1) jam \(pukul(n.0 / 60, n.0 % 60)).", lengkap: true, jawab: true)
+            return Hasil("Berikutnya \(n.1) jam \(pukul(n.0 / 60, n.0 % 60)).", lengkap: true, jawab: true, kartu: Kartu(judul: n.1, sub: "Berikutnya, jam \(pukul(n.0 / 60, n.0 % 60))"))
         }
         let soal = cocokPola(t, #"(^|\s)(jadwal|jadwalku|agenda|agendaku|kegiatan|acara|ada apa|ngapain)(\s|$)"#)
-        guard soal, ada(t, "apa|bacakan|bacain|sebutkan|sebutin|lihat|cek|ngapain|gimana") || cocokPola(t, #"^(jadwal|jadwalku|agenda|kegiatan)( aku| saya)?( hari ini| besok| lusa)?$"#),
+        guard soal, ada(t, "apa|bacakan|bacain|sebutkan|sebutin|tampilkan|tampilin|lihat|cek|ngapain|gimana") || cocokPola(t, #"^(jadwal|jadwalku|agenda|kegiatan)( aku| saya)?( hari ini| besok| lusa)?$"#),
               !cocokPola(t, "^(ubah|ganti|geser|buat|bikin|pasang|hapus|tambah|pindah|matikan|nyalakan|ingatkan)") else { return nil }
         let hariIni = cal.isDate(d, inSameDayAs: now)
         let x = isiHari(c, d).filter { !hariIni || $0.0 >= kini }
-        guard !x.isEmpty else { return Hasil(hariIni ? "Jadwal hari ini sudah selesai semua." : "Belum ada jadwal \(sebutHari(d, now: now)).", lengkap: true, jawab: true) }
+        let sb = sebutHari(d, now: now), tg = cal.dateComponents([.weekday, .day, .month], from: d)
+        let judulK = hariIni ? "Hari ini" : sb == "besok" ? "Besok" : namaHari(tg.weekday!)
+        let subK = (hariIni || sb == "besok" ? namaHari(tg.weekday!) + ", " : "") + "\(tg.day!) \(nBulan[tg.month! - 1].capitalized)"
+        guard !x.isEmpty else { return Hasil(hariIni ? "Jadwal hari ini sudah selesai semua." : "Belum ada jadwal \(sb).", lengkap: true, jawab: true, kartu: Kartu(judul: judulK, sub: hariIni ? "Sudah selesai semua" : "Belum ada jadwal")) }
+        let ka = Kartu(judul: judulK, sub: subK, jenis: "waktu", baris: x.prefix(16).enumerated().map { [$1.1, pukul($1.0 / 60, $1.0 % 60), hariIni && $0 == 0 ? "on" : ""] })
         let pakai = x.count > 8 ? x.filter { !$0.1.lowercased().hasPrefix("minum air") } : x
-        return Hasil("\(asli(sebutHari(d, now: now), in: "")): " + pakai.prefix(10).map { "\($0.1) \(pukul($0.0 / 60, $0.0 % 60))" }.joined(separator: ", ") + ".", lengkap: true, jawab: true)
+        return Hasil("\(asli(sebutHari(d, now: now), in: "")): " + pakai.prefix(10).map { "\($0.1) \(pukul($0.0 / 60, $0.0 % 60))" }.joined(separator: ", ") + ".", lengkap: true, jawab: true, kartu: ka)
     }
     /// Detik sampai jadwal ini bunyi lagi
     private static func jarak(_ r: Reminder, _ now: Date) -> Double {

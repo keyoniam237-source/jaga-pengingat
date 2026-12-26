@@ -111,9 +111,12 @@ struct JarvisHome: NSViewRepresentable {
             case .speaking: fasa = "speaking"
             }
             let akhir = v.entries.last
-            let isi: [String: String] = ["fasa": fasa, "teks": v.liveText, "jawab": akhir.map { $0.fromUser ? "" : $0.text } ?? "",
-                                         "galat": v.lastError ?? "", "sapa": v.greeting.isEmpty ? "Ya, Aim?" : v.greeting, "n": "\(v.entries.count)", "awal": suaraLama.isEmpty ? "1" : ""]
-            let tanda = isi.sorted { $0.key < $1.key }.filter { $0.key != "awal" }.map(\.value).joined(separator: "\u{1}")
+            var isi: [String: Any] = ["fasa": fasa, "teks": v.liveText, "jawab": akhir.map { $0.fromUser ? "" : $0.text } ?? "",
+                                         "galat": v.lastError ?? "", "sapa": v.greeting.isEmpty ? "Ya, Aim?" : v.greeting, "n": "\(v.entries.count)", "awal": ""]
+            let tanda = isi.sorted { $0.key < $1.key }.map { "\($0.value)" }.joined(separator: "\u{1}")
+            // Saat layar baru dibuka, percakapan lama tidak ditampilkan lagi; jawaban yang baru saja keluar tetap tampil.
+            if suaraLama.isEmpty, (akhir?.date).map({ Date().timeIntervalSince($0) > 12 }) ?? true { isi["awal"] = "1" }
+            if let k = v.kartu { isi["kartu"] = ["judul": k.judul, "sub": k.sub, "jenis": k.jenis, "baris": k.baris] } else { isi["kartu"] = NSNull() }
             if siap, tanda != suaraLama { suaraLama = tanda; panggil("suara", isi) }
             if siap, v.phase == .listening { web?.evaluateJavaScript("jarvis.level(\(v.level))", completionHandler: nil) }
         }

@@ -5,7 +5,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default}
 body{--s:1;--h:100vh;color:#e6f1f7;font:300 24px Sora,-apple-system,sans-serif;background:radial-gradient(58% 65% at 50% 108%,#0b2331 0,transparent 70%),radial-gradient(73% 84% at 50% 40%,#08111a,#04070c 75%)}
-canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#d{position:absolute;left:0;top:0;width:100%;height:100%}#g{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+body::before{content:"";position:absolute;inset:0;background:var(--bintik);opacity:.016;mix-blend-mode:screen;pointer-events:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus{outline:none}button:focus-visible{outline:2px solid #6fd3f5;outline-offset:6px;border-radius:12px}
 .mid{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
@@ -20,11 +21,21 @@ button:focus{outline:none}button:focus-visible{outline:2px solid #6fd3f5;outline
 .it b{display:block;font-weight:300;font-size:max(20px,calc(36px*var(--s)));color:#f3f9fc;transition:color .2s}.it span{display:block;margin-top:.35em;font-size:max(13px,calc(21px*var(--s)));color:#7f9aab}
 .it.on b,.it:hover b{color:#f2c14e}
 #O{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+#C{position:absolute;left:0;right:0;top:0;bottom:25%;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:none;visibility:hidden}
+#C h1{font-weight:200;font-size:max(34px,calc(84px*var(--s)));letter-spacing:-.025em;color:#f3f9fc;line-height:1.1}
+#C p{margin-top:.5em;font-size:max(14px,calc(24px*var(--s)));color:#7f9aab}
+#C ul{list-style:none;margin-top:max(18px,calc(44px*var(--s)));display:grid;grid-auto-flow:column;column-gap:max(40px,calc(110px*var(--s)));font-size:max(15px,calc(var(--f,32px)*var(--s)))}
+#C li{display:flex;gap:1.3em;align-items:baseline;padding:.36em 0;color:#f3f9fc;white-space:nowrap}
+#C li i{font-style:normal;color:#7f9aab;font-variant-numeric:tabular-nums}
+#C .waktu li i{order:-1;min-width:2.9em;text-align:right}
+#C .harga li{justify-content:space-between;min-width:11em}#C li span{overflow:hidden;text-overflow:ellipsis;max-width:22em}
+#C li.lalu{opacity:.38}#C li.cek span{text-decoration:line-through;opacity:.45}#C li.cek i{opacity:.45}#C li.on,#C li.on i{color:#f2c14e}
 #M{position:absolute;right:2.6%;top:4%;padding:.5em .7em;font-size:max(13px,calc(19px*var(--s)));color:#5f7a8a;transition:color .2s}#M:hover{color:#e6f1f7}
-</style></head><body><canvas id="d"></canvas>
+</style></head><body><canvas id="d"></canvas><canvas id="g"></canvas>
 <div id="A"><div class="mid" id="tgl"></div><div class="mid" id="jam"></div><div class="mid" id="nx"><div id="nxt"></div><div id="sm"></div></div></div>
-<div id="J"></div><div id="I"></div><div id="H" class="mid" role="status" aria-live="polite"></div>
+<div id="J"></div><div id="C" role="status" aria-live="polite"><h1></h1><p></p><ul></ul></div><div id="I"></div><div id="H" class="mid" role="status" aria-live="polite"></div>
 <button id="O" aria-label="Bicara dengan Jagaku"></button><button id="M">Semua menu</button>
+<script src="bola.js"></script>
 <script>
 'use strict';
 const $=i=>document.getElementById(i),d=$('d'),x=d.getContext('2d'),mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c};
@@ -40,6 +51,13 @@ const B=Array.from({length:170},()=>({r:1.12+Math.pow(rnd(),2)*1.15,a:rnd()*6.28
 
 function ukur(){W=innerWidth;H_=innerHeight;S=Math.min(W/1920,H_/1080);const r=Math.min(devicePixelRatio||1,W>1700?1:1.5);d.width=W*r;d.height=H_*r;x.setTransform(r,0,0,r,0,0);document.body.style.setProperty('--s',S)}
 addEventListener('resize',ukur);ukur();
+// bintik halus supaya gradasi latar yang gelap tidak terlihat bergaris
+{const c=mk(128),q=c.getContext('2d'),i=q.createImageData(128,128);for(let k=0;k<i.data.length;k+=4){i.data[k]=i.data[k+1]=i.data[k+2]=Math.random()*255;i.data[k+3]=255}q.putImageData(i,0,0);document.body.style.setProperty('--bintik',`url(${c.toDataURL()})`)}
+// bola HD; kalau GPU tidak mendukung, pakai gambar 2D yang lama
+let B3=null;try{B3=BolaHD($('g'))}catch(e){console.log(e.message);window.G3=e.message}
+if(!B3)$('g').remove();else $('g').addEventListener('webglcontextlost',()=>{B3=null;$('g').remove()});
+function gambar3(T){const sisi=5.2*R,dp=devicePixelRatio||1,penuh=5.2*Math.max(92,200*S)*dp;B3.ukuran(K>.02?Math.min(2200,Math.max(1000,penuh))*(.6+.4*Q):Math.min(720,5.2*R*Math.max(1.5,dp)));
+ const c=$('g');c.style.width=c.style.height='100px';c.style.transform=`translate(${CX-sisi/2}px,${CY-sisi/2}px) scale(${sisi/100})`;B3.gambar({T,V,AN,K,TB:R<100?1.9:1})}
 
 // Bola cahaya: benang cahaya yang mengalir, bergetar mengikuti keras-pelannya suara.
 function pita(T,n,f1,f2,f3,sp,sc,hu,al,lw){const buka=ob===besar;n=Math.round(n*(buka?Q:.5));al*=buka?1/Math.sqrt(Q):1.5;const N=buka?Math.round(210*Math.sqrt(Q)):110;
@@ -64,24 +82,31 @@ const w=R*900/220;x.drawImage(ob,CX-w/2,CY-w/2,w,w)}
 // ---------- keadaan ----------
 let D={fasa:'idle',teks:'',jawab:'',galat:'',sapa:'Hey, Mister Aim',item:['','','','',''],next:null},buka=false,tahan=0,tb=0,tunda=[0,0,0,0,0],pesan='',psn=0,diam=false;
 const now=()=>performance.now()/1000;
-function bukaMenu(on){if(on===buka)return;buka=on;tb=now();if(!on){pesan=''}el.forEach(e=>e.tabIndex=on?0:-1)}
+function bukaMenu(on){if(on===buka)return;buka=on;tb=now();if(!on){pesan='';kartu=null}el.forEach(e=>e.tabIndex=on?0:-1)}
 const jamku=t=>String(t.getHours()).padStart(2,'0')+'.'+String(t.getMinutes()).padStart(2,'0');
 function sisa(ms){const n=Math.max(1,Math.ceil(ms/6e4)),j=Math.floor(n/60),k=n%60;return(j?j+' jam':'')+(j&&k?' ':'')+(k?k+' menit':'')+' lagi'}
 function tulis(){const t=new Date();$('jam').textContent=$('J').textContent=jamku(t);$('tgl').textContent=t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
 const n=D.next,h=$('nxt');h.textContent='';if(n){h.append('Berikutnya ');const b=document.createElement('b');b.textContent=n.judul;h.append(b);$('sm').textContent=sisa(n.ts-t)}else{h.textContent='Jadwal hari ini sudah selesai';$('sm').textContent=''}
 el.forEach((e,i)=>e.lastChild.textContent=D.item[i]||'')}
+// Jawaban berupa isi (jadwal, belanja, tugas, pengeluaran) tampil sebagai satu slide
+let kartu=null,isiK=[];const Cs={p:0,v:0};let tc=0;
+function pasangKartu(k){kartu=k||null;tc=now();if(!k)return;const c=$('C'),[h,p]=c.children,u=c.querySelector('ul'),n=k.baris.length,kol=n>8?2:1,br=Math.ceil(n/kol);h.textContent=k.judul;p.textContent=k.sub||'';p.style.display=k.sub?'':'none';
+u.className=k.jenis||'';u.style.gridTemplateRows=`repeat(${Math.max(1,br)},auto)`;u.style.setProperty('--f',(br<=5?38:br<=7?32:27)+'px');u.textContent='';
+for(const [a,b,g] of k.baris){const l=document.createElement('li'),s=document.createElement('span'),i=document.createElement('i');s.textContent=a;i.textContent=b;l.className=g||'';l.append(s,i);u.append(l)}
+isiK=[h,p,...u.children]}
 // Dipanggil aplikasi
 window.jarvis={
  data(a){D.item=a.item;D.next=a.next;tulis()},
  suara(a){const f0=D.fasa,n0=D.n,g0=D.galat;Object.assign(D,a);const f=D.fasa;if(a.awal&&f==='idle')return;
-  if(f==='listening'||f==='working'||f==='speaking'){bukaMenu(true);tahan=now()+9}
+  if(f==='listening'||f==='working'||f==='speaking'){bukaMenu(true);tahan=Math.max(tahan,now()+9)}
   if(f==='listening'&&f0!=='listening'){if(!D.teks&&now()>psn)pesan=''}
-  if(D.jawab&&D.n!==n0||f0==='working'&&f!=='working'&&D.jawab){pesan=D.jawab;psn=now()+Math.max(5,D.jawab.length*.06);tahan=psn+3;bukaMenu(true)}
+  if(D.n!==n0&&(D.jawab||f==='working')){pasangKartu(D.jawab?D.kartu:null);if(kartu){pesan='';bukaMenu(true);tahan=now()+Math.max(30,kartu.baris.length*4)}}
+  if(kartu&&D.jawab){}else if(D.jawab&&D.n!==n0||f0==='working'&&f!=='working'&&D.jawab){pesan=D.jawab;psn=now()+Math.max(5,D.jawab.length*.06);tahan=psn+3;bukaMenu(true)}
   if(D.galat&&f==='idle'&&(D.galat!==g0||f0!=='idle')){pesan=D.galat;psn=now()+7;tahan=psn;bukaMenu(true)}},
  level(v){Vt=v},
  pilih(k){el.forEach(e=>e.classList.toggle('on',e.dataset.k===k))},
  tutup(){bukaMenu(false)}};
-function teksBawah(){if(!buka)return'';if(D.fasa==='listening'&&D.teks)return'“'+D.teks+'”';if(pesan&&now()<psn)return pesan;if(D.fasa==='working')return'Sebentar, aku kerjakan';return D.fasa==='idle'?'':D.sapa}
+function teksBawah(){if(!buka)return'';if(D.fasa==='listening'&&D.teks)return'“'+D.teks+'”';if(pesan&&now()<psn)return pesan;if(D.fasa==='working')return'Sebentar, aku kerjakan';return D.fasa==='idle'||kartu?'':D.sapa}
 $('O').onclick=()=>{bukaMenu(true);tahan=now()+9;kirim('bola')};$('M').onclick=()=>kirim('menu');
 el.forEach(e=>e.onclick=()=>kirim(e.dataset.k));
 document.body.addEventListener('click',e=>{if(!e.target.closest('button')&&buka){bukaMenu(false);kirim('tutup')}});
@@ -95,16 +120,17 @@ function maju(dt,t){
  const bicara=D.fasa==='speaking',sasaran=D.fasa==='listening'?Vt:bicara?.35+.3*Math.abs(Math.sin(t*7.3)*.6+Math.sin(t*12.7)*.4):D.fasa==='working'?.10+.06*Math.sin(t*3):0;
  V+=(sasaran-V)*(1-Math.exp(-dt*(sasaran>V?22:7)));AN+=dt*(.34+1.5*V+(D.fasa==='working'?.9:0));
  if(buka&&D.fasa==='idle'&&t>tahan)bukaMenu(false);
- for(let n=Math.max(1,Math.ceil(dt/.016)),i=0;i<n;i++){pegas(Ks,buka?1:0,4.6,dt/n);m.forEach((s,k)=>{const tk=buka?t-tb>.35+k*.09:t-tb<k*.04;pegas(s,tk?1:0,buka?3.4:6.5,dt/n)})}
+ for(let n=Math.max(1,Math.ceil(dt/.016)),i=0;i<n;i++){pegas(Ks,buka&&!kartu?1:0,4.6,dt/n);pegas(Cs,kartu?1:0,kartu?4.2:7,dt/n);m.forEach((s,k)=>{const tk=buka&&!kartu?t-tb>.35+k*.09:t-tb<k*.04;pegas(s,tk?1:0,buka?3.4:6.5,dt/n)})}
  K=cl(Ks.p);CX=W/2;CY=H_*(925+(520-925)*K)/1080;R=Math.max(34,62*S)*(1-K)+Math.max(92,200*S)*K;
- $('A').style.opacity=1-cl(K*2.2);$('A').style.transform=`translateY(${-50*S*K}px) scale(${1-.05*K})`;$('J').style.opacity=cl(K*2.5-1.5);
+ const C=cl(Cs.p),KC=Math.max(K,C),lk=$('C').style;lk.visibility=C<.01?'hidden':'visible';if(C>.005)isiK.forEach((e,i)=>{const z=kartu?cl((t-tc-.18-i*.045)/.5):1,q=1-Math.pow(1-z,3);e.style.opacity=(e.classList.contains('lalu')?.38:1)*q*(kartu?1:C);e.style.transform=`translateY(${(1-q)*26*S}px)`});
+ $('A').style.opacity=1-cl(KC*2.2);$('A').style.transform=`translateY(${-50*S*KC}px) scale(${1-.05*KC})`;$('J').style.opacity=cl(KC*2.5-1.5);
  const O=$('O').style;O.left=CX+'px';O.top=CY+'px';O.width=O.height=R*2.3+'px';
  el.forEach((e,i)=>{const p=cl(m[i].p),a=(-90+72*i-150*(1-p))*Math.PI/180,f=Math.sin(t*.9+i*1.3)*5*S*p;e.style.visibility=p<.02?'hidden':'visible';e.style.opacity=cl(p*1.6-.35);e.style.transform=`translate(${W/2+W*.3125*p*Math.cos(a)}px,${H_*.4815+H_*.352*p*Math.sin(a)-42*Math.max(.7,S)+f}px) scale(${.6+.4*p})`});
- const h=teksBawah();if(h){if($('H').textContent!==h)$('H').textContent=h;$('H').style.color=h[0]==='“'?'#e6f1f7':'#a9c3d1'}$('H').style.opacity=h?cl(K*3-2):0;
+ const h=teksBawah();if(h){if($('H').textContent!==h)$('H').textContent=h;$('H').style.color=h[0]==='“'?'#e6f1f7':'#a9c3d1'}$('H').style.opacity=h?cl(KC*3-2):0;
  const q=new Date().getMinutes();if(q!==mnt){mnt=q;tulis()}}
-function putar(){requestAnimationFrame(putar);const t=now(),tenang=!buka&&K<.004&&V<.01;if(tenang&&t-akhir<1/24-.004)return;const dt=Math.min(.1,t-lalu||.016);lalu=t;akhir=t;maju(dt,t);
- const g0=performance.now();gambar(t+3);if(!tenang){const c=performance.now()-g0;if(c>13||dt>.034){if(++berat>12&&Q>.3){Q*=.85;berat=0}ringan=0}else{berat=0;if(c<5&&++ringan>240&&Q<1){Q=Math.min(1,Q*1.1);ringan=0}}}}
+function putar(){requestAnimationFrame(putar);const t=now(),tenang=!buka&&K<.004&&V<.01;if(tenang&&t-akhir<(B3?1/30:1/24)-.004)return;const dt=Math.min(.1,t-lalu||.016);lalu=t;akhir=t;maju(dt,t);
+ const g0=performance.now();(B3?gambar3:gambar)(t+3);if(!tenang){const c=performance.now()-g0;if(c>13||dt>(B3?.030:.034)){if(++berat>12&&Q>(B3?.1:.3)){Q*=.85;berat=0}ringan=0}else{berat=0;if(c<5&&++ringan>(B3?900:240)&&Q<1){Q=Math.min(1,Q*1.1);ringan=0}}}}
 tulis();if(!window.UJI)requestAnimationFrame(putar);
-window.uji=(n,dt)=>{const t0=now();for(let i=0;i<n;i++)maju(dt,t0+i*dt);gambar(t0+n*dt+3)};
+window.uji=(n,dt)=>{const t0=now();for(let i=0;i<n;i++)maju(dt,t0+i*dt);(B3?gambar3:gambar)(t0+n*dt+3)};
 addEventListener('load',()=>kirim('siap'));
 </script></body></html>

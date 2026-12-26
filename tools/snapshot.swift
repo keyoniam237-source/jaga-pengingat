@@ -259,6 +259,7 @@ func jarvis() {
     _ = js("N=0;1"); tunggu(3); print("JARVIS fps diam:", js("N/3"))
     foto("j1-diam")
     let va = VoiceAssistant.shared
+    print("JARVIS suara offline id-ID:", va.suaraOffline)
     va.phase = .listening; tunggu(4.5)
     print("JARVIS dipanggil:", js("[D.fasa, buka, K.toFixed(2), teksBawah()].join(' / ')"))
     foto("j2-dipanggil")
@@ -267,6 +268,9 @@ func jarvis() {
     for i in 0..<60 { va.level = 0.4 + 0.5 * abs(sin(Float(i) * 0.7)); tunggu(0.05) }
     print("JARVIS fps bicara:", js("[(N/3).toFixed(1), 'Q', Q.toFixed(2), 'V', V.toFixed(2), teksBawah()].join(' ')"))
     foto("j3-bicara")
+    print("JARVIS bola HD:", js("[!!B3, window.G3||'', document.getElementById('g')?.width, Q].join(' ')"))
+    if let h = AppCommand.jalankan("jadwal besok apa aja") { va.liveText = ""; va.kartu = h.kartu; va.entries.append(.init(fromUser: false, text: h.say)); va.objectWillChange.send(); tunggu(3); foto("j4-slide"); print("JARVIS slide:", js("document.getElementById('C').textContent")) }
+    va.kartu = nil
     _ = js("el[0].click();1"); tunggu(0.5)
     print("JARVIS klik jadwal ->", klik, "fasa", va.phase)
     va.liveText = ""; va.entries.append(.init(fromUser: false, text: "Oke, Gym Lari sore sekarang tiap Minggu jam 17.00.")); tunggu(1)

@@ -37,6 +37,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
     /// Bahasa balasan: "id" Indonesia, "en" English, "auto" ikut bahasa perintah
     @AppStorage("voice.replyLang") var replyLang = "id"
 
+    /// Mac ini bisa mengenali bahasa Indonesia tanpa internet?
+    var suaraOffline: Bool { recognizer?.supportsOnDeviceRecognition ?? false }
+
     func L(_ id: String, _ en: String) -> String { replyLang == "en" ? en : id }
     func opened(_ what: String) -> String { L("Oke, aku buka \(what).", "Okay, opening \(what).") }
 
@@ -66,6 +69,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private var sambung = PenyambungUcapan()
     /// Layar utama Jarvis sedang terlihat? Kalau ya, bola melayang tidak perlu muncul.
     var layarTampil: () -> Bool = { false }
+    /// Slide jawaban yang sedang tampil di layar utama
+    var kartu: AppCommand.Kartu?
     @Published var clapActive = false
     /// Level suara 0…1 (mikrofon saat mendengarkan) untuk animasi bola
     @Published var level: Float = 0
@@ -534,16 +539,21 @@ final class VoiceAssistant: NSObject, ObservableObject {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { phase = .idle; return }
         guard phase != .working else { return }
+        kartu = nil
         entries.append(Entry(fromUser: true, text: t))
         if let q = Self.youtubeQuery(t) {
             playYouTube(q)
             return
         }
         if let h = AppCommand.jalankan(t) {
+            kartu = h.kartu
             entries.append(Entry(fromUser: false, text: h.say))
-            notify("Asisten", h.say, "checkmark.circle")
             listenAfterSpeech = followUp && !h.tutup
-            speak(h.say, force: h.jawab)   // pertanyaan tetap dijawab dengan suara walau mode senyap
+            // Jawaban ditampilkan sebagai tulisan, tidak dibacakan. Kalau layar utama tidak terlihat, dibuka dulu.
+            if h.jawab, !layarTampil() {
+                if LayarJarvis.aktif { AppCommand.bukaHalaman?("utama") } else { onStatus?("Jagaku", h.say, "text.bubble") }
+            } else { notify("Asisten", h.say, "checkmark.circle") }
+            if h.jawab { selesaiDiam() } else { speak(h.say) }
             return
         }
         if let done = quickAction(t) {
@@ -676,12 +686,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     // MARK: Suara keluar
 
+    private func selesaiDiam() {
+        phase = .idle
+        if listenAfterSpeech { listenAfterSpeech = false; isFollowUp = true; startListening() }
+    }
+
     private func speak(_ text: String, force: Bool = false) {
-        guard (speakReplies && !silent) || force else {
-            phase = .idle
-            if listenAfterSpeech { listenAfterSpeech = false; isFollowUp = true; startListening() }
-            return
-        }
+        guard (speakReplies && !silent) || force else { selesaiDiam(); return }
         let clean = text.replacingOccurrences(of: "`", with: "")
             .replacingOccurrences(of: "*", with: "")
             .replacingOccurrences(of: "#", with: "")
@@ -1185,6 +1196,8 @@ struct VoicePage: View {
                 if !va.silent {
                     Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
                 }
+                Text(va.suaraOffline ? "Suara tanpa internet: bisa di Mac ini." : "Suara tanpa internet: belum bisa di Mac ini, pengenal bahasa Indonesia dari macOS butuh internet. Jadwal, alarm, dan layar utama tetap jalan tanpa internet.")
+                    .font(.caption).foregroundColor(.secondary)
                 Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
                 HStack {
                     Toggle("Respons cepat", isOn: va.$cepat).help("Perintah yang sudah jelas langsung dikerjakan tanpa menunggu diam lama")

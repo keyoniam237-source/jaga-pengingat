@@ -19,10 +19,13 @@ struct DaftarBelanja: Codable, Equatable {
     var name = "Belanja"
     var day = 7
     var items: [BarangBelanja] = []
-    enum CodingKeys: String, CodingKey { case id, name, day, items }
+    /// "yyyy-MM-dd": belanja pertama. Sebelum itu daftarnya belum dianggap jadwal hari ini.
+    var mulai: String?
+    enum CodingKeys: String, CodingKey { case id, name, day, items, mulai }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = c.v(.id, UUID().uuidString.lowercased()); name = c.v(.name, "Belanja"); day = c.v(.day, 7); items = c.v(.items, [])
+        mulai = try? c.decodeIfPresent(String.self, forKey: .mulai)
     }
 }
 
@@ -88,6 +91,7 @@ struct Anggaran: Codable, Equatable {
         let cal = Calendar.current
         var d = cal.date(byAdding: .day, value: -1, to: cal.startOfDay(for: now))!
         for _ in 0..<7 where cal.component(.weekday, from: d) != l.day { d = cal.date(byAdding: .day, value: 1, to: d)! }
+        if let m = l.mulai.flatMap({ fmt.date(from: $0) }), m > d { return m }
         return d
     }
     static func kunci(_ l: DaftarBelanja, now: Date) -> String { l.id + "|" + tgl(tanggal(l, now: now)) }

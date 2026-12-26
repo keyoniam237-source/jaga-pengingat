@@ -139,6 +139,11 @@ extension AppCommand {
     static var sedangBunyi: () -> Bool = { PengaturWaktu.shared.berbunyi }
     static var diamkan: () -> Void = { PengaturWaktu.shared.diam() }
 
+    /// Sedang di sela-sela bunyi alarm (hening)?
+    static var selaBunyi: () -> Bool = { true }
+    /// Selama alarm berbunyi, kata ini cukup diucapkan tanpa "Hai Jaga".
+    static func mintaDiam(_ t: String) -> Bool { cocokPola(t.lowercased(), #"(^|\s)(stop|setop|matikan|matiin|berhenti|hentikan|diam|cukup)(\s|$|[.,!])"#) }
+
     static let kataTimer = #"timer|timernya|timerku|timer-nya|taimer|taymer|tymer|tamer|pewaktu|hitung mundur|hitungan mundur|countdown|count down"#
     private static let polaLama = #"(\d+(?:[.,]\d+)?) ?(jam|menit|detik|mnt|dtk|hours?|minutes?|seconds?)(?:an)?(?=\s|$)"#
 

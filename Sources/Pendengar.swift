@@ -173,6 +173,10 @@ final class ClapDetector {
 
     private func hasil(_ t: String, _ selesai: Bool) {
         let gen = generasi
+        // alarm sedang berbunyi: "stop" saja sudah cukup
+        if AppCommand.sedangBunyi(), mode == .tunggu, AppCommand.mintaDiam(t) {
+            Diagnosa.catat("alarm dimatikan dengan suara"); AppCommand.diamkan(); hentikanPengenal(); return
+        }
         switch mode {
         case .tunggu:
             if let sisa = Self.setelahPanggilan(t) {

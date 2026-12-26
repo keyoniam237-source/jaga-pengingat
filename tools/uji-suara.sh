@@ -34,10 +34,10 @@ P
 afplay /tmp/tepuk.wav; sleep 2; hidup; bicara "sholat maghrib jam berapa"; sleep 6; hidup
 perintah "batal" 2; bicara "nanti kita makan bakso di depan yuk"; sleep 4; hidup
 for q in "daftar belanja hari sabtu" "gym hari ini gerakannya apa" "catat ngopi dua puluh lima ribu"; do bicara "Hai Jaga, $q"; sleep 7; hidup; perintah "batal" 1; done
-bicara "Hai Jaga, timer dua belas detik"; sleep 6; hidup; perintah "batal" 1; sleep 7; hidup; bicara "Hai Jaga, stop"; sleep 5; perintah "batal" 1
+bicara "Hai Jaga, timer dua belas detik"; sleep 6; hidup; perintah "batal" 1; sleep 7; hidup; sleep 4; hidup; bicara "stop"; sleep 3; bicara "stop, stop"; sleep 4; perintah "batal" 1
 bicara "Hai Jaga, mulai stopwatch"; sleep 6; hidup; perintah "ketik stop stopwatch" 2
 bicara "Hai Jaga, analisis keuanganku"; sleep 7; hidup; perintah "batal" 1
-perintah "ketik timer 3 detik" 5; afplay /tmp/tepuk.wav; sleep 2; perintah "batal" 1
+perintah "ketik timer 3 detik" 12; perintah "batal" 1; for i in 1 2 3; do afplay /tmp/tepuk.wav; sleep 1.7; done; perintah "batal" 1
 perintah "halaman voice" 2; perintah "klik" 3; hidup
 SwitchAudioSource -t input -s "BlackHole 2ch"; perintah "batal" 2; perintah "klik" 3
 echo "=== catatan"; cat $JAGAKU_UJI/keadaan | tail -80; echo "=== keluaran"; tail -40 $JAGAKU_UJI/keluaran

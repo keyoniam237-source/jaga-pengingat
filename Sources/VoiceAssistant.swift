@@ -261,7 +261,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     private func wakeByClap(symbol: String = "hands.clap") {
-        if AppCommand.sedangBunyi() { AppCommand.diamkan(); return }   // tepuk dua kali = matikan alarm
+        if AppCommand.sedangBunyi() { if AppCommand.selaBunyi() { Diagnosa.catat("alarm dimatikan dengan tepukan"); AppCommand.diamkan() }; return }   // tepuk dua kali = matikan alarm
         guard phase == .idle else { return }
         bukaLayar()
         let custom = greeting.trimmingCharacters(in: .whitespacesAndNewlines)

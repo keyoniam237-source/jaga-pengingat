@@ -98,11 +98,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if self?.touchBar.sedangBunyi == true { self?.touchBar.dismissTapped() }
             w.diam()
         }
+        // tepukan hanya dihitung di sela bunyi, supaya alarm tidak mematikan dirinya sendiri
+        AppCommand.selaBunyi = { [weak self] in self?.bunyiTimer.map { let t = $0.currentTime.truncatingRemainder(dividingBy: 3.6); return t > 1.7 || $0.volume == 0 } ?? true }
         w.onUbah = { [weak self] in self?.refreshTray() }
         w.onDetik = { [weak self] in
             self?.refreshTray()
             // selama kamu bicara, bunyinya dipelankan supaya perintahmu terdengar
-            self?.bunyiTimer?.volume = VoiceAssistant.shared.phase == .listening ? 0.08 : Self.volumeAlarm
+            self?.bunyiTimer?.volume = VoiceAssistant.shared.phase == .listening ? 0 : Self.volumeAlarm
         }
         w.onHabis = { [weak self] t in
             guard let self = self else { return }

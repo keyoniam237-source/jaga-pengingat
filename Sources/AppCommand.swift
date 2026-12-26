@@ -131,6 +131,9 @@ enum AppCommand {
         t = buang(t, #"["“”]"#).replacingOccurrences(of: "-nya", with: "nya")
         t = angka(rapat(t))
         t = buang(t, #"(\d) koma (\d)"#, "$1,$2")
+        // ejaan yang sering keluar dari pengenal suara
+        t = buang(t, #"(^|\s)(solat|shalat|salat|sholad|sholah)(nya|ku)?(?=\s|$)"#, " sholat$3 ")
+        if cocokPola(t, "gerakan|latihan|jadwal|program|jam berapa|hari ini|besok") { t = buang(t, #"(^|\s)(game|gim|jim|jym|gem|gymnya)(?=\s|$)"#, " gym ") }
         // campuran bahasa Inggris yang sering dipakai
         t = buang(t, #"(^|\s)(so |to me |my )*(show|tell) (to )?me "#, " tampilkan ")
         t = buang(t, #"(^|\s)(my schedule|schedule|my agenda)(?=\s|$)"#, " jadwal ")

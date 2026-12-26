@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         applyDockPolicy()
+        HurufJaga.daftar()
         JagaTheme.applyAppearance()
         setupMainMenu()
         setupStatusItem()
@@ -167,6 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.showMainWindow()
         }
         VoiceAssistant.shared.checkClaude()
+        PenjagaLaporan.shared.mulai()
         VoiceAssistant.shared.startClapIfAllowed()
     }
 
@@ -181,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "halaman": self.router.page = Page(rawValue: k.last ?? ""); self.showMainWindow()
             case "klik": va.toggle()
             case "batal": va.cancelWork()
+            case "laporan": PenjagaLaporan.shared.tampil()
             case "ketik": va.batalDengar(); va.send(k.dropFirst().joined(separator: " "), ketikan: true)
             default: break
             }

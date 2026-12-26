@@ -17,10 +17,10 @@ enum JagaInfo {
     }
 }
 
-/// Tema tampilan: "" = Natural (bawaan), "jarvis" = gelap futuristik ala HUD Jarvis.
+/// Tema tampilan: "" atau "jarvis" = Jarvis (bawaan), "natural" = kartu terang/gelap biasa.
 enum JagaTheme {
     static let key = "ui.theme"
-    static var jarvis: Bool { UserDefaults.standard.string(forKey: key) == "jarvis" }
+    static var jarvis: Bool { UserDefaults.standard.string(forKey: key) != "natural" }
 
     static func applyAppearance() {
         NSApp.appearance = jarvis ? NSAppearance(named: .darkAqua) : nil
@@ -30,20 +30,20 @@ enum JagaTheme {
 extension Color {
     static let jagaNavy = Color(red: 20 / 255, green: 36 / 255, blue: 72 / 255)
     static let jagaNavy2 = Color(red: 34 / 255, green: 62 / 255, blue: 118 / 255)
-    static var jagaGold: Color { JagaTheme.jarvis ? Color(red: 1.0, green: 0.78, blue: 0.30) : Color(red: 0.79, green: 0.60, blue: 0.16) }
-    // palet natural & profesional (nama lama dipertahankan agar kode lain tetap jalan); tema Jarvis = cahaya HUD
-    static var neonPink: Color { JagaTheme.jarvis ? Color(red: 1.0, green: 0.42, blue: 0.35) : Color(red: 0.78, green: 0.35, blue: 0.27) }
-    static var neonCyan: Color { JagaTheme.jarvis ? Color(red: 0.22, green: 0.86, blue: 1.0) : Color(red: 0.19, green: 0.42, blue: 0.70) }
-    static var neonPurple: Color { JagaTheme.jarvis ? Color(red: 0.50, green: 0.60, blue: 1.0) : Color(red: 0.24, green: 0.33, blue: 0.58) }
-    static var neonGreen: Color { JagaTheme.jarvis ? Color(red: 0.28, green: 0.96, blue: 0.68) : Color(red: 0.18, green: 0.55, blue: 0.36) }
-    static var neonBg: Color { JagaTheme.jarvis ? Color(red: 0.015, green: 0.035, blue: 0.075) : Color(NSColor.windowBackgroundColor) }
-    static var neonCard: Color { JagaTheme.jarvis ? Color(red: 0.04, green: 0.09, blue: 0.16) : Color(NSColor.controlBackgroundColor) }
+    // palet natural & profesional; tema Jarvis = palet layar bola
+    static var jagaGold: Color { JagaTheme.jarvis ? .emasJ : Color(red: 0.79, green: 0.60, blue: 0.16) }
+    static var neonPink: Color { JagaTheme.jarvis ? .merahJ : Color(red: 0.78, green: 0.35, blue: 0.27) }
+    static var neonCyan: Color { JagaTheme.jarvis ? .cahaya : Color(red: 0.19, green: 0.42, blue: 0.70) }
+    static var neonPurple: Color { JagaTheme.jarvis ? Color(red: 0.62, green: 0.70, blue: 1.0) : Color(red: 0.24, green: 0.33, blue: 0.58) }
+    static var neonGreen: Color { JagaTheme.jarvis ? Color(red: 0.42, green: 0.90, blue: 0.76) : Color(red: 0.18, green: 0.55, blue: 0.36) }
+    static var neonBg: Color { JagaTheme.jarvis ? Color(red: 0.018, green: 0.036, blue: 0.055) : Color(NSColor.windowBackgroundColor) }
+    static var neonCard: Color { JagaTheme.jarvis ? Color(red: 0.03, green: 0.075, blue: 0.11) : Color(NSColor.controlBackgroundColor) }
 }
 
 extension View {
     /// Tema Natural: tanpa efek. Tema Jarvis: cahaya lembut di sekitar ikon & angka.
     @ViewBuilder func neonGlow(_ c: Color, radius: CGFloat = 8) -> some View {
-        if JagaTheme.jarvis { self.shadow(color: c.opacity(0.75), radius: radius * 0.7) } else { self }
+        if JagaTheme.jarvis { self.shadow(color: c.opacity(0.45), radius: radius * 0.6) } else { self }
     }
 }
 
@@ -160,18 +160,15 @@ struct Card<Content: View>: View {
                     if let i = icon {
                         GlassIcon(symbol: i.replacingOccurrences(of: ".fill", with: ""), size: 28)
                     }
-                    Text(t).font(.headline)
+                    Text(t).font(Font.j(.headline))
                 }
             }
             content
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(JagaTheme.jarvis ? Color.neonCyan.opacity(0.35) : Color.primary.opacity(0.08), lineWidth: 1))
-        .overlay(JagaTheme.jarvis ? HUDCorners().stroke(Color.neonCyan.opacity(0.8), lineWidth: 2) : nil)
-        .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
+        .background(PanelBG(16))
+        .muncul()
     }
 }
 
@@ -190,19 +187,19 @@ struct PageScroll<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 28, weight: .bold))
+                    TeksSandi(title).font(.jaga(size: 34, weight: .bold))
                     if !subtitle.isEmpty {
-                        Text(subtitle).foregroundColor(.secondary)
+                        Text(subtitle).foregroundColor(.redup)
                     }
                 }
                 .padding(.bottom, 4)
                 content
             }
             .padding(24)
-            .frame(maxWidth: 900, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: JagaTheme.jarvis ? 1180 : 900, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: JagaTheme.jarvis ? .center : .leading)
         }
-        .background(Color.neonBg)
+        .background(Color.neonLatar)
     }
 }
 
@@ -211,9 +208,9 @@ struct Badge: View {
     var color: Color = .jagaGold
     var body: some View {
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(Font.j(.caption).weight(.semibold))
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Capsule().fill(color.opacity(0.18)))
+            .background(Kapsul().fill(color.opacity(0.18)))
             .foregroundColor(color)
     }
 }
@@ -228,17 +225,16 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 GlassIcon(symbol: icon, size: 34)
-                Text(title).font(.subheadline).foregroundColor(.secondary)
+                Text(title).font(Font.j(.subheadline)).foregroundColor(.redup)
             }
-            Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(.primary)
+            Text(value).font(.jaga(size: 24, weight: .bold, design: .rounded)).foregroundColor(.primary)
                 .neonGlow(color, radius: 6).lineLimit(1)
-            if !sub.isEmpty { Text(sub).font(.caption).foregroundColor(.secondary).lineLimit(1) }
+            if !sub.isEmpty { Text(sub).font(Font.j(.caption)).foregroundColor(.redup).lineLimit(1) }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.neonCard))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
-        .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
+        .background(PanelBG(16, aksen: JagaTheme.jarvis ? color : .cahaya))
+        .muncul()
     }
 }
 
@@ -262,13 +258,13 @@ struct ProGate<Content: View>: View {
         } else {
             Card {
                 HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: "lock").font(.title2).foregroundColor(.jagaGold).neonGlow(.jagaGold, radius: 10)
+                    Image(systemName: "lock").font(Font.j(.title2)).foregroundColor(.jagaGold).neonGlow(.jagaGold, radius: 10)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(feature) termasuk fitur Pro").font(.headline)
+                        Text("\(feature) termasuk fitur Pro").font(Font.j(.headline))
                         Text(sync.isLoggedIn
                              ? "Masa uji coba sudah berakhir. Upgrade ke Pro untuk membuka semua fitur."
                              : "Masuk dengan nomor WhatsApp untuk mencoba semua fitur Pro gratis 14 hari.")
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.redup)
                     }
                     Spacer()
                     if sync.isLoggedIn {
@@ -283,20 +279,6 @@ struct ProGate<Content: View>: View {
 }
 
 
-/// Sudut-sudut garis ala HUD untuk tema Jarvis
-struct HUDCorners: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let l: CGFloat = 16, i: CGFloat = 6
-        p.move(to: CGPoint(x: r.minX + i, y: r.minY + i + l)); p.addLine(to: CGPoint(x: r.minX + i, y: r.minY + i)); p.addLine(to: CGPoint(x: r.minX + i + l, y: r.minY + i))
-        p.move(to: CGPoint(x: r.maxX - i - l, y: r.minY + i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.minY + i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.minY + i + l))
-        p.move(to: CGPoint(x: r.minX + i, y: r.maxY - i - l)); p.addLine(to: CGPoint(x: r.minX + i, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.minX + i + l, y: r.maxY - i))
-        p.move(to: CGPoint(x: r.maxX - i - l, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.maxY - i)); p.addLine(to: CGPoint(x: r.maxX - i, y: r.maxY - i - l))
-        return p
-    }
-}
-
-
 /// Ikon kaca buram: kotak membulat transparan biru keabuan, garis tepi putih tipis, ikon garis putih.
 struct GlassIcon: View {
     let symbol: String
@@ -304,8 +286,12 @@ struct GlassIcon: View {
     var active: Bool = true
 
     var body: some View {
+        if JagaTheme.jarvis { IkonHologram(symbol: symbol, size: size) } else { kaca }
+    }
+
+    private var kaca: some View {
         let r = size * 0.28
-        ZStack {
+        return ZStack {
             RoundedRectangle(cornerRadius: r, style: .continuous)
                 .fill(.ultraThinMaterial)
             RoundedRectangle(cornerRadius: r, style: .continuous)

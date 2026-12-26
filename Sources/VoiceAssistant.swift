@@ -82,7 +82,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
     func layarTampil() -> Bool { Self.terlihat(layarUtama) }
     /// Slide jawaban yang sedang tampil di layar utama
-    var kartu: AppCommand.Kartu?
+    var kartu: AppCommand.Kartu? { didSet { susul = []; ulangSusul = false } }
+    /// kartu yang menyusul (laporan pagi), dan apakah diulang sampai dilihat
+    var susul: [AppCommand.Kartu] = []
+    var ulangSusul = false
     @Published var clapActive = false
     /// Level suara 0…1 (mikrofon saat mendengarkan) untuk animasi bola
     let pengukur = PengukurSuara()
@@ -583,6 +586,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
     ]
 
     /// `lanjutan` = ucapan tanpa panggilan setelah tugas sebelumnya. Yang tidak dikenali dianggap obrolan biasa dan tidak dikerjakan.
+    /// Menampilkan sesuatu tanpa diminta, misalnya laporan pagi.
+    func sampaikan(_ h: AppCommand.Hasil, ulang: Bool = false) {
+        guard phase == .idle else { return }
+        kartu = h.kartu; susul = h.susul; ulangSusul = ulang
+        entries.append(Entry(fromUser: false, text: h.say)); Bunyi.panggil.main()
+    }
+
     func send(_ text: String, lanjutan: Bool = false, ketikan: Bool = false) {
         diketik = ketikan
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -600,7 +610,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             return
         }
         if let h = AppCommand.jalankan(t) {
-            kartu = h.kartu
+            kartu = h.kartu; susul = h.susul
             entries.append(Entry(fromUser: false, text: h.say))
             listenAfterSpeech = followUp && !h.tutup
             perpanjang()
@@ -1016,8 +1026,8 @@ struct BarMikrofon: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.08))
-                Capsule().fill(Color.neonGreen).frame(width: g.size.width * CGFloat(hidup ? ukur.nilai : 0))
+                Kapsul().fill(Color.primary.opacity(0.08))
+                Kapsul().fill(Color.neonGreen).frame(width: g.size.width * CGFloat(hidup ? ukur.nilai : 0))
             }
         }
         .frame(height: 6)
@@ -1049,16 +1059,16 @@ struct VoicePage: View {
                         ZStack {
                             BolaJarvis().frame(width: 240, height: 240).background(PenandaBola()).allowsHitTesting(false)
                             if va.phase == .idle {
-                                Image(systemName: micIcon).font(.system(size: 30, weight: .semibold)).foregroundColor(.white.opacity(0.9))
+                                Image(systemName: micIcon).font(.jaga(size: 30, weight: .semibold)).foregroundColor(.white.opacity(0.9))
                             }
                         }
                     }
                     .buttonStyle(.plain)
                     .disabled(va.phase == .working)
 
-                    Text(statusText).font(.title3.weight(.semibold))
+                    Text(statusText).font(Font.j(.title3).weight(.semibold))
                     if !va.liveText.isEmpty {
-                        Text("“\(va.liveText)”").foregroundColor(.secondary).multilineTextAlignment(.center)
+                        Text("“\(va.liveText)”").foregroundColor(.redup).multilineTextAlignment(.center)
                     }
                     HStack(spacing: 10) {
                         if va.phase == .working || va.phase == .speaking {
@@ -1070,7 +1080,7 @@ struct VoicePage: View {
                         Button("Percakapan baru") { va.newConversation() }.disabled(va.entries.isEmpty)
                     }
                     if let e = va.lastError {
-                        Text(e).font(.caption).foregroundColor(.neonPink).textSelection(.enabled)
+                        Text(e).font(Font.j(.caption)).foregroundColor(.neonPink).textSelection(.enabled)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -1095,7 +1105,7 @@ struct VoicePage: View {
             Card("Pengaturan asisten", icon: "gearshape") {
                 HStack {
                     Text("Folder proyek:")
-                    Text(va.folder).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
+                    Text(va.folder).foregroundColor(.redup).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Button("Pilih…") { pickFolder() }
                 }
@@ -1108,7 +1118,7 @@ struct VoicePage: View {
                     Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
                 }
                 Text(va.suaraOffline ? "Suara tanpa internet: bisa di Mac ini." : "Suara tanpa internet: belum bisa di Mac ini, pengenal bahasa Indonesia dari macOS butuh internet. Tanpa internet, ketik perintahnya di layar utama lalu tekan Enter; hasilnya sama.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
                 Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
                 if va.followUp {
                     Picker("Lama mendengarkan setelah tugas selesai", selection: va.$tetapDetik) {
@@ -1119,7 +1129,7 @@ struct VoicePage: View {
                 Toggle("Ucapkan sapaan dengan suara orang", isOn: va.$sapaSuara)
                 HStack {
                     Toggle("Respons cepat", isOn: va.$cepat).help("Perintah yang sudah jelas langsung dikerjakan tanpa menunggu diam lama")
-                    Text("Tunggu diam \(String(format: "%.1f", va.pauseSeconds)) detik sebelum dikirim").font(.caption)
+                    Text("Tunggu diam \(String(format: "%.1f", va.pauseSeconds)) detik sebelum dikirim").font(Font.j(.caption))
                     Slider(value: va.$pauseSeconds, in: 1.5...5, step: 0.5)
                 }
                 Picker("Bahasa balasan", selection: Binding(get: { va.replyLang }, set: { va.replyLang = $0; va.voiceID = ""; va.objectWillChange.send() })) {
@@ -1129,7 +1139,7 @@ struct VoicePage: View {
                 }
                 .pickerStyle(.segmented)
                 Text("Kamu tetap boleh bicara bahasa Indonesia. Kalau pilih English, Jagaku menjawab dan bersuara dalam bahasa Inggris.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
                 HStack {
                     Picker("Suara", selection: Binding(get: { va.currentVoice?.identifier ?? "" }, set: { va.voiceID = $0 })) {
                         ForEach(va.availableVoices, id: \.identifier) { v in
@@ -1139,17 +1149,17 @@ struct VoicePage: View {
                     Button("Tes suara") { va.testVoice() }
                 }
                 HStack {
-                    Text("Kecepatan").font(.caption)
+                    Text("Kecepatan").font(Font.j(.caption))
                     Slider(value: va.$voiceRate, in: 0.38...0.6)
-                    Text("Nada").font(.caption)
+                    Text("Nada").font(Font.j(.caption))
                     Slider(value: va.$voicePitch, in: 0.8...1.3)
                 }
                 Text("Biar lebih natural: buka Pengaturan Sistem › Aksesibilitas › Konten Lisan › Suara Sistem › Kelola Suara…, centang suara Bahasa Indonesia versi Enhanced/Premium (misalnya Damayanti), tunggu unduhan selesai, lalu pilih di sini. Tutup dan buka lagi halaman ini kalau suaranya belum muncul.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
                 Divider()
                 Toggle("Boleh mengoperasikan Mac (buka/atur aplikasi, file, musik, volume, kalender…)", isOn: va.$macControl)
                 Text("Asisten tidak akan menghapus file, mengirim pesan, atau membayar apa pun. Kalau macOS bertanya “Jagaku ingin mengontrol …”, klik OK.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
                 Toggle(isOn: Binding(get: { va.wakeEnabled }, set: { va.setWake($0); va.objectWillChange.send() })) {
                     Text("Panggil dengan suara: “Hai Jaga” / “Hey Jaga” / “Halo Jaga”") + Text(va.clapActive && va.wakeEnabled ? "  · aktif" : "").foregroundColor(.neonGreen)
                 }
@@ -1158,19 +1168,19 @@ struct VoicePage: View {
                 }
                 if va.clapEnabled {
                     HStack {
-                        Text("Kepekaan tepukan").font(.caption)
+                        Text("Kepekaan tepukan").font(Font.j(.caption))
                         Slider(value: va.$clapSensitivity, in: 0...1)
                     }
                     HStack(spacing: 8) {
-                        Text("Mikrofon").font(.caption)
+                        Text("Mikrofon").font(Font.j(.caption))
                         BarMikrofon(ukur: va.pengukur, hidup: va.clapActive || va.phase == .listening)
-                        Text(va.clapActive ? "mendengar" : "mati").font(.caption).foregroundColor(va.clapActive ? .neonGreen : .secondary)
+                        Text(va.clapActive ? "mendengar" : "mati").font(Font.j(.caption)).foregroundColor(va.clapActive ? .neonGreen : .secondary)
                     }
                     Text("Bar hijau harus melonjak saat kamu tepuk. Kalau tidak bergerak sama sekali, cek izin Mikrofon untuk Jagaku.")
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(Font.j(.caption)).foregroundColor(.redup)
                 }
                 Text("Perubahan website tidak pernah langsung terbit. Asisten membuka pratinjau dulu; bilang “acc” atau tekan Terbitkan untuk menerbitkan.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
             }
         }
         .onAppear { if !va.checkedClaude { va.checkClaude() } }

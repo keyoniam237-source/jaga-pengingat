@@ -145,7 +145,8 @@ struct JarvisHome: NSViewRepresentable {
             let tanda = isi.sorted { $0.key < $1.key }.map { "\($0.value)" }.joined(separator: "\u{1}")
             // Saat layar baru dibuka, percakapan lama tidak ditampilkan lagi; jawaban yang baru saja keluar tetap tampil.
             if suaraLama.isEmpty, (akhir?.date).map({ Date().timeIntervalSince($0) > 12 }) ?? true { isi["awal"] = "1" }
-            if let k = v.kartu { isi["kartu"] = ["judul": k.judul, "sub": k.sub, "jenis": k.jenis, "baris": k.baris] } else { isi["kartu"] = NSNull() }
+            func isiKartu(_ k: AppCommand.Kartu) -> [String: Any] { ["judul": k.judul, "sub": k.sub, "jenis": k.jenis, "baris": k.baris] }
+            if let k = v.kartu { isi["kartu"] = isiKartu(k).merging(["susul": v.susul.map(isiKartu), "ulang": v.ulangSusul]) { $1 } } else { isi["kartu"] = NSNull() }
             if siap, tanda != suaraLama { suaraLama = tanda; panggil("suara", isi) }
         }
 

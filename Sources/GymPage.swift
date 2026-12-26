@@ -46,7 +46,7 @@ struct GymLineChart: View {
             HStack {
                 Text(title).fontWeight(.semibold)
                 Spacer()
-                if let i = hover, i < pts.count { Text("\(dayLabel(pts[i].d)): \(fmt1(pts[i].v)) \(unit)").font(.caption).foregroundColor(.secondary) }
+                if let i = hover, i < pts.count { Text("\(dayLabel(pts[i].d)): \(fmt1(pts[i].v)) \(unit)").font(Font.j(.caption)).foregroundColor(.redup) }
             }
             GeometryReader { geo in
                 let W = geo.size.width, H = geo.size.height, L: CGFloat = 46, R: CGFloat = 12, T: CGFloat = 10, B: CGFloat = 22
@@ -57,7 +57,7 @@ struct GymLineChart: View {
                     ForEach(sc.ticks, id: \.self) { t in
                         Path { p in p.move(to: CGPoint(x: L, y: y(t))); p.addLine(to: CGPoint(x: W - R, y: y(t))) }
                             .stroke(Color.primary.opacity(0.1), lineWidth: 1)
-                        Text(sc.label(t)).font(.system(size: 10)).foregroundColor(.secondary)
+                        Text(sc.label(t)).font(.jaga(size: 10)).foregroundColor(.redup)
                             .frame(width: L - 6, alignment: .trailing).position(x: (L - 6) / 2, y: y(t))
                     }
                     if pts.count > 1 {
@@ -74,11 +74,11 @@ struct GymLineChart: View {
                             .onHover { h in hover = h ? i : (hover == i ? nil : hover) }
                     }
                     if let lastPt = pts.last {
-                        Text("\(lastPt.v >= 100 ? fmt0(lastPt.v) : fmt1(lastPt.v)) \(unit)").font(.system(size: 11, weight: .bold))
+                        Text("\(lastPt.v >= 100 ? fmt0(lastPt.v) : fmt1(lastPt.v)) \(unit)").font(.jaga(size: 11, weight: .bold))
                             .position(x: x(pts.count - 1) - 26, y: max(8, y(lastPt.v) - 12))
                     }
-                    Text(dayLabel(pts.first?.d ?? "")).font(.system(size: 10)).foregroundColor(.secondary).position(x: L + 20, y: H - 8)
-                    if pts.count > 1 { Text(dayLabel(pts.last?.d ?? "")).font(.system(size: 10)).foregroundColor(.secondary).position(x: W - R - 20, y: H - 8) }
+                    Text(dayLabel(pts.first?.d ?? "")).font(.jaga(size: 10)).foregroundColor(.redup).position(x: L + 20, y: H - 8)
+                    if pts.count > 1 { Text(dayLabel(pts.last?.d ?? "")).font(.jaga(size: 10)).foregroundColor(.redup).position(x: W - R - 20, y: H - 8) }
                 }
             }
             .frame(height: 170)
@@ -106,12 +106,12 @@ private struct StatBox: View {
     var tone: Color = .neonGreen
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(k).font(.caption).foregroundColor(.secondary)
-            Text(v).font(.system(size: 18, weight: .bold, design: .rounded)).lineLimit(2)
+            Text(k).font(Font.j(.caption)).foregroundColor(.redup)
+            Text(v).font(.jaga(size: 18, weight: .bold, design: .rounded)).lineLimit(2)
             if !sub.isEmpty { Badge(text: sub, color: tone) }
         }
         .padding(10).frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading)
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: .sudut(12)).stroke(Color.primary.opacity(0.12)))
     }
 }
 
@@ -154,14 +154,14 @@ struct GymPage: View {
         let today = plans.filter { $0.days.contains(wd) }
         return Card("Latihan hari ini", icon: "flame") {
             if today.isEmpty {
-                Text(plans.isEmpty ? "Belum ada program. Buat program di bawah." : "Hari ini jadwal istirahat. Pemulihan juga bagian dari latihan.").foregroundColor(.secondary)
+                Text(plans.isEmpty ? "Belum ada program. Buat program di bawah." : "Hari ini jadwal istirahat. Pemulihan juga bagian dari latihan.").foregroundColor(.redup)
             }
             ForEach(today) { p in
                 let done = workouts.first { $0.planId == p.id.uuidString.lowercased() && $0.date == tk }
                 HStack {
                     VStack(alignment: .leading) {
                         Text(p.name).fontWeight(.semibold)
-                        Text("\(p.timeText) · \(p.exercises.count) gerakan\(done != nil ? " · ✓ selesai, volume \(fmt0(done!.volume)) kg" : "")").font(.caption).foregroundColor(.secondary)
+                        Text("\(p.timeText) · \(p.exercises.count) gerakan\(done != nil ? " · ✓ selesai, volume \(fmt0(done!.volume)) kg" : "")").font(Font.j(.caption)).foregroundColor(.redup)
                     }
                     Spacer()
                     Button(done == nil ? "Mulai latihan" : "Ubah catatan") { logging = p }
@@ -176,9 +176,9 @@ struct GymPage: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(p.name).fontWeight(.semibold)
-                        Text("\(daysText(p.days)) · \(p.timeText)\(p.remind ? " · ada alarm" : "")").font(.caption).foregroundColor(.secondary)
+                        Text("\(daysText(p.days)) · \(p.timeText)\(p.remind ? " · ada alarm" : "")").font(Font.j(.caption)).foregroundColor(.redup)
                         Text(p.exercises.map { "\($0.name) \($0.sets)×\($0.reps)\($0.weight > 0 ? " @\(fmt1($0.weight))kg" : "")" }.joined(separator: " · "))
-                            .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                            .font(Font.j(.caption)).foregroundColor(.redup).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
                     Button("Catat") { logging = p }
@@ -214,7 +214,7 @@ struct GymPage: View {
         let week = workouts.filter { $0.date >= weekAgo }
         return Card("Progres latihan", icon: "chart.xyaxis.line") {
             if workouts.isEmpty {
-                Text("Catat latihan pertamamu. Grafik kekuatan & volume muncul di sini.").foregroundColor(.secondary)
+                Text("Catat latihan pertamamu. Grafik kekuatan & volume muncul di sini.").foregroundColor(.redup)
             } else {
                 HStack { StatBox(k: "Sesi 7 hari", v: "\(week.count)"); StatBox(k: "Volume 7 hari", v: "\(fmt0(week.reduce(0) { $0 + $1.volume })) kg") }
                 Picker("Gerakan", selection: Binding(get: { sel }, set: { exName = $0 })) { ForEach(names, id: \.self) { Text($0).tag($0) } }.frame(maxWidth: 360)
@@ -230,13 +230,13 @@ struct GymPage: View {
                     }
                     let oneRM = rows.filter { $0.best > 0 }.map { GymPoint(d: $0.d, v: $0.best) }
                     if !oneRM.isEmpty { GymLineChart(title: "Perkiraan 1RM \(sel) (kg)", unit: "kg", points: oneRM) }
-                    else { Text("Isi beban (kg) saat mencatat supaya grafik kekuatan muncul.").font(.caption).foregroundColor(.secondary) }
+                    else { Text("Isi beban (kg) saat mencatat supaya grafik kekuatan muncul.").font(Font.j(.caption)).foregroundColor(.redup) }
                     if rows.count > 1 { GymLineChart(title: "Volume \(sel) per sesi (kg)", unit: "kg", points: rows.filter { $0.vol > 0 }.map { GymPoint(d: $0.d, v: $0.vol) }) }
                 }
                 DisclosureGroup("Riwayat latihan (\(workouts.count))") {
                     ForEach(workouts.reversed().prefix(15)) { l in
                         HStack {
-                            Text("\(l.planName ?? "Latihan") · \(dayLabel(l.date)) · \(l.ex.count) gerakan · \(fmt0(l.volume)) kg\(l.dur > 0 ? " · \(l.dur) mnt" : "")\(l.feel.map { " · " + $0 } ?? "")").font(.callout)
+                            Text("\(l.planName ?? "Latihan") · \(dayLabel(l.date)) · \(l.ex.count) gerakan · \(fmt0(l.volume)) kg\(l.dur > 0 ? " · \(l.dur) mnt" : "")\(l.feel.map { " · " + $0 } ?? "")").font(Font.j(.callout))
                             Spacer()
                             Button("Hapus") { store.config.gymLogs.removeAll { $0.id == l.id } }
                         }
@@ -250,13 +250,13 @@ struct GymPage: View {
         let c = calc, b = store.config.body
         return Card("Badan saya", icon: "heart.text.square") {
             if !b.isSet {
-                Text("Isi jenis kelamin, umur dan tinggi badan sekali saja. Setelah itu BMI, persentase lemak, kalori harian dan kebutuhan protein dihitung otomatis setiap kamu mencatat berat.").foregroundColor(.secondary)
+                Text("Isi jenis kelamin, umur dan tinggi badan sekali saja. Setelah itu BMI, persentase lemak, kalori harian dan kebutuhan protein dihitung otomatis setiap kamu mencatat berat.").foregroundColor(.redup)
                 Button { showProfile = true } label: { Label("Isi data badan", systemImage: "slider.horizontal.3") }
             } else {
                 if c.w == 0 {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Masukkan berat badanmu").fontWeight(.semibold)
-                        Text("Setelah diisi, BMI, kalori harian, target kalori, protein & air langsung terhitung otomatis.").font(.caption).foregroundColor(.secondary)
+                        Text("Setelah diisi, BMI, kalori harian, target kalori, protein & air langsung terhitung otomatis.").font(Font.j(.caption)).foregroundColor(.redup)
                         HStack {
                             TextField("Berat (kg), mis. 70,5", text: $quickW).frame(maxWidth: 200)
                             Button("Hitung") {
@@ -265,10 +265,10 @@ struct GymPage: View {
                                 quickErr = nil; quickW = ""; saveBody(w, 0, 0, 0, Store.todayKey)
                             }.keyboardShortcut(.defaultAction)
                         }
-                        if let e = quickErr { Text(e).foregroundColor(.red).font(.caption) }
+                        if let e = quickErr { Text(e).foregroundColor(.red).font(Font.j(.caption)) }
                     }
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.neonCyan.opacity(0.6), lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: .sudut(12)).stroke(Color.neonCyan.opacity(0.6), lineWidth: 1.5))
                 }
                 let cols = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
                 LazyVGrid(columns: cols, spacing: 8) {
@@ -281,7 +281,7 @@ struct GymPage: View {
                     StatBox(k: "Target kalori", v: c.target.map { fmt0($0) + " kkal" } ?? "—", sub: goals.first { $0.0 == c.goal }?.1 ?? "")
                     StatBox(k: "Protein / hari", v: c.protein.map { fmt0($0) + " g" } ?? "—", sub: c.water.map { "air ± \(fmt1($0)) L" } ?? "")
                 }
-                if let i = c.ideal { Text("Berat ideal (BMI normal) untuk tinggi \(fmt1(c.h)) cm: \(fmt0(i.0))–\(fmt0(i.1)) kg.").foregroundColor(.secondary) }
+                if let i = c.ideal { Text("Berat ideal (BMI normal) untuk tinggi \(fmt1(c.h)) cm: \(fmt0(i.0))–\(fmt0(i.1)) kg.").foregroundColor(.redup) }
                 HStack {
                     Button { showBody = true } label: { Label("Catat berat & ukuran", systemImage: "plus") }
                     Button("Ubah data badan") { showProfile = true }
@@ -291,14 +291,14 @@ struct GymPage: View {
                 let fs = fatSeries
                 if !fs.isEmpty { GymLineChart(title: "Lemak tubuh (%)", unit: "%", points: fs) }
                 Text("Perkiraan: lemak tubuh memakai rumus US Navy (pita ukur), kalori memakai Mifflin-St Jeor/Katch-McArdle. Hasil bisa berbeda dengan alat ukur; untuk kondisi kesehatan tertentu, konsultasikan ke dokter atau ahli gizi.")
-                    .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(Font.j(.caption)).foregroundColor(.redup).fixedSize(horizontal: false, vertical: true)
                 if !bodyLogs.isEmpty {
                     DisclosureGroup("Riwayat ukuran (\(bodyLogs.count))") {
                         ForEach(bodyLogs.reversed().prefix(12)) { l in
                             HStack {
                                 Text(dayLabel(l.date)).fontWeight(.semibold)
                                 Text([l.weight > 0 ? "\(fmt1(l.weight)) kg" : nil, l.waist > 0 ? "pinggang \(fmt1(l.waist))" : nil, l.neck > 0 ? "leher \(fmt1(l.neck))" : nil, l.hip > 0 ? "pinggul \(fmt1(l.hip))" : nil].compactMap { $0 }.joined(separator: " · "))
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(.redup)
                                 Spacer()
                                 Button("Hapus") { store.config.gymLogs.removeAll { $0.id == l.id } }
                             }
@@ -393,10 +393,10 @@ private struct PlanEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(isNew ? "Program latihan baru" : "Ubah program").font(.title2.bold())
+            Text(isNew ? "Program latihan baru" : "Ubah program").font(Font.j(.title2).bold())
             TextField("Nama, mis. Push day / Kaki", text: $plan.name)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Jenis latihan — pilih untuk mengisi gerakan otomatis, lalu hapus (×) yang tidak cocok").font(.caption).foregroundColor(.secondary)
+                Text("Jenis latihan — pilih untuk mengisi gerakan otomatis, lalu hapus (×) yang tidak cocok").font(Font.j(.caption)).foregroundColor(.redup)
                 ForEach(0..<2, id: \.self) { li in
                     let line = li == 0 ? Array(gymTemplates.prefix(5)) : Array(gymTemplates.dropFirst(5))
                     HStack(spacing: 6) {
@@ -408,7 +408,7 @@ private struct PlanEditor: View {
                 }
             }
             HStack(spacing: 6) {
-                Text("Hari").foregroundColor(.secondary).frame(width: 40, alignment: .leading)
+                Text("Hari").foregroundColor(.redup).frame(width: 40, alignment: .leading)
                 ForEach(1...7, id: \.self) { d in
                     Toggle(dayNames[d - 1], isOn: dayBinding(d)).toggleStyle(.button)
                 }
@@ -424,7 +424,7 @@ private struct PlanEditor: View {
             ScrollView {
                 VStack(spacing: 6) {
                     HStack { Text("Nama gerakan").frame(maxWidth: .infinity, alignment: .leading); Text("Set").frame(width: 54); Text("Rep / menit").frame(width: 70); Text("Kg").frame(width: 64); Spacer().frame(width: 28) }
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(Font.j(.caption)).foregroundColor(.redup)
                     ForEach($rows) { $e in
                         HStack {
                             TextField("mis. Squat", text: $e.name)
@@ -484,9 +484,9 @@ private struct WorkoutLogger: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(plan.name).font(.title2.bold())
+            Text(plan.name).font(Font.j(.title2).bold())
             DatePicker("Tanggal", selection: $date, in: ...Date(), displayedComponents: .date).frame(maxWidth: 260)
-            Text("Angka abu-abu = target/terakhir kali. Klik “Sesuai target” untuk menyalin, atau isi angka yang benar-benar kamu lakukan.").font(.caption).foregroundColor(.secondary)
+            Text("Angka abu-abu = target/terakhir kali. Klik “Sesuai target” untuk menyalin, atau isi angka yang benar-benar kamu lakukan.").font(Font.j(.caption)).foregroundColor(.redup)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach($items) { $e in
@@ -496,17 +496,17 @@ private struct WorkoutLogger: View {
                                 Spacer()
                                 Button("✓ Sesuai target") { for i in e.rows.indices { if e.rows[i].r.isEmpty { e.rows[i].r = e.rows[i].pr }; if e.rows[i].w.isEmpty { e.rows[i].w = e.rows[i].pw } } }
                             }
-                            if !e.prev.isEmpty { Text("Terakhir: \(e.prev)").font(.caption).foregroundColor(.secondary) }
+                            if !e.prev.isEmpty { Text("Terakhir: \(e.prev)").font(Font.j(.caption)).foregroundColor(.redup) }
                             ForEach(Array(e.rows.indices), id: \.self) { i in
                                 HStack {
-                                    Text("Set \(i + 1)").frame(width: 48, alignment: .leading).foregroundColor(.secondary)
-                                    TextField(e.rows[i].pr, text: $e.rows[i].r).frame(width: 70); Text(gymUnit(e.name)).foregroundColor(.secondary)
-                                    TextField(e.rows[i].pw, text: $e.rows[i].w).frame(width: 80); Text("kg").foregroundColor(.secondary)
+                                    Text("Set \(i + 1)").frame(width: 48, alignment: .leading).foregroundColor(.redup)
+                                    TextField(e.rows[i].pr, text: $e.rows[i].r).frame(width: 70); Text(gymUnit(e.name)).foregroundColor(.redup)
+                                    TextField(e.rows[i].pw, text: $e.rows[i].w).frame(width: 80); Text("kg").foregroundColor(.redup)
                                 }
                             }
                             Button("+ set") { let l = e.rows.last; e.rows.append(Row(pr: l.map { $0.r.isEmpty ? $0.pr : $0.r } ?? "10", pw: l.map { $0.w.isEmpty ? $0.pw : $0.w } ?? "")) }.buttonStyle(.borderless)
                         }
-                        .padding(10).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
+                        .padding(10).overlay(RoundedRectangle(cornerRadius: .sudut(10)).stroke(Color.primary.opacity(0.12)))
                     }
                 }
             }.frame(minHeight: 200, maxHeight: 420)
@@ -560,7 +560,7 @@ private struct ProfileEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Data badan").font(.title2.bold())
+            Text("Data badan").font(Font.j(.title2).bold())
             Picker("Jenis kelamin", selection: $profile.sex) { Text("Laki-laki").tag("l"); Text("Perempuan").tag("p") }.pickerStyle(.segmented)
             HStack { TextField("Umur (tahun)", text: $age); TextField("Tinggi (cm)", text: $height); TextField("Berat sekarang (kg)", text: $weight) }
             HStack {
@@ -569,7 +569,7 @@ private struct ProfileEditor: View {
                 if profile.sex == "p" { TextField("Pinggul (cm, opsional)", text: $hip) }
             }
             Text("Isi berat supaya BMI, kalori, protein & air langsung terhitung. Isi pinggang & leher\(profile.sex == "p" ? " & pinggul" : "") untuk persentase lemak tubuh.")
-                .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(Font.j(.caption)).foregroundColor(.redup).fixedSize(horizontal: false, vertical: true)
             Picker("Aktivitas", selection: $profile.activity) { ForEach(activityLevels, id: \.0) { Text($0.1).tag($0.0) } }
             Picker("Tujuan", selection: $profile.goal) { ForEach(goals, id: \.0) { Text($0.1).tag($0.0) } }
             if let e = err { Text(e).foregroundColor(.red) }
@@ -619,11 +619,11 @@ private struct BodyLogger: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Catat berat & ukuran").font(.title2.bold())
+            Text("Catat berat & ukuran").font(Font.j(.title2).bold())
             DatePicker("Tanggal", selection: $date, in: ...Date(), displayedComponents: .date).frame(maxWidth: 260)
             TextField(last.w > 0 ? "Berat (kg) — terakhir \(fmt1(last.w))" : "Berat (kg)", text: $w)
             Text("Untuk menghitung lemak tubuh, ukur dengan pita ukur (cm): pinggang setinggi pusar, leher di bawah jakun\(female ? ", pinggul di bagian terlebar" : ""). Boleh dikosongkan.")
-                .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(Font.j(.caption)).foregroundColor(.redup).fixedSize(horizontal: false, vertical: true)
             HStack {
                 TextField(last.waist > 0 ? "Pinggang (\(fmt1(last.waist)))" : "Pinggang (cm)", text: $waist)
                 TextField(last.neck > 0 ? "Leher (\(fmt1(last.neck)))" : "Leher (cm)", text: $neck)

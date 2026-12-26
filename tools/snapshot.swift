@@ -220,6 +220,58 @@ func menuSnap() {
     foto(ReminderForm(draft: dr, baru: true, onSave: { _, _, _ in }, onDelete: {}, onTest: { _ in }, onCancel: {}), 480, 680, "0-jadwal-form")
 }
 
+/// Potret semua halaman Mac dalam tema Jarvis (data contoh)
+@available(macOS 13.0, *)
+@MainActor
+func semuaHalaman() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
+    _ = NSApplication.shared; NSApp.setActivationPolicy(.accessory)
+    HurufJaga.daftar(); JagaTheme.applyAppearance()
+    print("huruf:", NSFont(name: "JagakuSora-Light", size: 12)?.fontName ?? "TIDAK ADA")
+    let store = Store.shared, sched = Scheduler(store: store), acts = AppActions(), router = Router(), sync = SyncService(store: store)
+    acts.agendaToday = { sched.agenda(for: Date()) }; acts.agendaFor = { sched.agenda(for: $0) }; acts.nextPrayer = { sched.nextPrayer() }
+    var rr: [Reminder] = []
+    for (h, m, e, t, p) in [(4, 0, "🕌", "Bangun dan Subuh", ""), (6, 30, "🍽️", "Sarapan", "Telur dadar, bayam, nasi"), (7, 15, "💧", "Minum air", "300 ml"), (9, 0, "💼", "Rapat tim", ""), (12, 15, "🍽️", "Makan siang", "Ayam panggang, tumis sawi"), (16, 0, "🏋️", "Gym Push", ""), (18, 15, "🍽️", "Makan malam", "Sup tahu"), (21, 0, "🛏️", "Tidur", "")] {
+        rr.append(Reminder(hour: h, minute: m, emoji: e, title: t, message: p, days: [1, 2, 3, 4, 5, 6, 7]))
+    }
+    store.config.reminders = rr
+    var td = ["Kirim laporan mingguan", "Bayar listrik", "Pesan tiket kereta untuk akhir bulan", "Beli kabel HDMI"].map { TodoItem(title: $0, daily: false) }
+    td[0].important = true; td[0].due = AlarmStyle.fKey.string(from: Date()) + " 15:00"; td[1].due = "2027-01-05"
+    store.config.todos = td
+    let ex = [("Chest press", 3, 10), ("Shoulder press", 3, 10), ("Lateral raise", 2, 12)].map { GymExercise(name: $0.0, sets: $0.1, reps: $0.2, weight: 20) }
+    var g = GymPlan(); g.name = "Push"; g.days = [2, 5, 7]; g.hour = 16; g.exercises = ex; store.config.gymPlans = [g]
+    let v = MainView(router: router, store: store, sync: sync, watcher: NotificationWatcher(), tasbih: TasbihModel(), focus: FocusTimer(), actions: acts)
+    let uk = NSSize(width: 1440, height: 900)
+    router.page = .todo
+    let hv = NSHostingView(rootView: v.frame(width: uk.width, height: uk.height)); hv.frame = NSRect(origin: .zero, size: uk)
+    let win = NSWindow(contentRect: hv.frame, styleMask: [.titled], backing: .buffered, defer: false)
+    win.contentView = hv; win.orderFrontRegardless()
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    func foto(_ n: String) {
+        tunggu(2.2); hv.layoutSubtreeIfNeeded()
+        guard let rep = hv.bitmapImageRepForCachingDisplay(in: hv.bounds) else { return }
+        hv.cacheDisplay(in: hv.bounds, to: rep)
+        // dikecilkan dan dijadikan JPEG supaya cepat dibaca
+        if let d = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.72]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n, rep.pixelsWide) }
+    }
+    foto("todo")
+    for p in [Page.home, .schedule, .gym, .school, .prayer, .tasbih, .focus, .notif, .voice, .account, .settings, .sunnah] { router.page = p; foto(p.rawValue) }
+    router.semua = true; router.page = nil; foto("menu")
+    router.page = nil; router.semua = false; tunggu(4)
+    // laporan pagi: urutan kartunya
+    let pagi = Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: Date())!
+    let lap = AppCommand.laporan(store.config, pagi); print("LAPORAN:", lap.say, lap.susul.map { "\($0.judul) \($0.baris.count)" })
+    print("WAKTU:", PenjagaLaporan.waktunya(pagi, menit: 390, terakhir: nil), PenjagaLaporan.waktunya(pagi, menit: 390, terakhir: AppCommand.keyFmt.string(from: pagi)), PenjagaLaporan.waktunya(pagi.addingTimeInterval(-60), menit: 390, terakhir: nil), PenjagaLaporan.waktunya(pagi.addingTimeInterval(4 * 3600), menit: 390, terakhir: nil), PenjagaLaporan.waktunya(pagi.addingTimeInterval(6 * 3600), menit: 390, terakhir: nil))
+    func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }
+    guard let w = cari(hv) else { print("LAPORAN: web tidak ada"); return }
+    func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(8); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
+    VoiceAssistant.shared.sampaikan(lap, ulang: true); tunggu(2.5)
+    var urut: [String] = []; let batas = Date().addingTimeInterval(55)
+    while Date() < batas { let j = js("kartu?kartu.judul+' ['+(kartu.pakai||[]).join('+')+'] sisa '+antre.length:'-'"); if urut.last != j { urut.append(j); print("LAPORAN tampil:", j) }; tunggu(1) }
+    _ = js("document.body.click();1"); tunggu(1); print("LAPORAN ditutup:", js("(kartu?kartu.judul:'-')+' '+antre.length+' '+urut.length"))
+}
+
 @available(macOS 13.0, *)
 @MainActor
 func jarvis() {
@@ -341,6 +393,7 @@ func klikSemua() {
 @main
 struct SnapMain {
     @MainActor static func main() {
-        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); klikSemua(); jarvis(); menuSnap(); ibadah(); run() }
+        if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "halaman" { setvbuf(stdout, nil, _IONBF, 0); semuaHalaman(); return }
+            setvbuf(stdout, nil, _IONBF, 0); klikSemua(); jarvis(); menuSnap(); ibadah(); run() }
     }
 }

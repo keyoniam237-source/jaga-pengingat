@@ -5,17 +5,17 @@ import ServiceManagement
 // MARK: - Jadwal & Alarm
 
 enum AlarmStyle {
-    static let blue = Color(red: 0.20, green: 0.45, blue: 0.86)
-    static let teal = Color(red: 0.05, green: 0.55, blue: 0.47)
-    static let violet = Color(red: 0.49, green: 0.33, blue: 0.85)
-    static let amber = Color(red: 0.93, green: 0.58, blue: 0.16)
-    static let rose = Color(red: 0.90, green: 0.30, blue: 0.40)
+    static var blue: Color { JagaTheme.jarvis ? .cahaya : Color(red: 0.20, green: 0.45, blue: 0.86) }
+    static var teal: Color { JagaTheme.jarvis ? .neonGreen : Color(red: 0.05, green: 0.55, blue: 0.47) }
+    static var violet: Color { JagaTheme.jarvis ? .neonPurple : Color(red: 0.49, green: 0.33, blue: 0.85) }
+    static var amber: Color { JagaTheme.jarvis ? .emasJ : Color(red: 0.93, green: 0.58, blue: 0.16) }
+    static var rose: Color { JagaTheme.jarvis ? .merahJ : Color(red: 0.90, green: 0.30, blue: 0.40) }
     /// Kategori cepat: emoji, nama, warna
-    static let kategori: [(emoji: String, name: String, color: Color)] = [
+    static var kategori: [(emoji: String, name: String, color: Color)] { [
         ("📌", "Umum", blue), ("💼", "Kerja", Color(red: 0.25, green: 0.50, blue: 0.95)), ("🕌", "Ibadah", teal),
         ("🏋️", "Olahraga", amber), ("📚", "Belajar", violet), ("🍽️", "Makan", Color(red: 0.85, green: 0.45, blue: 0.25)),
         ("💊", "Kesehatan", rose), ("🛏️", "Tidur", Color(red: 0.35, green: 0.40, blue: 0.75)), ("⭐️", "Penting", Color(red: 0.95, green: 0.70, blue: 0.10)),
-    ]
+    ].map { JagaTheme.jarvis ? ($0.0, $0.1, $0.0 == "⭐️" ? .emasJ : .cahaya) : $0 } }
     static func color(_ emoji: String) -> Color { kategori.first { $0.emoji == emoji }?.color ?? blue }
     /// Ikon garis yang sama dengan menu Jagaku. Emoji tetap disimpan sebagai data (untuk sinkron HP).
     static func icon(_ emoji: String) -> String {
@@ -26,6 +26,8 @@ enum AlarmStyle {
     }
     static let fKey: DateFormatter = { let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "yyyy-MM-dd"; return f }()
     static let fDay: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "EEEE, d MMM yyyy"; return f }()
+
+    static let fTgl: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "id_ID"); f.dateFormat = "d MMM"; return f }()
 
     static func ulang(_ r: Reminder) -> String {
         if let d = r.date, let x = fKey.date(from: d) { return "Sekali · " + fDay.string(from: x) }
@@ -102,17 +104,17 @@ struct SchedulePage: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Jadwal & Alarm").font(.system(size: 30, weight: .bold)).tracking(-0.4)
-                        Text("Saat jamnya tiba, Touch Bar jadi banner pengingat dan berbunyi sampai kamu tekan Oke.")
-                            .font(.system(size: 13.5)).foregroundColor(.secondary)
+                        TeksSandi("Jadwal & Alarm").font(.jaga(size: 34, weight: .bold))
+                        Text(Azan.tanpaTouchBar ? "Saat jamnya tiba, layar menampilkan pengingat dan berbunyi sampai kamu tekan Oke." : "Saat jamnya tiba, Touch Bar jadi banner pengingat dan berbunyi sampai kamu tekan Oke.")
+                            .font(.jaga(size: 13.5)).foregroundColor(.redup)
                     }
                     Spacer()
                     Button { formBaru = true; form = Reminder(hour: nextHour(), minute: 0, emoji: "📌", title: "") } label: {
                         HStack(spacing: 6) { Image(systemName: "plus"); Text("Jadwal baru") }
-                            .font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
+                            .font(.jaga(size: 14, weight: .semibold)).foregroundColor(.tinta)
                             .padding(.horizontal, 16).padding(.vertical, 9)
-                            .background(Capsule().fill(AlarmStyle.blue))
-                            .shadow(color: AlarmStyle.blue.opacity(0.35), radius: 8, y: 3)
+                            .background(Kapsul().fill(AlarmStyle.blue))
+                            .shadow(color: AlarmStyle.blue.opacity(0.35), radius: 8, y: JagaTheme.jarvis ? 0 : 3)
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut("n", modifiers: .command)
@@ -137,13 +139,13 @@ struct SchedulePage: View {
 
                 if shown.isEmpty {
                     VStack(spacing: 10) {
-                        Image(systemName: "alarm").font(.system(size: 34, weight: .light)).foregroundColor(.secondary)
-                        Text(all.isEmpty ? "Belum ada jadwal" : "Tidak ada jadwal di filter ini").font(.system(size: 16, weight: .semibold))
+                        Image(systemName: "alarm").font(.jaga(size: 34, weight: .light)).foregroundColor(.redup)
+                        Text(all.isEmpty ? "Belum ada jadwal" : "Tidak ada jadwal di filter ini").font(.jaga(size: 16, weight: .semibold))
                         Text("Klik “Jadwal baru”, atau bilang ke Jagaku: “buat jadwal besok jam 9 untuk rapat”.")
-                            .font(.system(size: 13)).foregroundColor(.secondary)
+                            .font(.jaga(size: 13)).foregroundColor(.redup)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 40)
-                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.neonCard))
+                    .background(PanelBG(20))
                 } else {
                     VStack(spacing: 0) {
                         ForEach(Array(shown.enumerated()), id: \.element.id) { i, r in
@@ -151,17 +153,17 @@ struct SchedulePage: View {
                             AlarmRow(reminder: binding(r.id), onOpen: { formBaru = false; form = r },
                                      onTest: { actions.testItem(r.agendaItem(on: Date())) },
                                      onDelete: { hapus(r.id) })
+                                .muncul(jika: i < 12)
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.neonCard))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
+                    .background(PanelBG(20))
                 }
             }
             .padding(28)
             .frame(maxWidth: 980, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.neonBg)
+        .background(Color.neonLatar)
         .sheet(item: Binding(get: { form.map { Isi(id: $0.id) } }, set: { if $0 == nil { form = nil } })) { _ in
             if let f = form {
                 ReminderForm(draft: f, baru: formBaru,
@@ -196,40 +198,45 @@ struct SchedulePage: View {
     private func nextCard(_ n: (Reminder, Date)?, now: Date) -> some View {
         let c = n.map { AlarmStyle.color($0.0.emoji) } ?? AlarmStyle.blue
         return HStack(spacing: 16) {
-            ZStack {
-                Circle().fill(Color.white.opacity(0.18))
-                Image(systemName: "alarm.fill").font(.system(size: 22)).foregroundColor(.white)
-            }.frame(width: 52, height: 52)
+            Group {
+                if JagaTheme.jarvis { IkonHologram(symbol: "alarm", size: 56, warna: .emasJ) } else {
+                    ZStack { Circle().fill(Color.white.opacity(0.18)); Image(systemName: "alarm.fill").font(.system(size: 22)).foregroundColor(.white) }.frame(width: 52, height: 52)
+                }
+            }
             VStack(alignment: .leading, spacing: 3) {
-                Text("ALARM BERIKUTNYA").font(.system(size: 10.5, weight: .bold)).tracking(1).foregroundColor(.white.opacity(0.75))
+                Text("ALARM BERIKUTNYA").font(.jaga(size: 10.5, weight: .bold)).tracking(1).foregroundColor(.white.opacity(0.75))
                 if let n = n {
-                    Text(n.0.title.isEmpty ? "Jadwal" : n.0.title).font(.system(size: 19, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                    Text(n.0.title.isEmpty ? "Jadwal" : n.0.title).font(.jaga(size: 19, weight: .bold)).foregroundColor(.white).lineLimit(1)
                     Text("\(n.0.timeText.replacingOccurrences(of: ":", with: ".")) · \(AlarmStyle.sisa(n.1, from: now))")
-                        .font(.system(size: 13.5, weight: .medium)).foregroundColor(.white.opacity(0.9))
+                        .font(.jaga(size: 13.5, weight: .medium)).foregroundColor(.white.opacity(0.9))
                 } else {
-                    Text("Tidak ada alarm aktif").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                    Text("Tidak ada alarm aktif").font(.jaga(size: 18, weight: .bold)).foregroundColor(.white)
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
-            .fill(LinearGradient(colors: [c, c.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-        .shadow(color: c.opacity(0.3), radius: 10, y: 4)
+        .background(Group {
+            if JagaTheme.jarvis { PanelBG(aksen: .emasJ, nyala: true) } else {
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(LinearGradient(colors: [c, c.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .shadow(color: c.opacity(0.3), radius: 10, y: 4)
+            }
+        })
+        .muncul()
     }
 
     private func stat(_ v: String, _ label: String, _ icon: String, _ c: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon).font(.system(size: 15)).foregroundColor(c)
+            Image(systemName: icon).font(.jaga(size: 15)).foregroundColor(c)
             Spacer(minLength: 0)
-            Text(v).font(.system(size: 28, weight: .bold, design: .rounded))
-            Text(label).font(.system(size: 12.5)).foregroundColor(.secondary)
+            Text(v).font(.jaga(size: 28, weight: .bold, design: .rounded))
+            Text(label).font(.jaga(size: 12.5)).foregroundColor(.redup)
         }
         .padding(16)
         .frame(width: 160, alignment: .leading).frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.neonCard))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
+        .background(PanelBG(20))
+        .muncul()
     }
 
     private func chip(_ id: String, _ t: String, _ n: Int?) -> some View {
@@ -237,13 +244,13 @@ struct SchedulePage: View {
         return Button { withAnimation(.easeOut(duration: 0.15)) { filter = id } } label: {
             HStack(spacing: 5) {
                 Text(t)
-                if let n = n { Text("\(n)").foregroundColor(on ? .white.opacity(0.8) : .secondary) }
+                if let n = n { Text("\(n)").foregroundColor(on ? .tinta.opacity(0.8) : .secondary) }
             }
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundColor(on ? .white : .primary)
+            .font(.jaga(size: 13, weight: .semibold))
+            .foregroundColor(on ? .tinta : .primary)
             .padding(.horizontal, 14).padding(.vertical, 7)
-            .background(Capsule().fill(on ? AlarmStyle.blue : Color.neonCard))
-            .overlay(Capsule().stroke(on ? .clear : Color.primary.opacity(0.08), lineWidth: 1))
+            .background(Kapsul().fill(on ? AlarmStyle.blue : Color.neonCard))
+            .overlay(Kapsul().stroke(on ? .clear : Color.primary.opacity(0.08), lineWidth: 1))
         }.buttonStyle(.plain)
     }
 }
@@ -253,9 +260,12 @@ struct KategoriIcon: View {
     let emoji: String
     var size: CGFloat = 44
     var body: some View {
+        if JagaTheme.jarvis { IkonHologram(symbol: AlarmStyle.icon(emoji), size: size, warna: AlarmStyle.color(emoji)) } else { biasa }
+    }
+    private var biasa: some View {
         let c = AlarmStyle.color(emoji)
         let kotak = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-        ZStack {
+        return ZStack {
             kotak.fill(LinearGradient(colors: [c.opacity(0.95), c.opacity(0.70)], startPoint: .topLeading, endPoint: .bottomTrailing))
             kotak.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
             Image(systemName: AlarmStyle.icon(emoji)).font(.system(size: size * 0.44, weight: .medium)).foregroundColor(.white)
@@ -281,23 +291,23 @@ struct AlarmRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(r.timeText.replacingOccurrences(of: ":", with: "."))
-                        .font(.system(size: 30, weight: .light, design: .rounded)).monospacedDigit()
-                    Text(r.title.isEmpty ? "Jadwal" : r.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                        .font(.jaga(size: 30, weight: .light, design: .rounded)).monospacedDigit()
+                    Text(r.title.isEmpty ? "Jadwal" : r.title).font(.jaga(size: 15, weight: .semibold)).lineLimit(1)
                 }
                 HStack(spacing: 6) {
-                    Image(systemName: r.date == nil ? "repeat" : "calendar").font(.system(size: 10.5))
+                    Image(systemName: r.date == nil ? "repeat" : "calendar").font(.jaga(size: 10.5))
                     Text(AlarmStyle.ulang(r))
                     if selesai { Text("· Selesai").foregroundColor(AlarmStyle.teal) }
                     if !r.message.isEmpty { Text("· " + r.message).lineLimit(1) }
                 }
-                .font(.system(size: 12.5)).foregroundColor(.secondary)
+                .font(.jaga(size: 12.5)).foregroundColor(.redup)
             }
             Spacer(minLength: 8)
             if r.title.hasPrefix("Belanja") {
                 Button { NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil) } label: {
-                    Label("Centang barang", systemImage: "checklist").font(.system(size: 12.5, weight: .semibold))
+                    Label("Centang barang", systemImage: "checklist").font(.jaga(size: 12.5, weight: .semibold))
                         .foregroundColor(AlarmStyle.blue).padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(AlarmStyle.blue.opacity(0.12)))
+                        .background(Kapsul().fill(AlarmStyle.blue.opacity(0.12)))
                 }.buttonStyle(.plain).help("Buka daftar belanja, centang barang satu per satu")
             }
             if hover {
@@ -319,7 +329,7 @@ struct AlarmRow: View {
 
     private func iconBtn(_ s: String, _ help: String, _ a: @escaping () -> Void, tint: Color = .secondary) -> some View {
         Button(action: a) {
-            Image(systemName: s).font(.system(size: 11.5, weight: .semibold)).foregroundColor(tint)
+            Image(systemName: s).font(.jaga(size: 11.5, weight: .semibold)).foregroundColor(tint)
                 .frame(width: 30, height: 30).background(Circle().fill(Color.primary.opacity(0.06)))
         }.buttonStyle(.plain).help(help)
     }
@@ -353,22 +363,23 @@ struct ReminderForm: View {
         VStack(spacing: 0) {
             // Kepala: jam besar
             VStack(spacing: 6) {
-                Text(baru ? "JADWAL BARU" : "UBAH JADWAL").font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundColor(.white.opacity(0.8))
+                Text(baru ? "JADWAL BARU" : "UBAH JADWAL").font(.jaga(size: 11, weight: .bold)).tracking(1.2).foregroundColor(.white.opacity(0.8))
                 HStack(spacing: 4) {
                     stepper(value: $draft.hour, range: 0...23)
-                    Text(":").font(.system(size: 52, weight: .light, design: .rounded)).foregroundColor(.white.opacity(0.8)).offset(y: -4)
+                    Text(":").font(.jaga(size: 52, weight: .light, design: .rounded)).foregroundColor(.white.opacity(0.8)).offset(y: -4)
                     stepper(value: $draft.minute, range: 0...59, step: 5)
                 }
-                Text(ringkas).font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9))
+                Text(ringkas).font(.jaga(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9))
             }
             .frame(maxWidth: .infinity).padding(.vertical, 20)
-            .background(LinearGradient(colors: [c, c.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .background(LinearGradient(colors: JagaTheme.jarvis ? [Color.cahaya.opacity(0.16), Color.cahaya.opacity(0.03)] : [c, c.opacity(0.75)], startPoint: .top, endPoint: .bottom))
+            .overlay(alignment: .bottom) { if JagaTheme.jarvis { Rectangle().fill(Color.cahaya.opacity(0.5)).frame(height: 1) } }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     field("Judul") {
                         TextField("mis. Rapat klien, Minum obat, Gym", text: $draft.title)
-                            .textFieldStyle(.plain).font(.system(size: 16, weight: .medium))
+                            .textFieldStyle(.plain).font(.jaga(size: 16, weight: .medium))
                             .padding(12).background(box)
                     }
                     field("Jam tepat") {
@@ -382,10 +393,10 @@ struct ReminderForm: View {
                             ForEach(AlarmStyle.kategori, id: \.emoji) { k in
                                 let on = draft.emoji == k.emoji
                                 Button { draft.emoji = k.emoji } label: {
-                                    HStack(spacing: 8) { KategoriIcon(emoji: k.emoji, size: 26); Text(k.name).font(.system(size: 12.5, weight: .semibold)); Spacer(minLength: 0) }
+                                    HStack(spacing: 8) { KategoriIcon(emoji: k.emoji, size: 26); Text(k.name).font(.jaga(size: 12.5, weight: .semibold)); Spacer(minLength: 0) }
                                         .padding(.horizontal, 10).padding(.vertical, 8)
-                                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? k.color.opacity(0.18) : Color.primary.opacity(0.04)))
-                                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(on ? k.color : .clear, lineWidth: 1.5))
+                                        .background(RoundedRectangle(cornerRadius: .sudut(10), style: .continuous).fill(on ? k.color.opacity(0.18) : Color.primary.opacity(0.04)))
+                                        .overlay(RoundedRectangle(cornerRadius: .sudut(10), style: .continuous).stroke(on ? k.color : .clear, lineWidth: 1.5))
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -405,10 +416,10 @@ struct ReminderForm: View {
                                         Button {
                                             if on { draft.days.removeAll { $0 == d } } else { draft.days.append(d); draft.days.sort() }
                                         } label: {
-                                            Text(dayNames[d - 1]).font(.system(size: 12.5, weight: .semibold))
-                                                .foregroundColor(on ? .white : .primary)
+                                            Text(dayNames[d - 1]).font(.jaga(size: 12.5, weight: .semibold))
+                                                .foregroundColor(on ? .tinta : .primary)
                                                 .frame(width: 40, height: 34)
-                                                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? c : Color.primary.opacity(0.05)))
+                                                .background(RoundedRectangle(cornerRadius: .sudut(9), style: .continuous).fill(on ? c : Color.primary.opacity(0.05)))
                                         }.buttonStyle(.plain)
                                     }
                                 }
@@ -429,7 +440,7 @@ struct ReminderForm: View {
                             Picker("", selection: $draft.sound) { ForEach(systemSounds, id: \.self) { Text($0).tag($0) } }
                                 .labelsHidden().frame(width: 180)
                             Button { NSSound(named: NSSound.Name(draft.sound))?.play() } label: {
-                                Label("Dengar", systemImage: "speaker.wave.2.fill").font(.system(size: 12.5, weight: .semibold))
+                                Label("Dengar", systemImage: "speaker.wave.2.fill").font(.jaga(size: 12.5, weight: .semibold))
                             }
                             Spacer()
                         }
@@ -438,7 +449,7 @@ struct ReminderForm: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Toggle("Masukkan juga ke Tugas", isOn: $keTugas)
                             if keTugas { Toggle("Tandai penting", isOn: $penting).padding(.leading, 20) }
-                        }.toggleStyle(.switch).font(.system(size: 13.5))
+                        }.toggleStyle(.switch).font(.jaga(size: 13.5))
                     }
                 }
                 .padding(22)
@@ -480,31 +491,31 @@ struct ReminderForm: View {
     private var hasilUlang: Reminder { var r = draft; r.date = nil; return r }
 
     private var box: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.05))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+        RoundedRectangle(cornerRadius: .sudut(10), style: .continuous).fill(Color.primary.opacity(0.05))
+            .overlay(RoundedRectangle(cornerRadius: .sudut(10), style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
     }
 
     private func field<V: View>(_ label: String, @ViewBuilder _ v: () -> V) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(label.uppercased()).font(.system(size: 10.5, weight: .bold)).tracking(0.9).foregroundColor(.secondary)
+            Text(label.uppercased()).font(.jaga(size: 10.5, weight: .bold)).tracking(0.9).foregroundColor(.redup)
             v()
         }
     }
 
     private func quick(_ t: String, _ d: [Int]) -> some View {
-        Button(t) { draft.days = d }.buttonStyle(.plain).font(.system(size: 12.5, weight: .semibold)).foregroundColor(AlarmStyle.color(draft.emoji))
+        Button(t) { draft.days = d }.buttonStyle(.plain).font(.jaga(size: 12.5, weight: .semibold)).foregroundColor(AlarmStyle.color(draft.emoji))
     }
 
     /// Angka jam/menit besar dengan panah naik-turun (bisa juga digulir).
     private func stepper(value: Binding<Int>, range: ClosedRange<Int>, step: Int = 1) -> some View {
         VStack(spacing: 0) {
             Button { value.wrappedValue = wrap(value.wrappedValue + step, range) } label: {
-                Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).frame(width: 70, height: 20)
+                Image(systemName: "chevron.up").font(.jaga(size: 13, weight: .bold)).frame(width: 70, height: 20)
             }.buttonStyle(.plain).foregroundColor(.white.opacity(0.8))
             Text(String(format: "%02d", value.wrappedValue))
-                .font(.system(size: 56, weight: .light, design: .rounded)).monospacedDigit().foregroundColor(.white)
+                .font(.jaga(size: 56, weight: .light, design: .rounded)).monospacedDigit().foregroundColor(.white)
             Button { value.wrappedValue = wrap(value.wrappedValue - step, range) } label: {
-                Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).frame(width: 70, height: 20)
+                Image(systemName: "chevron.down").font(.jaga(size: 13, weight: .bold)).frame(width: 70, height: 20)
             }.buttonStyle(.plain).foregroundColor(.white.opacity(0.8))
         }
     }
@@ -526,7 +537,7 @@ struct TodoPage: View {
         let today = Store.todayKey
         let open = store.config.todos.filter { !$0.isDone(today: today) }
         let done = store.config.todos.filter { $0.isDone(today: today) }
-        return PageScroll("To-do", subtitle: "Centang langsung dari Touch Bar: ketuk ikon jam → To-do.") {
+        return PageScroll("To-do", subtitle: Azan.tanpaTouchBar ? "\(open.count) belum selesai, \(done.count) selesai" : "Centang langsung dari Touch Bar: ketuk ikon jam → To-do.") {
             Card {
                 HStack {
                     TextField("Tulis to-do baru lalu tekan Enter", text: $newTitle)
@@ -536,55 +547,79 @@ struct TodoPage: View {
                 }
             }
             Card("Belum selesai (\(open.count))", icon: "circle") {
-                if open.isEmpty { Text("Semua beres").foregroundColor(.secondary) }
-                ForEach(open) { t in row(t, today: today) }
+                if open.isEmpty { Text("Semua beres").foregroundColor(.redup) }
+                ForEach(Array(open.enumerated()), id: \.element.id) { i, t in
+                    BarisTugas(nomor: i + 1, t: t, today: today, toggle: { toggle(t, today) }, hapus: { hapus(t) }).muncul(jika: i < 12)
+                }
             }
             if !done.isEmpty {
                 Card("Selesai (\(done.count))", icon: "checkmark.circle.fill") {
-                    ForEach(done) { t in row(t, today: today) }
+                    ForEach(Array(done.enumerated()), id: \.element.id) { i, t in
+                        BarisTugas(nomor: i + 1, t: t, today: today, toggle: { toggle(t, today) }, hapus: { hapus(t) })
+                    }
                     Button("Hapus yang sudah selesai") {
                         store.config.todos.removeAll { !$0.daily && $0.isDone(today: today) }
                     }
                     .padding(.top, 4)
                 }
             }
-            HStack {
-                Button("Tampilkan di Touch Bar") { actions.showTouchBar(.todo) }
-                Spacer()
+            if !Azan.tanpaTouchBar {
+                HStack {
+                    Button("Tampilkan di Touch Bar") { actions.showTouchBar(.todo) }
+                    Spacer()
+                }
             }
         }
     }
 
-    private func row(_ t: TodoItem, today: String) -> some View {
-        let isDone = t.isDone(today: today)
-        return HStack(spacing: 10) {
-            Button {
-                if let i = store.config.todos.firstIndex(where: { $0.id == t.id }) {
-                    store.config.todos[i].toggle(today: today)
-                }
-            } label: {
-                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundColor(isDone ? .green : .secondary)
-            }
-            .buttonStyle(.plain)
-            Text(t.title).strikethrough(isDone).foregroundColor(isDone ? .secondary : .primary)
-            if t.daily { Badge(text: "setiap hari") }
-            Spacer()
-            Button(role: .destructive) {
-                let id = t.id
-                DispatchQueue.main.async { store.config.todos.removeAll { $0.id == id } }
-            } label: { Image(systemName: "trash") }
-            .buttonStyle(.borderless)
-        }
-        .padding(.vertical, 2)
+    private func toggle(_ t: TodoItem, _ today: String) {
+        if let i = store.config.todos.firstIndex(where: { $0.id == t.id }) { store.config.todos[i].toggle(today: today); (store.config.todos[i].isDone(today: today) ? Bunyi.selesai : .klik).main() }
     }
+    private func hapus(_ t: TodoItem) { let id = t.id; DispatchQueue.main.async { store.config.todos.removeAll { $0.id == id } } }
 
     private func add() {
         let s = newTitle.trimmingCharacters(in: .whitespaces)
         guard !s.isEmpty else { return }
         store.config.todos.append(TodoItem(title: s, daily: daily))
         newTitle = ""
+    }
+}
+
+/// Satu baris tugas: nomor, lingkaran centang, judul, dan tenggatnya.
+struct BarisTugas: View {
+    let nomor: Int
+    let t: TodoItem
+    let today: String
+    let toggle: () -> Void
+    let hapus: () -> Void
+    @State private var hover = false
+    private var tenggat: String {
+        guard let d = AlarmStyle.fKey.date(from: String(t.due.prefix(10))) else { return "" }
+        let c = Calendar.current, jam = t.due.count > 11 ? " " + t.due.dropFirst(11).replacingOccurrences(of: ":", with: ".") : ""
+        return (c.isDateInToday(d) ? "Hari ini" : c.isDateInTomorrow(d) ? "Besok" : AlarmStyle.fTgl.string(from: d)) + jam
+    }
+    var body: some View {
+        let isDone = t.isDone(today: today), w: Color = t.important ? .jagaGold : .neonCyan
+        HStack(spacing: 14) {
+            if JagaTheme.jarvis { Text(String(format: "%02d", nomor)).font(.jaga(size: 12)).foregroundColor(.redup).frame(width: 22, alignment: .leading) }
+            Button(action: toggle) {
+                ZStack {
+                    Circle().stroke(w.opacity(isDone ? 1 : 0.55), lineWidth: 1.3)
+                    Circle().trim(from: 0, to: isDone ? 1 : hover ? 0.6 : 0.2).stroke(w, lineWidth: 2.2).rotationEffect(.degrees(-90))
+                    if isDone { Image(systemName: "checkmark").font(.system(size: 9.5, weight: .bold)).foregroundColor(w) }
+                }.frame(width: 20, height: 20).contentShape(Circle().inset(by: -8))
+            }.buttonStyle(.plain).accessibilityLabel(isDone ? "Batalkan centang" : "Centang")
+            Text(t.title).font(.jaga(size: 15)).strikethrough(isDone).foregroundColor(isDone ? .redup : .primary).fixedSize(horizontal: false, vertical: true)
+            if t.daily { Badge(text: "setiap hari") }
+            Spacer(minLength: 12)
+            if !tenggat.isEmpty { Text(tenggat).font(.jaga(size: 12.5)).foregroundColor(t.important ? .jagaGold : .redup).lineLimit(1) }
+            Button(action: hapus) { Image(systemName: "trash").font(.system(size: 12)).foregroundColor(hover ? .neonPink : .redup.opacity(0.5)).frame(width: 26, height: 26).contentShape(Rectangle()) }
+                .buttonStyle(.plain).help("Hapus")
+        }
+        .padding(.vertical, 8).padding(.horizontal, 6)
+        .background(hover ? w.opacity(0.07) : .clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.neonCyan.opacity(0.10)).frame(height: 1) }
+        .onHover { h in withAnimation(.easeOut(duration: 0.2)) { hover = h } }
     }
 }
 
@@ -601,15 +636,15 @@ struct PrayerPage: View {
                 HStack(spacing: 10) {
                     ForEach(todayTimes) { row in
                         VStack(spacing: 4) {
-                            Text(row.name).font(.caption).foregroundColor(.secondary)
+                            Text(row.name).font(Font.j(.caption)).foregroundColor(.redup)
                             Text(row.time).font(.system(.title3, design: .rounded).weight(.semibold)).monospacedDigit()
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+                        .background(RoundedRectangle(cornerRadius: .sudut(10)).fill(Color.primary.opacity(0.05)))
                     }
                 }
-                Text(Hijri.text(for: Date(), offset: store.config.prayer.hijriOffset)).foregroundColor(.secondary)
+                Text(Hijri.text(for: Date(), offset: store.config.prayer.hijriOffset)).foregroundColor(.redup)
                 Button("Tes banner Maghrib") { testMaghrib() }
             }
 
@@ -624,7 +659,7 @@ struct PrayerPage: View {
                         Button("Perbarui lokasi") { actions.location?.refresh() }
                     }
                     Text("Waktu sholat & zona waktu menyesuaikan saat kamu pindah kota (dicek saat aplikasi dibuka & tiap 1 jam). Lokasi hanya dipakai untuk waktu sholat.")
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(Font.j(.caption)).foregroundColor(.redup)
                 }
                 Picker("Kota", selection: cityBinding) {
                     ForEach(CityPreset.all) { c in Text("\(c.name) (\(c.label))").tag(c.name) }
@@ -655,7 +690,7 @@ struct PrayerPage: View {
                     Button("Dengarkan") { testMaghrib() }
                 }
                 Text("Azan berbunyi selama Jagaku terbuka dan Mac tidak ditidurkan. Layar boleh mati." + (Azan.terakhir.isEmpty ? "" : "\nAzan terakhir: " + Azan.terakhir))
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
             }
 
             Card("Puasa", icon: "moon.fill") {
@@ -668,7 +703,7 @@ struct PrayerPage: View {
                 Stepper("Koreksi tanggal Hijriah: \(store.config.prayer.hijriOffset >= 0 ? "+" : "")\(store.config.prayer.hijriOffset) hari",
                         value: p.hijriOffset, in: -2...2)
                 Text("Samakan dengan kalender Kemenag jika tanggal Hijriah berbeda 1 hari.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
             }
         }
     }
@@ -759,8 +794,8 @@ struct TasbihPage: View {
                             .frame(width: 240, height: 240)
                             .shadow(radius: 8)
                         VStack(spacing: 6) {
-                            Text(tasbih.label).font(.title2.weight(.semibold))
-                            Text(tasbih.countText).font(.system(size: 50, weight: .bold, design: .rounded)).monospacedDigit()
+                            Text(tasbih.label).font(Font.j(.title2).weight(.semibold))
+                            Text(tasbih.countText).font(.jaga(size: 50, weight: .bold, design: .rounded)).monospacedDigit()
                         }
                         .foregroundColor(.white)
                     }
@@ -804,9 +839,9 @@ struct FocusPage: View {
                             .rotationEffect(.degrees(-90))
                         VStack {
                             Text(focus.running ? focus.modeLabel : "Siap")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(.redup)
                             Text(focus.running ? focus.timeText : String(format: "%02d:00", store.config.general.focusMinutes))
-                                .font(.system(size: 46, weight: .bold, design: .rounded)).monospacedDigit()
+                                .font(.jaga(size: 46, weight: .bold, design: .rounded)).monospacedDigit()
                         }
                     }
                     .frame(width: 220, height: 220)
@@ -832,7 +867,7 @@ struct FocusPage: View {
                                 value: $store.config.general.focusMinutes, in: 5...120, step: 5)
                         Stepper("Lama istirahat: \(store.config.general.breakMinutes) menit",
                                 value: $store.config.general.breakMinutes, in: 1...30)
-                        Text("Sesi selesai hari ini: \(focus.sessionsToday)").foregroundColor(.secondary)
+                        Text("Sesi selesai hari ini: \(focus.sessionsToday)").foregroundColor(.redup)
                         Button("Buka di Touch Bar") { actions.showTouchBar(.focus) }
                     }
                 }
@@ -888,7 +923,7 @@ struct NotifPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label("Butuh izin Akses Disk Penuh", systemImage: "exclamationmark.triangle.fill").foregroundColor(.orange)
                 Text("Tambahkan “Jagaku” di Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, lalu buka ulang aplikasinya.")
-                Text(msg).font(.caption).foregroundColor(.secondary)
+                Text(msg).font(Font.j(.caption)).foregroundColor(.redup)
                 Button("Buka Akses Disk Penuh") {
                     openURL("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
                 }
@@ -955,8 +990,8 @@ struct AccountPage: View {
                 Label("Data aman walaupun Mac rusak atau ganti perangkat", systemImage: "externaldrive.badge.checkmark")
                 Label("Coba semua fitur Pro gratis 14 hari", systemImage: "star")
             }
-            .font(.callout)
-            .foregroundColor(.secondary)
+            .font(Font.j(.callout))
+            .foregroundColor(.redup)
             TextField("Nomor WhatsApp (mis. 0812xxxxxxx)", text: $wa).frame(maxWidth: 300)
             if registerMode {
                 TextField("Nama panggilan", text: $regName).frame(maxWidth: 300)
@@ -998,8 +1033,8 @@ struct AccountPage: View {
                 Button { sel.wrappedValue = o.id } label: {
                     Label(o.label, systemImage: o.icon)
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.neonCyan.opacity(0.25) : Color.primary.opacity(0.05)))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Color.neonCyan : Color.primary.opacity(0.15), lineWidth: on ? 1.5 : 1))
+                        .background(RoundedRectangle(cornerRadius: .sudut(10)).fill(on ? Color.neonCyan.opacity(0.25) : Color.primary.opacity(0.05)))
+                        .overlay(RoundedRectangle(cornerRadius: .sudut(10)).stroke(on ? Color.neonCyan : Color.primary.opacity(0.15), lineWidth: on ? 1.5 : 1))
                 }
                 .buttonStyle(.plain)
             }
@@ -1011,7 +1046,7 @@ struct AccountPage: View {
             typePicker(Binding(get: { userType }, set: { sync.setUserType($0) }))
             Text(userType.isEmpty ? "Pilih salah satu supaya tampilan jadwal, tugas dan pengingat disesuaikan."
                  : "Tampilan jadwal, tugas dan pengingat mengikuti pilihan ini. Data lama tetap tersimpan.")
-                .font(.caption).foregroundColor(userType.isEmpty ? .orange : .secondary)
+                .font(Font.j(.caption)).foregroundColor(userType.isEmpty ? .orange : .secondary)
         }
     }
 
@@ -1020,12 +1055,12 @@ struct AccountPage: View {
         return Card(pelajar ? "Orang tua & guru" : "Keluarga & murid", icon: "person.3") {
             Text(pelajar ? "Sambungkan dengan orang tua atau gurumu supaya mereka bisa melihat jadwal, PR dan nilaimu."
                  : "Orang tua bisa memantau dan membuatkan jadwal anak. Guru bisa memberi PR/ujian ke semua murid dan melihat siapa yang sudah selesai.")
-                .foregroundColor(.secondary)
+                .foregroundColor(.redup)
             if !pelajar { memberSection }
             if userType != "wali" || !sync.managers.isEmpty { linkSection }
             if !pelajar {
                 Text("Untuk melihat agenda dan membuatkan jadwal anak/murid secara lengkap, pakai tombol “Pantau & atur” (membuka versi web).")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
             }
         }
         .onAppear { sync.refreshLinks() }
@@ -1037,7 +1072,7 @@ struct AccountPage: View {
                     Image(systemName: m.role == "guru" ? "graduationcap" : "person").foregroundColor(.neonCyan)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(m.name).fontWeight(.semibold)
-                        Text((m.role == "guru" ? "Murid · " : "Anak · ") + m.detail).font(.caption).foregroundColor(.secondary)
+                        Text((m.role == "guru" ? "Murid · " : "Anak · ") + m.detail).font(Font.j(.caption)).foregroundColor(.redup)
                     }
                     Spacer()
                     Button("Pantau & atur") { openURL("https://jagapatner.my.id/pengingat/") }
@@ -1050,10 +1085,10 @@ struct AccountPage: View {
             }
             if let c = inviteCode {
                 HStack(spacing: 12) {
-                    Text(c).font(.system(size: 26, weight: .bold, design: .monospaced))
+                    Text(c).font(.jaga(size: 26, weight: .bold, design: .monospaced))
                     VStack(alignment: .leading) {
                         Text(inviteRole == "guru" ? "Untuk murid · berlaku 30 hari, bisa banyak murid" : "Untuk anak · sekali pakai, berlaku 7 hari")
-                        Text("Di HP/Mac mereka: Jagaku → Akun → masukkan kode ini.").font(.caption).foregroundColor(.secondary)
+                        Text("Di HP/Mac mereka: Jagaku → Akun → masukkan kode ini.").font(Font.j(.caption)).foregroundColor(.redup)
                     }
                     Button("Salin") {
                         NSPasteboard.general.clearContents()
@@ -1061,7 +1096,7 @@ struct AccountPage: View {
                     }
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+                .background(RoundedRectangle(cornerRadius: .sudut(10)).fill(Color.primary.opacity(0.05)))
             }
             Divider()
     }
@@ -1098,7 +1133,7 @@ struct AccountPage: View {
         Card(acc.hasPass ? "Ganti kata sandi" : "Buat kata sandi", icon: "key") {
             if !acc.hasPass {
                 Text("Akunmu belum punya kata sandi. Buat sekarang supaya bisa masuk di HP atau Mac lain.")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.redup)
             }
             HStack {
                 if acc.hasPass {
@@ -1127,11 +1162,11 @@ struct AccountPage: View {
                         .onAppear { name = acc.name }
                     Button("Simpan") { sync.setName(name) }.disabled(name == acc.name)
                 }
-                Text("WhatsApp: \(acc.waDisplay)").foregroundColor(.secondary)
+                Text("WhatsApp: \(acc.waDisplay)").foregroundColor(.redup)
                 HStack {
                     Badge(text: acc.planLabel, color: acc.isPro ? .green : .orange)
                     if acc.plan == "trial", let u = acc.planUntil {
-                        Text("sampai \(Self.dt.string(from: u))").font(.caption).foregroundColor(.secondary)
+                        Text("sampai \(Self.dt.string(from: u))").font(Font.j(.caption)).foregroundColor(.redup)
                     }
                     Spacer()
 
@@ -1150,15 +1185,15 @@ struct AccountPage: View {
                     Button("Sinkron sekarang") { sync.syncNow() }.disabled(!sync.isOnline)
                 }
                 if let d = sync.lastSync {
-                    Text("Terakhir sinkron: \(Self.dt.string(from: d))").font(.caption).foregroundColor(.secondary)
+                    Text("Terakhir sinkron: \(Self.dt.string(from: d))").font(Font.j(.caption)).foregroundColor(.redup)
                 }
                 if sync.pendingCount > 0 {
                     Text("\(sync.pendingCount) perubahan disimpan di Mac, akan dikirim saat tersambung internet.")
-                        .font(.caption).foregroundColor(.orange)
+                        .font(Font.j(.caption)).foregroundColor(.orange)
                 }
             }
             Card("Perangkat", icon: "laptopcomputer.and.iphone") {
-                if sync.devices.isEmpty { Text("Memuat…").foregroundColor(.secondary) }
+                if sync.devices.isEmpty { Text("Memuat…").foregroundColor(.redup) }
                 ForEach(sync.devices) { d in
                     HStack {
                         Image(systemName: d.platform == "mac" ? "laptopcomputer" : "iphone")
@@ -1166,12 +1201,12 @@ struct AccountPage: View {
                         if d.isThis { Badge(text: "Mac ini", color: .green) }
                         Spacer()
                         if let s = d.lastSeen {
-                            Text(Self.dt.string(from: s)).font(.caption).foregroundColor(.secondary)
+                            Text(Self.dt.string(from: s)).font(Font.j(.caption)).foregroundColor(.redup)
                         }
                     }
                 }
                 Text("Perangkat yang paling lama tidak dipakai otomatis keluar bila lebih dari 3.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
             }
             .onAppear { sync.refreshDevices() }
             HStack {
@@ -1197,12 +1232,12 @@ struct AccountPage: View {
     private var upgradeCard: some View {
         Card("Upgrade ke Pro", icon: "star") {
             Text("Buka semua fitur: pesan di Touch Bar, tasbih & timer fokus di Touch Bar, dan dukungan prioritas.")
-                .foregroundColor(.secondary)
+                .foregroundColor(.redup)
             HStack(spacing: 12) {
                 ForEach(info.plans, id: \.plan) { pl in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(pl.label).font(.headline)
-                        Text(Self.rupiah(pl.price)).font(.system(size: 24, weight: .heavy, design: .rounded))
+                        Text(pl.label).font(Font.j(.headline))
+                        Text(Self.rupiah(pl.price)).font(.jaga(size: 24, weight: .heavy, design: .rounded))
                             .foregroundColor(.jagaGold).neonGlow(.jagaGold, radius: 8)
                         Button("Pilih") {
                             payError = nil
@@ -1213,16 +1248,16 @@ struct AccountPage: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).stroke(Color.neonPurple.opacity(0.6)))
+                    .background(RoundedRectangle(cornerRadius: .sudut(12)).stroke(Color.neonPurple.opacity(0.6)))
                 }
             }
             if let b = bill {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Kode tagihan").foregroundColor(.secondary)
-                        Text(b.code).font(.system(size: 22, weight: .heavy, design: .monospaced))
+                        Text("Kode tagihan").foregroundColor(.redup)
+                        Text(b.code).font(.jaga(size: 22, weight: .heavy, design: .monospaced))
                             .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 8)
-                        Text("· \(b.planLabel) · \(Self.rupiah(b.amount))").font(.headline)
+                        Text("· \(b.planLabel) · \(Self.rupiah(b.amount))").font(Font.j(.headline))
                     }
                     Text(info.payInfo.isEmpty ? "Info pembayaran belum diatur JAGA. Hubungi JAGA lewat WhatsApp." : info.payInfo)
                         .textSelection(.enabled)
@@ -1242,10 +1277,10 @@ struct AccountPage: View {
                         }
                     }
                     Text("Setelah JAGA mengonfirmasi, akunmu otomatis jadi Pro (tunggu sinkron atau klik “Sinkron sekarang”).")
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(Font.j(.caption)).foregroundColor(.redup)
                 }
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.neonPurple.opacity(0.12)))
+                .background(RoundedRectangle(cornerRadius: .sudut(12)).fill(Color.neonPurple.opacity(0.12)))
             }
             if let e = payError { Text(e).foregroundColor(.red) }
         }
@@ -1288,6 +1323,8 @@ struct SettingsPage: View {
     @ObservedObject var store: Store
     @State private var launchAtLogin = false
     @AppStorage(LayarJarvis.kunci) private var jarvis = true
+    @AppStorage("laporan.aktif") private var laporan = true
+    @AppStorage("laporan.menit") private var laporanMenit = 390
 
     var body: some View {
         let g = $store.config.general
@@ -1306,6 +1343,17 @@ struct SettingsPage: View {
                         }
                 }
             }
+            Card("Laporan pagi", icon: "sun.max") {
+                Toggle("Tampilkan isi hari ini setiap pagi di layar bola", isOn: $laporan)
+                if laporan {
+                    DatePicker("Jam", selection: Binding(
+                        get: { Calendar.current.date(bySettingHour: laporanMenit / 60, minute: laporanMenit % 60, second: 0, of: Date()) ?? Date() },
+                        set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0); laporanMenit = (c.hour ?? 6) * 60 + (c.minute ?? 30) }),
+                               displayedComponents: .hourAndMinute).datePickerStyle(.field).frame(maxWidth: 160, alignment: .leading)
+                    Button("Lihat sekarang") { PenjagaLaporan.shared.tampil() }
+                }
+                Text("Kalau Mac sedang tidur pada jam itu, laporannya tampil begitu Mac dibuka.").font(Font.j(.caption)).foregroundColor(.redup)
+            }
             Card("Widget desktop", icon: "square.grid.2x2") {
                 Toggle("Widget waktu sholat", isOn: g.widgetPrayer)
                 Toggle("Widget hari ini (jadwal & tugas)", isOn: g.widgetToday)
@@ -1320,21 +1368,21 @@ struct SettingsPage: View {
                 }.pickerStyle(.segmented).frame(maxWidth: 420)
                 Toggle("Animasi halus (latar bergerak, ikon mengambang)", isOn: g.widgetAnimate)
                 Text("Widget menempel di desktop seperti widget Kalender. Geser untuk memindahkan, klik untuk membuka Jagaku, klik kanan untuk menyembunyikan.")
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(Font.j(.caption)).foregroundColor(.redup)
             }
             Card("Touch Bar", icon: "rectangle.and.hand.point.up.left.fill") {
                 HStack {
                     Text("Lebar banner: \(Int(store.config.general.bannerWidth)) pt")
                     Slider(value: g.bannerWidth, in: 500...1000, step: 10).frame(maxWidth: 300)
                 }
-                Text("Kecilkan kalau tombol “Oke” atau tombol tutup terpotong di Touch Bar.").font(.caption).foregroundColor(.secondary)
+                Text("Kecilkan kalau tombol “Oke” atau tombol tutup terpotong di Touch Bar.").font(Font.j(.caption)).foregroundColor(.redup)
                 HStack {
                     Text("Alarm tampil maksimal: \(Int(store.config.general.alarmSeconds)) detik")
                     Slider(value: g.alarmSeconds, in: 10...300, step: 10).frame(maxWidth: 300)
                 }
             }
             Card("Data", icon: "folder.fill") {
-                Text("Disimpan di: \(store.directory.path)").font(.caption).textSelection(.enabled)
+                Text("Disimpan di: \(store.directory.path)").font(Font.j(.caption)).textSelection(.enabled)
                 Button("Buka folder data") { NSWorkspace.shared.open(store.directory) }
             }
             Card("Tentang", icon: "info.circle.fill") {
@@ -1349,9 +1397,9 @@ struct SettingsPage: View {
 struct ThemePicker: View {
     @AppStorage(JagaTheme.key) private var theme = ""
     var body: some View {
-        Picker("Tema", selection: $theme) {
-            Text("Natural").tag("")
-            Text("Jarvis (gelap, futuristik)").tag("jarvis")
+        Picker("Tema", selection: Binding(get: { theme == "natural" ? "natural" : "" }, set: { theme = $0 })) {
+            Text("Jarvis").tag("")
+            Text("Natural").tag("natural")
         }
         .pickerStyle(.segmented)
     }

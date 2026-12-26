@@ -218,9 +218,9 @@ struct WebPage: View {
             WebJagakuView()
             if pusat.gagal {
                 VStack(spacing: 14) {
-                    Image(systemName: "wifi.slash").font(.system(size: 34)).foregroundColor(.secondary)
-                    Text("Halaman ini butuh internet").font(.title3.bold())
-                    Text("Alarm dan menu bawaan Mac tetap jalan.").foregroundColor(.secondary)
+                    Image(systemName: "wifi.slash").font(.jaga(size: 34)).foregroundColor(.redup)
+                    Text("Halaman ini butuh internet").font(Font.j(.title3).bold())
+                    Text("Alarm dan menu bawaan Mac tetap jalan.").foregroundColor(.redup)
                     HStack {
                         Button("Buka menu Mac", action: openMenu)
                         Button("Coba lagi") { pusat.muat() }

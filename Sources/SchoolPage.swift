@@ -83,8 +83,8 @@ struct SchoolPage: View {
                 } label: {
                     Label(p.name, systemImage: p.role == "guru" ? "graduationcap" : p.role == "kerja" ? "briefcase" : "backpack")
                         .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(on ? Color.neonPurple.opacity(0.35) : Color.neonCard))
-                        .overlay(Capsule().stroke(on ? Color.neonPurple : Color.white.opacity(0.12)))
+                        .background(Kapsul().fill(on ? Color.neonPurple.opacity(0.35) : Color.neonCard))
+                        .overlay(Kapsul().stroke(on ? Color.neonPurple : Color.white.opacity(0.12)))
                 }
                 .buttonStyle(.plain)
             }
@@ -107,7 +107,7 @@ struct SchoolPage: View {
                 Text(isWorker ? "Isi kegiatan rutin (rapat, kunjungan, shift) dan catat tugas kerjaan beserta tenggatnya."
                      : userType == "pelajar" ? "Isi jadwal pelajaranmu, lalu catat PR, tugas dan ujian setelah pelajaran selesai."
                      : userType == "wali" ? "Buat jadwal sekolah anak, atau jadwal mengajar kalau kamu guru."
-                     : "Buat jadwal kerja/harian untuk diri sendiri, jadwal sekolah tiap anak, atau jadwal mengajar sebagai guru.").foregroundColor(.secondary)
+                     : "Buat jadwal kerja/harian untuk diri sendiri, jadwal sekolah tiap anak, atau jadwal mengajar sebagai guru.").foregroundColor(.redup)
                 HStack {
                     if UserType.allows("kerja", type: userType) {
                         Button { addProfile("kerja") } label: { Label("Buat jadwal kerja", systemImage: "briefcase") }
@@ -126,7 +126,7 @@ struct SchoolPage: View {
 
     private var typeCard: some View {
         Card("Kamu menggunakan Jagaku sebagai apa?", icon: "person.crop.circle.badge.questionmark") {
-            Text("Tampilan dan pengingat akan disesuaikan. Bisa diubah kapan saja di menu Akun.").foregroundColor(.secondary)
+            Text("Tampilan dan pengingat akan disesuaikan. Bisa diubah kapan saja di menu Akun.").foregroundColor(.redup)
             HStack {
                 ForEach(UserType.options, id: \.id) { o in
                     Button { sync.setUserType(o.id); selected = nil } label: { Label(o.label, systemImage: o.icon) }
@@ -138,7 +138,7 @@ struct SchoolPage: View {
     private var joinCard: some View {
         Card("Punya kode kelas dari sekolah / bimbel?", icon: "qrcode") {
             Text("Masukkan kode, jadwal kelas langsung masuk dan ikut berubah otomatis bila sekolah mengubahnya.")
-                .foregroundColor(.secondary)
+                .foregroundColor(.redup)
             HStack {
                 TextField("Kode kelas, mis. K7XQ2M", text: $joinCode).frame(maxWidth: 220)
                 Button("Gabung") {
@@ -162,7 +162,7 @@ struct SchoolPage: View {
             HStack {
                 Image(systemName: p.wrappedValue.role == "guru" ? "graduationcap" : p.wrappedValue.role == "kerja" ? "briefcase" : "backpack")
                     .foregroundColor(.neonCyan).neonGlow(.neonCyan, radius: 6)
-                TextField("Nama (mis. Budi kelas 5A)", text: p.name).font(.headline)
+                TextField("Nama (mis. Budi kelas 5A)", text: p.name).font(Font.j(.headline))
                 let roles = [("kerja", "Kerja"), ("murid", "Murid"), ("guru", "Guru")]
                     .filter { UserType.allows($0.0, type: userType) || $0.0 == p.wrappedValue.role }
                 if roles.count > 1 {
@@ -232,7 +232,7 @@ struct SchoolPage: View {
                 }
             }
             if todays.isEmpty {
-                Text("Belum ada pelajaran hari \(dayNames[day - 1]).").foregroundColor(.secondary)
+                Text("Belum ada pelajaran hari \(dayNames[day - 1]).").foregroundColor(.redup)
             }
             ForEach(todays) { l in
                 lessonRow(p, lessonID: l.id, readOnly: prof.isFollowing)
@@ -241,7 +241,7 @@ struct SchoolPage: View {
                 HStack {
                     Button("+ Jam pelajaran") { addLesson(p) }
                     Spacer()
-                    Text("Isi jam seperti 07:00").font(.caption).foregroundColor(.secondary)
+                    Text("Isi jam seperti 07:00").font(Font.j(.caption)).foregroundColor(.redup)
                 }
             }
         }
@@ -261,10 +261,10 @@ struct SchoolPage: View {
         let l = lessonBinding(p, lessonID)
         return HStack(spacing: 8) {
             TextField("07:00", text: l.start).frame(width: 58).disabled(readOnly)
-            Text("–").foregroundColor(.secondary)
+            Text("–").foregroundColor(.redup)
             TextField("07:40", text: l.end).frame(width: 58).disabled(readOnly)
             TextField(p.wrappedValue.role == "guru" ? "Mapel / kelas" : "Mata pelajaran", text: l.subject)
-                .font(.body.weight(.semibold)).disabled(readOnly)
+                .font(Font.j(.body).weight(.semibold)).disabled(readOnly)
             TextField(p.wrappedValue.role == "guru" ? "Kelas" : "Guru", text: l.teacher).frame(width: 120).disabled(readOnly)
             TextField("Ruang", text: l.room).frame(width: 70).disabled(readOnly)
             TextField("Bawa (buku, LKS…)", text: l.books).frame(width: 170)
@@ -326,16 +326,16 @@ struct SchoolPage: View {
                         Button(s) { hwSubject = s }.buttonStyle(.link)
                     }
                 }
-                .font(.caption)
+                .font(Font.j(.caption))
             }
-            if list.isEmpty { Text("Belum ada PR atau ujian.").foregroundColor(.secondary) }
+            if list.isEmpty { Text("Belum ada PR atau ujian.").foregroundColor(.redup) }
             ForEach(list) { h in
                 HStack(spacing: 10) {
                     Button {
                         if let i = store.config.homework.firstIndex(where: { $0.id == h.id }) { store.config.homework[i].done.toggle() }
                     } label: {
                         Image(systemName: h.done ? "checkmark.circle.fill" : "circle")
-                            .font(.title3).foregroundColor(h.done ? .neonGreen : .secondary)
+                            .font(Font.j(.title3)).foregroundColor(h.done ? .neonGreen : .secondary)
                     }
                     .buttonStyle(.plain)
                     Image(systemName: h.kind == "ujian" ? "testtube.2" : "doc.text")
@@ -344,14 +344,14 @@ struct SchoolPage: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(h.kindLabel) · \(h.subject) \(h.title)".trimmingCharacters(in: .whitespaces)).strikethrough(h.done && h.score == nil)
                         Text(dueText(h.due) + (h.dueTime.isEmpty ? "" : " \(h.dueTime)") + (h.fromTeacher.isEmpty ? "" : " · dari \(h.fromTeacher)"))
-                            .font(.caption).foregroundColor(dueColor(h))
+                            .font(Font.j(.caption)).foregroundColor(dueColor(h))
                     }
                     Spacer()
                     if let sc = h.score {
                         Text(sc == sc.rounded() ? String(Int(sc)) : String(format: "%.1f", sc))
-                            .font(.headline.monospacedDigit())
+                            .font(Font.j(.headline).monospacedDigit())
                             .padding(.horizontal, 8).padding(.vertical, 3)
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
+                            .overlay(RoundedRectangle(cornerRadius: .sudut(8)).stroke(Color.secondary.opacity(0.4)))
                             .help("Nilai")
                     }
                     Button(role: .destructive) {
@@ -384,14 +384,14 @@ struct SchoolPage: View {
         let prof = p.wrappedValue
         return Card("Bagikan ke murid / orang tua", icon: "person.3.fill") {
             if prof.isFollowing {
-                Text("Profil ini mengikuti kode kelas, jadi tidak bisa dibagikan ulang.").foregroundColor(.secondary)
+                Text("Profil ini mengikuti kode kelas, jadi tidak bisa dibagikan ulang.").foregroundColor(.redup)
             } else {
                 Text("Untuk guru, sekolah, atau bimbel: bagikan jadwal ini sebagai kode kelas. Murid dan orang tua cukup memasukkan kodenya, dan jadwal ikut berubah saat kamu mengubahnya.")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.redup)
                 if !prof.shareCode.isEmpty {
                     HStack(spacing: 12) {
                         Text(prof.shareCode)
-                            .font(.system(size: 30, weight: .heavy, design: .monospaced))
+                            .font(.jaga(size: 30, weight: .heavy, design: .monospaced))
                             .foregroundColor(.neonGreen).neonGlow(.neonGreen, radius: 12)
                         Button("Salin kode") {
                             NSPasteboard.general.clearContents()
@@ -423,7 +423,7 @@ struct SchoolPage: View {
 
     private var joinInline: some View {
         HStack {
-            Text("Gabung kelas lain:").foregroundColor(.secondary)
+            Text("Gabung kelas lain:").foregroundColor(.redup)
             TextField("Kode kelas", text: $joinCode).frame(width: 140)
             Button("Gabung") {
                 busy = true; joinError = nil
@@ -433,7 +433,7 @@ struct SchoolPage: View {
                 }
             }
             .disabled(busy || joinCode.trimmingCharacters(in: .whitespaces).count < 4)
-            if let e = joinError { Text(e).foregroundColor(.red).font(.caption) }
+            if let e = joinError { Text(e).foregroundColor(.red).font(Font.j(.caption)) }
         }
     }
 }

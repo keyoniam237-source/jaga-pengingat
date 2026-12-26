@@ -1,0 +1,24 @@
+name: Uji tampilan halaman
+on:
+  push:
+    branches: [uji-tampilan]
+concurrency:
+  group: uji-tampilan
+  cancel-in-progress: true
+jobs:
+  tampilan:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Periksa untuk macOS 12
+        run: |
+          xcrun swiftc -typecheck -swift-version 5 -target $(uname -m)-apple-macos12.0 -import-objc-header Sources/TouchBarPrivate.h Sources/*.swift 2>&1 | grep -E "error" | head -40 || true
+      - name: Potret
+        run: |
+          mkdir -p build/snap build/snapshots
+          xcrun swiftc -Onone -swift-version 5 -target $(uname -m)-apple-macos13 -parse-as-library -module-name Snap \
+            -import-objc-header Sources/TouchBarPrivate.h $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift -lsqlite3 \
+            -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -framework Speech -framework AVFoundation -framework Carbon -framework WebKit -o build/snap/snap 2>&1 | grep -A4 "error:" | head -60 || true
+          TZ=Asia/Jakarta SNAP=halaman ./build/snap/snap
+          for f in build/snapshots/h-*.jpg; do b=$(basename "$f" .jpg); base64 -i "$f" | fold -w 120 | sed "s/^/SNAP:$b:/"; done

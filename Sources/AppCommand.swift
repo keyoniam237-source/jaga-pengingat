@@ -19,6 +19,8 @@ enum AppCommand {
         /// percakapan selesai, tidak perlu mendengarkan lagi
         var tutup = false
         var kartu: Kartu?
+        /// kartu berikutnya, ditampilkan berurutan
+        var susul: [Kartu] = []
         var efek: (() -> Void)?
         init(_ s: String, lengkap: Bool = false, jawab: Bool = false, buka: String? = nil, kartu: Kartu? = nil, efek: (() -> Void)? = nil) {
             say = s; self.kartu = kartu; self.lengkap = lengkap; self.jawab = jawab; self.buka = buka; self.efek = efek
@@ -348,6 +350,7 @@ enum AppCommand {
 
     static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if let h = waktu(&c, t, raw, now) { return h }
+        if let h = perintahLaporan(c, t, now) { return h }
         if cocokPola(t, #"^((ya )?(sudah selesai|udah selesai|sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {
             var h = Hasil("Oke.", lengkap: true); h.tutup = true; return h
         }

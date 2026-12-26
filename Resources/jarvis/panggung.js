@@ -79,7 +79,7 @@ function fakta(t,x0,y0,l,tg){const x=W/2,y=y0+tg*.47,p=t/1.1,e=eo(p),R=Math.min(
  c.textAlign='center';c.textBaseline='middle';const f=muat(k.judul,150*S,R*1.55,18,200);c.fillStyle=w(PUTIH,1);c.fillText(sandi(k.judul,p*1.4,3),x,y-10*S);muat(k.sub||'',Math.max(14,26*S),R*1.5,11,300);c.fillStyle=w(REDUP,1);c.fillText(sandi(k.sub||'',p*1.5-.3,9),x,y+f*.62+16*S);c.restore();if(t>.02)bunyi('f','kolom');for(let i=1;i<9;i++)if(t>i*.085)bunyi('f'+i,'tek')}
 
 return{kv,set kirim(f){kirim=f},
- ukur(w_,h_,s){W=w_;H=h_;S=Math.max(.52,s);const r=Math.min(devicePixelRatio||1,W>1700?1.5:2);kv.width=W*r;kv.height=H*r;kv.style.width=W+'px';kv.style.height=H+'px';c.setTransform(r,0,0,r,0,0);if(k)siapkan(k)},
+ ukur(w_,h_,s){W=w_;H=h_;S=Math.max(.52,s);const r=Math.min(devicePixelRatio||1,2);kv.width=W*r;kv.height=H*r;kv.style.width=W+'px';kv.style.height=H+'px';c.setTransform(r,0,0,r,0,0);if(k)siapkan(k)},
  pasang(x){siapkan(x)},
  lama(){return k?total:0},jadwal(){return dur},
  gambar(t,buka,waktu){T=waktu;c.globalAlpha=1;c.clearRect(0,0,W,H);if(!k||buka<=.01)return;c.save();c.globalAlpha=1;const x0=W*.075,l=W*.85,y0=H*(k.macam==='fakta'?.12:.285),tg=H*(k.macam==='fakta'?.62:.40);

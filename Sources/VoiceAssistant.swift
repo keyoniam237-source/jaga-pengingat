@@ -95,7 +95,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     /// Mode senyap ala Jarvis: tanpa jawaban suara & tanpa tulisan — cukup bola berdetak, perintah langsung dikerjakan.
     @AppStorage("voice.silent") var silent = true
     /// Sapaan saat dipanggil ("Hai Jaga" / tepuk tangan)
-    @AppStorage("voice.greeting") var greeting = "Hey, Mister Aim."
+    @AppStorage("voice.greeting") var greeting = "Halo Aim"
 
     private func notify(_ title: String, _ detail: String, _ symbol: String) {
         if !silent { onStatus?(title, detail, symbol) }
@@ -113,6 +113,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     override init() {
         super.init()
         synth.delegate = self
+        if greeting.hasPrefix("Hey, Mister") { greeting = "Halo Aim" }   // sapaan bawaan yang lama
         // jendela dibuka, ditutup, atau tertutup aplikasi lain → pilih lagi bola mana yang tampil
         NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main) { [weak self] n in
             if !(n.object is NSPanel) { self?.segarkanBola() }
@@ -619,6 +620,12 @@ final class VoiceAssistant: NSObject, ObservableObject {
                 selesaiDiam()
                 return
             }
+            if !Jaringan.shared.online {
+                entries.append(Entry(fromUser: false, text: "Yang ini butuh internet. Jadwal, tugas, sholat, latihan, dan catatan tetap bisa."))
+                Bunyi.galat.main()
+                selesaiDiam()
+                return
+            }
             run(prompt: t, allowPush: false)
         }
     }
@@ -870,7 +877,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private func beginAudio() {
         guard phase == .idle || phase == .speaking else { return }
         if !Jaringan.shared.online, recognizer?.supportsOnDeviceRecognition != true {
-            lastError = "Perintah suara butuh internet di Mac ini."
+            lastError = "Tidak ada internet. Ketik saja perintahnya di sini, lalu tekan Enter."
             notify("Asisten", "Perintah suara butuh internet di Mac ini.", "wifi.slash")
             Bunyi.galat.main()
             return
@@ -1071,12 +1078,12 @@ struct VoicePage: View {
                 Toggle("Mode senyap ala Jarvis: tidak menjawab dengan suara atau tulisan, cukup bola berdetak lalu dikerjakan", isOn: va.$silent)
                 HStack {
                     Text("Sapaan saat dipanggil")
-                    TextField("Hey, Mister Aim.", text: va.$greeting).textFieldStyle(.roundedBorder)
+                    TextField("Halo Aim", text: va.$greeting).textFieldStyle(.roundedBorder)
                 }
                 if !va.silent {
                     Toggle("Bacakan jawaban dengan suara", isOn: va.$speakReplies)
                 }
-                Text(va.suaraOffline ? "Suara tanpa internet: bisa di Mac ini." : "Suara tanpa internet: belum bisa di Mac ini, pengenal bahasa Indonesia dari macOS butuh internet. Jadwal, alarm, dan layar utama tetap jalan tanpa internet.")
+                Text(va.suaraOffline ? "Suara tanpa internet: bisa di Mac ini." : "Suara tanpa internet: belum bisa di Mac ini, pengenal bahasa Indonesia dari macOS butuh internet. Tanpa internet, ketik perintahnya di layar utama lalu tekan Enter; hasilnya sama.")
                     .font(.caption).foregroundColor(.secondary)
                 Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
                 if va.followUp {

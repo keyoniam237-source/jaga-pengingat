@@ -1,7 +1,7 @@
 'use strict';
 // Ikon menu bergaya hologram: garis cahaya di dalam cincin HUD yang berputar. Gambar sendiri, kotak 24×24.
 const Ikon=(()=>{
-const N=360,G=[];const C='111,211,245',P='232,250,255',E='242,193,78';
+const N=560,G=[];const C='111,211,245',P='232,250,255',E='242,193,78';
 const bulat=(c,x,y,w,h,r)=>{c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 const gr=(c,...p)=>{c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1])};
 // tiap ikon: [bentuk utama (diberi isi tipis), garis detail, titik terang]

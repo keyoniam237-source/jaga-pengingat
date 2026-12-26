@@ -134,6 +134,9 @@ enum AppCommand {
         // ejaan yang sering keluar dari pengenal suara
         t = buang(t, #"(^|\s)(solat|shalat|salat|sholad|sholah)(nya|ku)?(?=\s|$)"#, " sholat$3 ")
         if cocokPola(t, "gerakan|latihan|jadwal|program|jam berapa|hari ini|besok") { t = buang(t, #"(^|\s)(game|gim|jim|jym|gem|gymnya)(?=\s|$)"#, " gym ") }
+        t = buang(t, #"(^|\s)reminders?(nya|ku)?(?=\s|$)"#, " pengingat$2 ")
+        // "pengingatku hari ini apa aja" = minta isi jadwalnya
+        if cocokPola(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?( (hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b.*)? apa (aja|saja)"#) { t = buang(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?(?=\s)"#, "jadwal") }
         // campuran bahasa Inggris yang sering dipakai
         t = buang(t, #"(^|\s)(so |to me |my )*(show|tell) (to )?me "#, " tampilkan ")
         t = buang(t, #"(^|\s)(my schedule|schedule|my agenda)(?=\s|$)"#, " jadwal ")
@@ -745,6 +748,9 @@ enum AppCommand {
             return ubahJadwal(&c, "\(g[2]!.hasPrefix("maju") ? "majukan" : "undur") \(g[1]!) \(g[3]!)", raw, now)
         }
         // "sarapan jadi jam 7", "gym besok pindah ke jam 9"
+        // "tidurnya ganti jam 10 malam" → "tidurnya jadi jam 10 malam"
+        let kal = cocokPola(kal, #"^(ubah|ganti|geser|pindah|undur|mundur|maju|atur|set)"#) ? kal
+            : buang(kal, #" (?:di)?(?:ganti|ubah|geser|pindah|pindahin|gantiin)(?: ke| jadi)? (?=(jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu) ?)"#, " jadi ")
         let t0 = cocokPola(kal, #"^\S.* (jadi|pindah ke|dipindah ke|geser ke|digeser ke|diganti ke|diganti jadi|diundur ke|mundur ke|maju ke|dimajukan ke) (jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu)"#)
             && !cocokPola(kal, #"^(ubah|ganti|geser|pindah|undur|mundur|maju|atur|set)"#)
             ? "ubah " + buang(kal, #" (?:di)?(?:pindah|geser|ganti|undur|mundur|maju|majukan) (ke|jadi) "#, " $1 ") : kal

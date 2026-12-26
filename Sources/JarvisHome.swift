@@ -93,6 +93,7 @@ struct JarvisHome: NSViewRepresentable {
             case let b where b.hasPrefix("bunyi:"): Bunyi(rawValue: String(b.dropFirst(6)))?.main()
             case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": va.batalDengar()
+            case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)))
             case "menu": va.batalDengar(); induk.menu()
             case "belanja": va.batalDengar(); NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil)
             case "jadwal": va.batalDengar(); induk.buka(.schedule)
@@ -134,13 +135,45 @@ struct JarvisHome: NSViewRepresentable {
             s.replacingOccurrences(of: #"\s*\(.*?\)"#, with: "", options: .regularExpression).replacingOccurrences(of: " · ", with: " ")
         }
 
+        /// Belanja sengaja tidak ditampilkan di layar utama (tetap bisa ditanya lewat suara).
+        static func soalBelanja(_ s: String) -> Bool { s.range(of: "belanja", options: .caseInsensitive) != nil }
+
+        /// Agenda yang tersisa hari ini: latihan, sholat, jadwal harian, dan reminder. Tiap baris [jam, judul, jenis].
+        static func agenda(_ cfg: AppConfig, _ semua: [AgendaItem], now: Date) -> [[String]] {
+            let cal = Calendar.current
+            let gymRem = Set(cfg.reminders.filter { $0.gymPlan != nil }.map { "r-\($0.id)-" })
+            var baris: [(Date, String, String)] = []
+            for a in semua where !soalBelanja(a.title) {
+                if a.kind == .prayer {
+                    // jam sholatnya, bukan jam pengingatnya
+                    let maju = a.id.hasPrefix("p-buka") ? 0 : Double(cfg.prayer.minutesBefore) * 60
+                    let nama = a.title.replacingOccurrences(of: #"^(Waktunya |\d+ menit lagi )"#, with: "", options: .regularExpression)
+                    baris.append((a.date.addingTimeInterval(maju), nama.prefix(1).uppercased() + nama.dropFirst(), "sholat"))
+                } else {
+                    let gym = gymRem.contains { a.id.hasPrefix($0) } || a.title.range(of: #"^(gym|latihan|siap-siap gym)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+                    baris.append((a.date, judul(a.title), gym ? "gym" : a.title.range(of: #"\b(minum|camilan)\b"#, options: [.regularExpression, .caseInsensitive]) != nil ? "ringan" : ""))
+                }
+            }
+            // jadwal latihan yang pengingatnya mati tetap ditampilkan
+            let w = cal.component(.weekday, from: now)
+            for g in cfg.gymPlans where g.days.contains(w) && !cfg.reminders.contains(where: { $0.enabled && $0.gymPlan == g.id.uuidString.lowercased() }) {
+                if let d = cal.date(bySettingHour: g.hour, minute: g.minute, second: 0, of: now) { baris.append((d, g.name, "gym")) }
+            }
+            return baris.filter { $0.0 > now }.sorted { $0.0 < $1.0 }.map { [hm.string(from: $0.0), $0.1, $0.2] }
+        }
+
         static func isi(_ store: Store, _ actions: AppActions, now: Date = Date()) -> [String: Any] {
             let cal = Calendar.current, cfg = store.config
             let besok = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now))!
-            let hariIni = actions.agendaFor(now).first { $0.date > now && $0.kind != .prayer }
-            let next = hariIni ?? actions.agendaFor(besok).first { $0.kind != .prayer }
+            let sekarang = actions.agendaFor(now)
+            let hariIni = sekarang.first { $0.date > now && $0.kind != .prayer && !soalBelanja($0.title) }
+            let next = hariIni ?? actions.agendaFor(besok).first { $0.kind != .prayer && !soalBelanja($0.title) }
             var out: [String: Any] = [:]
-            if let n = next { out["next"] = ["judul": judul(n.title), "ts": n.date.timeIntervalSince1970 * 1000] } else { out["next"] = NSNull() }
+            // "Berikutnya" harus sama dengan baris teratas agenda, termasuk sholat
+            let sholatDulu = sekarang.first { $0.kind == .prayer && $0.date > now }
+            if let s = sholatDulu, s.date.addingTimeInterval(Double(cfg.prayer.minutesBefore) * 60) <= (hariIni?.date ?? .distantFuture), let b = agenda(cfg, sekarang, now: now).first {
+                out["next"] = ["judul": b[1], "ts": s.date.addingTimeInterval(s.id.hasPrefix("p-buka") ? 0 : Double(cfg.prayer.minutesBefore) * 60).timeIntervalSince1970 * 1000]
+            } else if let n = next { out["next"] = ["judul": judul(n.title), "ts": n.date.timeIntervalSince1970 * 1000] } else { out["next"] = NSNull() }
 
             let jadwal = next.map { (hariIni == nil ? "Besok " : "") + hm.string(from: $0.date) + ", " + judul($0.title) } ?? "Belum ada"
             var belanja = "Daftar belanja"
@@ -157,6 +190,7 @@ struct JarvisHome: NSViewRepresentable {
                 return cfg.gymPlans.filter { $0.days.contains(w) }.min { $0.hour * 60 + $0.minute < $1.hour * 60 + $1.minute }
             }
             let gym = latihan(now).map { "\($0.name), \($0.exercises.count) gerakan" } ?? latihan(besok).map { "Besok \($0.name)" } ?? "Libur hari ini"
+            out["agenda"] = agenda(cfg, sekarang, now: now)
             out["item"] = [jadwal, belanja, n == 0 ? "Sudah beres" : "\(n) belum selesai", sholat, gym]
             return out
         }

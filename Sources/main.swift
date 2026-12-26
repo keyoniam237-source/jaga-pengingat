@@ -48,6 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         widgets.refresh()
         checkHomeworkCelebration()
 
+        NotificationCenter.default.addObserver(forName: .jagaBukaBelanja, object: nil, queue: .main) { [weak self] _ in
+            WebCenter.shared.sync = self?.sync
+            WebCenter.shared.bukaBelanja()
+            self?.router.page = .web
+        }
         NotificationCenter.default.addObserver(forName: .jagaConfigChanged, object: nil, queue: .main) { [weak self] _ in
             self?.configChanged()
         }

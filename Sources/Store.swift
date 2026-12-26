@@ -2,6 +2,7 @@ import Foundation
 
 extension Notification.Name {
     static let jagaConfigChanged = Notification.Name("JagaConfigChanged")
+    static let jagaBukaBelanja = Notification.Name("JagaBukaBelanja")
 }
 
 /// Satu perubahan lokal yang menunggu dikirim ke server.

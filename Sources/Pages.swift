@@ -293,6 +293,13 @@ struct AlarmRow: View {
                 .font(.system(size: 12.5)).foregroundColor(.secondary)
             }
             Spacer(minLength: 8)
+            if r.title.hasPrefix("Belanja") {
+                Button { NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil) } label: {
+                    Label("Centang barang", systemImage: "checklist").font(.system(size: 12.5, weight: .semibold))
+                        .foregroundColor(AlarmStyle.blue).padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(Capsule().fill(AlarmStyle.blue.opacity(0.12)))
+                }.buttonStyle(.plain).help("Buka daftar belanja, centang barang satu per satu")
+            }
             if hover {
                 HStack(spacing: 6) {
                     iconBtn("play.fill", "Tes bunyi dan banner", onTest)

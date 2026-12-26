@@ -74,6 +74,24 @@ final class WebCenter: NSObject, ObservableObject {
         if gagal || sync?.sesiWeb()?["key"] != kunciDipakai || Date().timeIntervalSince(dimuat) > 15 * 60 { muat() }
     }
 
+    private var mauBelanja = false
+    /// Buka halaman Jadwal > Belanja di website (daftar barang yang bisa dicentang satu per satu).
+    func bukaBelanja() {
+        if web != nil, !gagal, Date().timeIntervalSince(dimuat) < 120 { keBelanja(); return }
+        mauBelanja = true
+        if web != nil { muat() }
+    }
+    private func keBelanja() {
+        mauBelanja = false
+        js("""
+            (function () { var n = 0, t = setInterval(function () {
+              var a = document.querySelector('nav [data-tab="sched"]'); if (a) a.click();
+              var b = document.querySelector('[data-stab="belanja"]'); if (b) b.click();
+              if (b || ++n > 40) clearInterval(t);
+            }, 250); })();
+            """)
+    }
+
     private func js(_ kode: String) { web?.evaluateJavaScript(kode, completionHandler: nil) }
 
     private func kirimSuara() {
@@ -129,6 +147,7 @@ extension WebCenter: WKScriptMessageHandler {
 
 extension WebCenter: WKNavigationDelegate, WKUIDelegate {
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { tandaiGagal(e) }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { if mauBelanja { keBelanja() } }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { tandaiGagal(e) }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { muat() }
 

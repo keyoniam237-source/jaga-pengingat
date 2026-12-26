@@ -1,0 +1,10 @@
+Ilustrasi gerakan di folder ini
+
+Sumber : Workout Guide oleh Bryl Lim, https://github.com/bryllim/workout-guide
+Asal   : Everkinetic, https://github.com/everkinetic/data
+Lisensi: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+         https://creativecommons.org/licenses/by-sa/4.0/
+
+Perubahan untuk Jagaku: diambil dua pose dari tiap gerakan, koordinatnya dibulatkan, posisi sebagian pose
+disejajarkan, disimpan sebagai data garis, dan diwarnai ulang saat ditampilkan.
+Berkas ilustrasi hasil ubahan di folder ini tetap berlisensi CC BY-SA 4.0. Kode aplikasi Jagaku tidak termasuk.

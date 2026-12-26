@@ -121,6 +121,7 @@ struct GymPage: View {
     @State private var logging: GymPlan?
     @State private var exName = ""
     @State private var showBody = false
+    @State private var peraga: GymPlan?
     @State private var showProfile = false
     @State private var quickW = ""
     @State private var quickErr: String?
@@ -138,6 +139,7 @@ struct GymPage: View {
             bodyCard
         }
         .sheet(item: $editing) { p in PlanEditor(plan: p, isNew: !store.config.gymPlans.contains { $0.id == p.id }, onSave: savePlan, onDelete: deletePlan, onClose: { editing = nil }) }
+        .sheet(item: $peraga) { p in PeragaanSheet(judul: p.name, isi: p.exercises) { peraga = nil } }
         .sheet(item: $logging) { p in WorkoutLogger(plan: p, history: workouts, onSave: { log in upsertLog(log); exName = log.ex.first?.name ?? exName; logging = nil }, onClose: { logging = nil }) }
         .sheet(isPresented: $showProfile) {
             ProfileEditor(profile: store.config.body, last: calc) { b, w, wa, ne, hi in
@@ -164,8 +166,10 @@ struct GymPage: View {
                         Text("\(p.timeText) · \(p.exercises.count) gerakan\(done != nil ? " · ✓ selesai, volume \(fmt0(done!.volume)) kg" : "")").font(Font.j(.caption)).foregroundColor(.redup)
                     }
                     Spacer()
+                    if p.exercises.contains(where: { !Gerakan.cari($0.name).isEmpty }) { Button("Contoh gerakan") { peraga = p } }
                     Button(done == nil ? "Mulai latihan" : "Ubah catatan") { logging = p }
                 }
+                DeretGerakan(ex: p.exercises, ukuran: 74) { peraga = p }
             }
         }
     }
@@ -181,6 +185,7 @@ struct GymPage: View {
                             .font(Font.j(.caption)).foregroundColor(.redup).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
+                    Button("Contoh") { peraga = p }.disabled(!p.exercises.contains { !Gerakan.cari($0.name).isEmpty })
                     Button("Catat") { logging = p }
                     Button("Ubah") { editing = p }
                 }
@@ -492,6 +497,7 @@ private struct WorkoutLogger: View {
                     ForEach($items) { $e in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
+                                if let g = Gerakan.cari(e.name).first { HologramGerak(slug: g.slug, gerak: true).frame(width: 64, height: 64) }
                                 Text(e.name).fontWeight(.semibold)
                                 Spacer()
                                 Button("✓ Sesuai target") { for i in e.rows.indices { if e.rows[i].r.isEmpty { e.rows[i].r = e.rows[i].pr }; if e.rows[i].w.isEmpty { e.rows[i].w = e.rows[i].pw } } }

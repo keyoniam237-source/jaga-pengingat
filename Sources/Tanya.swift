@@ -96,7 +96,9 @@ extension AppCommand {
                 let jm = khusus.map { inti($0.title) } ?? p.map { "jam \(pukul($0.hour, $0.minute))" }.joined(separator: " dan ")
                 let sb = sebutHari(hr, now: now)
                 let b = p.flatMap { g in g.exercises.map { e in [e.name, e.sets <= 1 && e.reps <= 1 ? "" : "\(e.sets) × \(e.reps)" + (e.weight > 0 ? ", \(angkaId(e.weight)) kg" : ""), ""] } }
-                return kartu(Kartu(judul: p.map(\.name).joined(separator: " + "), sub: (lain ? "Hari ini libur, berikutnya " : "") + "\(lain ? sb : sb.prefix(1).uppercased() + sb.dropFirst()), \(jm)", jenis: "harga", baris: b))
+                var hs = kartu(Kartu(judul: p.map(\.name).joined(separator: " + "), sub: (lain ? "Hari ini libur, berikutnya " : "") + "\(lain ? sb : sb.prefix(1).uppercased() + sb.dropFirst()), \(jm)", jenis: "harga", baris: b))
+                if let g = kartuGerakan(p.map(\.name).joined(separator: " + "), "Contoh gerakan", p.flatMap(\.exercises)) { hs.susul = [g] }   // disusul peragaannya
+                return hs
             }
         }
 

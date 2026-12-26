@@ -269,6 +269,14 @@ func semuaHalaman() {
     router.page = nil; router.semua = false; tunggu(9)
     if let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-utama.jpg")); print("ok utama", g.width) }
     router.page = .web; tunggu(4); foto("web"); router.page = .todo; foto("todo2")
+    // peragaan gerakan: lembar di halaman Gym dan kartu di layar bola
+    do { let sv = NSHostingView(rootView: PeragaanSheet(judul: "Push", isi: ex, tutup: {}).gayaJaga().preferredColorScheme(.dark)); sv.frame = NSRect(origin: .zero, size: sv.fittingSize)
+        let w2 = NSWindow(contentRect: sv.frame, styleMask: [.titled], backing: .buffered, defer: false); w2.contentView = sv; w2.orderFrontRegardless(); tunggu(2)
+        if let c = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w2.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: c).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-peraga.jpg")); print("ok peraga", c.width) }
+        w2.orderOut(nil) }
+    router.page = nil; tunggu(3); if let h = AppCommand.jalankan("contoh gerakan push") { VoiceAssistant.shared.sampaikan(h, ulang: false) }; tunggu(5)
+    if let c = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: c).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-gerak.jpg")); print("ok gerak", c.width) }
+    tunggu(1)
     router.page = nil; router.semua = false; tunggu(4)
     // laporan pagi: urutan kartunya
     let pagi = Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: Date())!

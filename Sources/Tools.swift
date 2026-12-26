@@ -30,6 +30,7 @@ final class TasbihModel: ObservableObject {
 
     var label: String { freeMode ? "Dzikir" : Self.phases[phaseIndex].text }
     var target: Int { freeMode ? 0 : Self.phases[phaseIndex].target }
+    var maju: Double { freeMode ? Double(count % 100) / 100 : target > 0 ? Double(count) / Double(target) : 0 }
     var countText: String { freeMode ? "\(count)" : "\(count)/\(target)" }
 
     func tap() {

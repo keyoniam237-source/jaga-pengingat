@@ -788,17 +788,22 @@ struct TasbihPage: View {
             HStack(alignment: .top, spacing: 24) {
                 Button(action: { tasbih.tap() }) {
                     ZStack {
-                        Circle()
-                            .fill(LinearGradient(colors: [Color(red: 0.2, green: 0.5, blue: 0.3), .jagaNavy],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 240, height: 240)
-                            .shadow(radius: 8)
+                        if JagaTheme.jarvis {
+                            CincinJarvis(maju: tasbih.maju)
+                        } else {
+                            Circle()
+                                .fill(LinearGradient(colors: [Color(red: 0.2, green: 0.5, blue: 0.3), .jagaNavy],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .shadow(radius: 8)
+                        }
                         VStack(spacing: 6) {
                             Text(tasbih.label).font(Font.j(.title2).weight(.semibold))
                             Text(tasbih.countText).font(.jaga(size: 50, weight: .bold, design: .rounded)).monospacedDigit()
                         }
                         .foregroundColor(.white)
                     }
+                    .frame(width: 240, height: 240)
+                    .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.space, modifiers: [])
@@ -831,12 +836,16 @@ struct FocusPage: View {
             ProGate(sync: sync, feature: "Timer fokus", router: router) {
                 HStack(alignment: .center, spacing: 28) {
                     ZStack {
-                        Circle().stroke(Color.primary.opacity(0.1), lineWidth: 14)
-                        Circle()
-                            .trim(from: 0, to: focus.running ? focus.progress : 0)
-                            .stroke(focus.mode == .focus ? Color.orange : Color.green,
-                                    style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
+                        if JagaTheme.jarvis {
+                            CincinJarvis(maju: focus.running ? focus.progress : 0, warna: focus.running && focus.mode != .focus ? .emasJ : .cahaya)
+                        } else {
+                            Circle().stroke(Color.primary.opacity(0.1), lineWidth: 14)
+                            Circle()
+                                .trim(from: 0, to: focus.running ? focus.progress : 0)
+                                .stroke(focus.mode == .focus ? Color.orange : Color.green,
+                                        style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
                         VStack {
                             Text(focus.running ? focus.modeLabel : "Siap")
                                 .foregroundColor(.redup)

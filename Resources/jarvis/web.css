@@ -1,0 +1,31 @@
+/* Tema Jarvis untuk Jagaku Web di dalam aplikasi Mac. Website aslinya tidak berubah. */
+:root[data-theme=dark]{--bg:#04070b!important;--card:rgba(13,31,43,.62)!important;--card2:#0a1720!important;--ink:#e8f3f8!important;--mute:#8ca8bb!important;--muted:#8ca8bb!important;--line:rgba(111,211,245,.18)!important;--navy:#17465a!important;--blue:#6fd3f5!important;--cyan:#6fd3f5!important;--gold:#f2c14e!important;--green:#6fe0b8!important;--brick:#ff9d8a!important;--bad:#ff7d6b!important;--field:rgba(111,211,245,.06)!important}
+body{font-family:Sora,system-ui,sans-serif!important;font-weight:300;background:radial-gradient(90% 60% at 50% 112%,rgba(20,58,78,.8),transparent 70%) fixed,#04070b!important}
+b,strong,h2,th,.btn,.chip,.badge,.seg button,.lnk,.tm,.ls,.due,.les .ls,.score,.kinds button,.tl .next .t,.tl time,nav button.on{font-weight:400!important}
+h1,.big,.stat b,.gst b,.gsum b,.plan b,.dis-top>b{font-weight:200!important;letter-spacing:0!important}
+.card,.hero,.stat,.gst,.gsum>div,.tile,.jaga,.bubble,.plan,.bill,.mascot,.ctxbar,.demo,.les,.focus,.tcard,.tdcol,.gex,.glog,.pk,.invite,.dis-msg,.dis-gift,.btn,.chip,.seg,.seg button,.badge,.due,.score,.shb,.days button,.utp button,.kinds button,.lbadge,.lbtns button,.tc-done,.sOk,.bar,.bar span,.jaga-st>span,.dis-streak,.dis-bar i,input:not([type=checkbox]):not([type=radio]),select,textarea,#toast{border-radius:3px!important}
+.card,.jaga,.hero,.tile,.stat,.bubble,.sheet>div{background-image:linear-gradient(#6fd3f5,#6fd3f5)!important;background-size:26px 2px!important;background-repeat:no-repeat!important;box-shadow:none!important}
+.hero{background-color:rgba(18,48,64,.72)!important;border:1px solid var(--line)}
+.hero h1{color:#f2c14e!important}
+.sheet>div{border-radius:4px 4px 0 0!important;border:1px solid var(--line)}
+.sheet{background:rgba(2,5,8,.72)!important}
+.btn{background:rgba(111,211,245,.12)!important;border:1px solid rgba(111,211,245,.38)!important;color:#6fd3f5!important}
+.btn:hover{background:rgba(111,211,245,.2)!important}
+.btn.cyan,.fab{background:#6fd3f5!important;color:#050f17!important;box-shadow:0 0 22px rgba(111,211,245,.28)!important}
+.btn.red{background:none!important;border-color:var(--bad)!important;color:var(--bad)!important}
+.fab{border-radius:50%!important}
+.chip.on,.days button.on,.seg button.on,.seg button[aria-selected=true]{background:#6fd3f5!important;border-color:#6fd3f5!important;color:#050f17!important}
+.badge{background:rgba(111,224,184,.12)!important}.badge.warn,.due.warm{background:rgba(242,193,78,.12)!important}.badge.bad{background:rgba(255,125,107,.14)!important}.badge.sh{background:rgba(111,211,245,.12)!important}
+.demo,.bill,.mascot,.ctxbar,.tdcol{background-color:rgba(111,211,245,.05)!important}
+.demo{color:#f2c14e!important;border-color:rgba(242,193,78,.3)!important}
+input:not([type=checkbox]):not([type=radio]),select,textarea{background-color:rgba(111,211,245,.06)!important;border-color:rgba(111,211,245,.24)!important;color:#e8f3f8!important;-webkit-text-fill-color:#e8f3f8!important}
+.tl .e .ic,.row>.ic,.utp button .ic,nav button .ic,.tl-k .ic,.seg .ic,h2>.ic{background:rgba(111,211,245,.08)!important;border:1px solid rgba(111,211,245,.34)!important;border-radius:50%!important;color:#6fd3f5!important;box-shadow:none!important}
+nav{background:#050a0f!important}
+:is(.seg button.on,.seg button[aria-selected=true],.chip.on) .ic{color:#050f17!important;border-color:rgba(5,15,23,.4)!important}
+nav button.on .ic{background:rgba(111,211,245,.22)!important;box-shadow:0 0 16px rgba(111,211,245,.3)!important}
+.sw{background:rgba(140,168,187,.28)}.sw.on{background:#6fd3f5!important}
+.chk.on{color:#050f17!important;background:#6fd3f5!important;border-color:#6fd3f5!important}
+.code{color:#6fd3f5!important}
+@media (prefers-reduced-motion:no-preference){.card,.hero,.tile,.jaga{animation:jvMuncul .5s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes jvMuncul{from{opacity:0;background-size:0 2px}}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(111,211,245,.22);border-radius:4px}::-webkit-scrollbar-track{background:transparent}

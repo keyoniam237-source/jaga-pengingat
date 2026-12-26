@@ -63,10 +63,38 @@ final class WebCenter: NSObject, ObservableObject {
               } catch (e) {}
             })();
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if let gaya = Self.skripGaya() { skrip.addUserScript(WKUserScript(source: gaya, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
+        w.underPageBackgroundColor = JagaTheme.jarvis ? NSColor(red: 0.016, green: 0.029, blue: 0.045, alpha: 1) : nil
         gagal = false
         dasbor = false
         dimuat = Date()
         w.load(URLRequest(url: Self.alamat, cachePolicy: .reloadRevalidatingCacheData, timeoutInterval: 20))
+    }
+
+    /// Tema Jarvis dipasang di sini saja; websitenya sendiri tidak diubah.
+    static func skripGaya() -> String? {
+        guard JagaTheme.jarvis else { return nil }
+        let dir = (WidgetAssets.directory.map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL)?.appendingPathComponent("jarvis")
+        guard let dir = dir, var css = try? String(contentsOf: dir.appendingPathComponent("web.css"), encoding: .utf8) else { return nil }
+        for (n, b) in [("200", "200"), ("300", "300"), ("400", "400 800")] {
+            if let d = try? Data(contentsOf: dir.appendingPathComponent("sora-latin-\(n)-normal.woff2")) {
+                css += "@font-face{font-family:Sora;font-weight:\(b);src:url(data:font/woff2;base64,\(d.base64EncodedString())) format('woff2')}"
+            }
+        }
+        guard let j = try? JSONSerialization.data(withJSONObject: [css]), let isi = String(data: j, encoding: .utf8) else { return nil }
+        return """
+            (function () {
+              if (location.protocol !== 'https:' || location.hostname !== '\(host)') return;
+              var css = \(isi)[0], pasang = function () {
+                var r = document.documentElement; if (!r) return;
+                if (r.dataset.theme !== 'dark') r.dataset.theme = 'dark';
+                if (!document.getElementById('jagaku-jarvis')) {
+                  var s = document.createElement('style'); s.id = 'jagaku-jarvis'; s.textContent = css; (document.head || r).appendChild(s);
+                }
+              };
+              pasang(); document.addEventListener('DOMContentLoaded', pasang);
+            })();
+            """
     }
 
     /// Dipanggil saat halaman dibuka lagi: ambil versi terbaru kalau sudah agak lama.

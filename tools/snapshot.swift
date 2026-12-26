@@ -256,29 +256,9 @@ func semuaHalaman() {
         if let d = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.72]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n, rep.pixelsWide) }
     }
     foto("todo")
-    for p in [Page.home, .schedule, .gym, .school, .prayer, .tasbih, .focus, .notif, .voice, .account, .settings, .sunnah] { router.page = p; foto(p.rawValue) }
+    for p in [Page.web, .quran, .home, .schedule, .gym, .school, .prayer, .tasbih, .focus, .notif, .voice, .account, .settings, .sunnah] { router.page = p; foto(p.rawValue) }
     router.semua = true; router.page = nil; foto("menu")
-    // film: perpindahan antar halaman, direkam dari jendela ini sendiri
-    let fd = "build/film"; try? FileManager.default.createDirectory(atPath: fd, withIntermediateDirectories: true)
-    var no = 0, waktu = "", mulai = Date()
-    func rekam(_ d: Double) {
-        let a = Date().addingTimeInterval(d)
-        while Date() < a {
-            let t0 = Date(); tunggu(0.012)
-            guard let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .nominalResolution]) else { continue }
-            if let j = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.66]) {
-                try? j.write(to: URL(fileURLWithPath: fd + String(format: "/%05d.jpg", no))); waktu += String(format: "%05d %.3f\n", no, t0.timeIntervalSince(mulai)); no += 1
-            }
-        }
-    }
-    router.semua = true; router.page = nil; tunggu(1); mulai = Date()
-    rekam(2.2)
-    for p in [Page.todo, .home, .schedule, .gym, .prayer, .tasbih, .focus, .voice, .settings] {
-        withAnimation(.easeOut(duration: 0.28)) { router.page = p }; rekam(2.6)
-        if p == .todo { store.config.todos[1].toggle(today: Store.todayKey); rekam(1.2) }
-    }
-    withAnimation(.easeOut(duration: 0.28)) { router.page = nil }; rekam(2.4)
-    try? waktu.write(toFile: fd + "/waktu.txt", atomically: true, encoding: .utf8); print("FILM", no)
+    router.page = .web; tunggu(4); foto("web")
     router.page = nil; router.semua = false; tunggu(4)
     // laporan pagi: urutan kartunya
     let pagi = Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: Date())!

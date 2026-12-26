@@ -288,3 +288,23 @@ extension View {
         } else { self }
     }
 }
+
+// MARK: Cincin angka besar (Tasbih, Timer fokus)
+
+/// Cincin ukur dengan garis kemajuan yang menyala, seperti cincin di layar bola.
+struct CincinJarvis: View {
+    var maju: Double
+    var warna: Color = .cahaya
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.cahaya.opacity(0.35), style: StrokeStyle(lineWidth: 7, dash: [1, 7.4])).padding(4)
+            Circle().stroke(Color.cahaya.opacity(0.14), lineWidth: 1).padding(18)
+            Circle().trim(from: 0, to: CGFloat(min(max(maju, 0), 1)))
+                .stroke(warna, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90)).padding(18)
+                .shadow(color: warna.opacity(0.8), radius: 7)
+                .animation(.easeOut(duration: 0.3), value: maju)
+            Circle().fill(RadialGradient(colors: [Color.cahaya.opacity(0.13), .clear], center: .center, startRadius: 0, endRadius: 100)).padding(24)
+        }
+    }
+}

@@ -3,7 +3,7 @@
 @font-face{font-family:Amiri;src:url(amiri.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:#ececec;--card:#fff;--ink:#12294d;--soft:#4c5b74;--line:#d5dbe4;--teal:#0b6b66;--teal2:#0b4f4b;--gold:#f5b921;--ongold:#12294d;--pick:#e3f0ee;--paper:#fffdf5;--red:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#1e1e1e;--card:#2a2b2e;--ink:#f1f3f7;--soft:#b3bccb;--line:#43474f;--teal:#63c7bf;--teal2:#0b4f4b;--pick:#1f403e;--paper:#23241f;--red:#c9382f}}
-:root[data-tema=jarvis]{--bg:#040913;--card:#0a1729;--line:#1c4c62;--teal:#38dbff;--teal2:#06303f;--pick:#0c3040;--paper:#07121f;--gold:#ffc74d}
+:root[data-tema=jarvis]{color-scheme:dark;--bg:#04070b;--card:rgba(13,31,43,.62);--ink:#e8f3f8;--soft:#8ca8bb;--line:rgba(111,211,245,.2);--teal:#6fd3f5;--teal2:rgba(111,211,245,.16);--pick:rgba(111,211,245,.13);--paper:#070f16;--gold:#f2c14e;--ongold:#050f17;--red:#ff7d6b}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;-webkit-user-select:none;user-select:none;cursor:default}
 #app{height:100%}
@@ -209,3 +209,29 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 .sa p .tunggu{color:var(--soft);letter-spacing:4px}
 .kosong-simak{margin:40px 0;text-align:center;color:var(--soft);font-size:16px}
 @media (prefers-reduced-motion: reduce){.sa p span.muncul{animation:none}}
+
+/* Tema Jarvis (aplikasi Mac): sama dengan layar bola */
+@font-face{font-family:Sora;font-weight:200;src:url(sora-latin-200-normal.woff2) format('woff2')}
+@font-face{font-family:Sora;font-weight:300;src:url(sora-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:Sora;font-weight:400 800;src:url(sora-latin-400-normal.woff2) format('woff2')}
+[data-tema=jarvis] body{font-family:Sora,-apple-system,sans-serif;font-weight:300;font-size:14px;background:radial-gradient(90% 60% at 50% 112%,rgba(20,58,78,.75),transparent 70%),var(--bg)}
+[data-tema=jarvis] :is(b,strong,.btn,.kaki,.mode button,.pindah span,.jam time,.jam .go span,.sa .no,.rek .mic){font-weight:400}
+[data-tema=jarvis] :is(h1,.lanjut strong,.isi header b){font-weight:200;letter-spacing:0}
+[data-tema=jarvis] h2{font-weight:300}
+[data-tema=jarvis] :is(.btn,.kartu,.panel,.lanjut,.jam div,.jam .bel,.surah input,.surah li button,.mode,.mode button,.lembar,.lembar .isian input,.atur-simak select,.smk .pesan,.mushaf-simak,.sa.kini,.sa.salah,.bar,.bar i,.arti p,.a){border-radius:3px}
+[data-tema=jarvis] :is(.kartu,.panel,.lanjut,.surah,.lembar,.mushaf-simak,.hal){position:relative;background-image:linear-gradient(var(--teal),var(--teal));background-size:26px 2px;background-repeat:no-repeat;border-color:var(--line)}
+[data-tema=jarvis] .lembar{position:fixed;background-color:#0a1720}
+[data-tema=jarvis] .buku .hal{border-radius:3px!important}
+[data-tema=jarvis] .lanjut{background-color:rgba(18,48,64,.7);border:1px solid var(--line);color:var(--ink)}
+[data-tema=jarvis] .btn{background:rgba(111,211,245,.07);border-color:rgba(111,211,245,.34);color:var(--teal)}
+[data-tema=jarvis] .btn:hover{background:rgba(111,211,245,.16)}
+[data-tema=jarvis] .btn.main{background:var(--teal);border-color:var(--teal);color:var(--ongold);box-shadow:0 0 22px rgba(111,211,245,.28)}
+[data-tema=jarvis] .rnd{border-color:rgba(111,211,245,.34);color:var(--teal)}
+[data-tema=jarvis] svg{stroke-width:1.5}
+[data-tema=jarvis] .jam div.on{color:var(--ink);box-shadow:inset 2px 0 0 var(--teal)}
+[data-tema=jarvis] .mode button[aria-selected=true]{background:var(--teal);color:var(--ongold)}
+[data-tema=jarvis] .sa.kini .no{color:var(--ongold)}
+[data-tema=jarvis] .rek .mic{background:transparent;color:var(--red);border:1px solid var(--red);outline:1px dashed rgba(255,125,107,.35);outline-offset:10px}
+[data-tema=jarvis] ::-webkit-scrollbar{width:8px;height:8px}
+[data-tema=jarvis] ::-webkit-scrollbar-thumb{background:rgba(111,211,245,.22);border-radius:4px}
+[data-tema=jarvis] ::-webkit-scrollbar-track{background:transparent}

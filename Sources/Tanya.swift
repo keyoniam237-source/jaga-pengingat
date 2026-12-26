@@ -195,6 +195,13 @@ extension AppCommand {
             if !p.isEmpty { return kartu(Kartu(judul: "Menu " + (nt.judul == "Hari ini" || nt.judul == "Besok" ? nt.judul.lowercased() : nt.judul), sub: nt.sub, jenis: "rinci", baris: p.map { [$0.message.isEmpty ? "–" : $0.message, inti($0.title), $0.hour * 60 + $0.minute >= kini && cal.isDate(d, inSameDayAs: now) && $0.id == p.first { $0.hour * 60 + $0.minute >= kini }?.id ? "on" : ""] })) }
         }
 
+        // ---- Jadwal belanja ----
+        if ada(t, "belanja|belanjaan"), ada(t, "jadwal|kapan|minggu ini|minggu depan|seminggu"), let b = c.budget, !b.lists.isEmpty {
+            let l = b.lists.sorted { Anggaran.tanggal($0, now: now) < Anggaran.tanggal($1, now: now) }
+            return kartu(Kartu(judul: "Jadwal belanja", sub: "Yang terdekat", jenis: "rinci", baris: l.map { x in
+                [x.items.map { kunciBarang($0.n).joined(separator: " ") }.joined(separator: ", ") + ", total \(Anggaran.rp(x.items.reduce(0) { $0 + $1.p }))", sebutHari(Anggaran.tanggal(x, now: now), now: now), ""] }))
+        }
+
         // ---- Jadwal seminggu, semua alarm, jam tertentu, bagian hari ----
         let bicaraJadwal = ada(t, "jadwal|agenda|kegiatan|acara|alarm|pengingat|ngapain") || cocokPola(t, "ada apa")
         if bicaraJadwal, h == nil, ada(t, "seminggu|minggu ini|minggu depan|sepekan|pekan ini|7 hari") {

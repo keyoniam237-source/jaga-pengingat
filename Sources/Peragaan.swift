@@ -6,6 +6,7 @@ import AppKit
 /// Dua pose satu gerakan, dibaca dari data yang sama dengan layar bola.
 final class PoseGerak {
     let awal: Path, akhir: Path, batas: CGRect
+    fileprivate var jadi: [String: Gambar] = [:]
     private static let simpan = NSCache<NSString, PoseGerak>()
 
     static func ambil(_ slug: String) -> PoseGerak? {
@@ -58,33 +59,59 @@ struct HologramGerak: View {
     @Environment(\.accessibilityReduceMotion) private var tenang
 
     var body: some View {
-        if let p = PoseGerak.ambil(slug) {
-            if gerak && !tenang { TimelineView(.animation(minimumInterval: 1 / 30)) { c in gambar(p, c.date.timeIntervalSinceReferenceDate) } } else { gambar(p, 2) }
-        }
-    }
-    private func gambar(_ p: PoseGerak, _ t: Double) -> some View {
-        let m = PoseGerak.tahap(t).0, warna: Color = JagaTheme.jarvis ? .cahaya : .primary
-        return Canvas { g, uk in
-            let b = p.batas, bawah = besar ? uk.height * 0.93 : uk.height * 0.97, z = min(uk.width * 0.94 / b.width, bawah * 0.98 / b.height)
-            let tr = CGAffineTransform(translationX: uk.width / 2 - b.midX * z, y: bawah - b.maxY * z).scaledBy(x: z, y: z)
-            if besar && JagaTheme.jarvis {
-                for (r, o) in [(0.46, 0.5), (0.38, 0.22), (0.5, 0.15)] {
-                    g.stroke(Path(ellipseIn: CGRect(x: uk.width * (0.5 - r), y: bawah - uk.width * r * 0.13, width: uk.width * r * 2, height: uk.width * r * 0.26)), with: .color(.cahaya.opacity(o)), lineWidth: 1.2)
-                }
-                var k = Path(); k.move(to: CGPoint(x: uk.width * 0.04, y: bawah)); k.addLine(to: .zero); k.addLine(to: CGPoint(x: uk.width, y: 0)); k.addLine(to: CGPoint(x: uk.width * 0.96, y: bawah)); k.closeSubpath()
-                g.fill(k, with: .linearGradient(Gradient(colors: [.clear, .cahaya.opacity(0.16)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: bawah)))
-            }
-            for (q, o) in [(p.awal, 1 - m), (p.akhir, m)] {
-                let a = (besar ? 0.08 : 0) + (besar ? 0.92 : 1) * pow(o, 1.4); if a < 0.01 { continue }
-                var h = g; h.opacity = a
-                if besar && JagaTheme.jarvis { h.addFilter(.shadow(color: .cahaya.opacity(0.85), radius: 6)) }
-                h.fill(q.applying(tr), with: .color(warna), style: FillStyle(eoFill: true))
-            }
-            if besar && JagaTheme.jarvis {
-                let y = bawah * (0.5 + 0.5 * sin(t * 1.1)); g.fill(Path(CGRect(x: uk.width * 0.06, y: y, width: uk.width * 0.88, height: 1)), with: .color(.cahaya.opacity(0.5)))
+        GeometryReader { r in
+            if let g = PoseGerak.ambil(slug)?.gambar(r.size, besar: besar) {
+                if gerak && !tenang { TimelineView(.animation(minimumInterval: 1 / 30)) { c in susun(g, r.size, c.date.timeIntervalSinceReferenceDate) } } else { susun(g, r.size, 2) }
             }
         }
         .accessibilityHidden(true)
+    }
+    private func susun(_ g: PoseGerak.Gambar, _ uk: CGSize, _ t: Double) -> some View {
+        let m = PoseGerak.tahap(t).0, dasar = besar ? 0.09 : 0
+        return ZStack(alignment: .top) {
+            if let a = g.alas { Image(nsImage: a) }
+            Image(nsImage: g.awal).opacity(dasar + (1 - dasar) * pow(1 - m, 1.4))
+            Image(nsImage: g.akhir).opacity(dasar + (1 - dasar) * pow(m, 1.4))
+            if besar && JagaTheme.jarvis { Rectangle().fill(Color.cahaya.opacity(0.45)).frame(width: uk.width * 0.88, height: 1).offset(y: uk.height * 0.93 * (0.5 + 0.5 * sin(t * 1.1))) }
+        }
+        .frame(width: uk.width, height: uk.height, alignment: .top)
+    }
+}
+
+extension PoseGerak {
+    final class Gambar { let awal: NSImage, akhir: NSImage, alas: NSImage?; init(_ a: NSImage, _ b: NSImage, _ c: NSImage?) { awal = a; akhir = b; alas = c } }
+
+    /// Tiap pose digambar sekali dengan Core Graphics (tanpa kartu grafis), sesudah itu tinggal ditumpuk.
+    func gambar(_ uk: CGSize, besar: Bool) -> Gambar? {
+        guard uk.width > 4, uk.height > 4, batas.width > 1, batas.height > 1 else { return nil }
+        let jv = JagaTheme.jarvis, kunci = "\(Int(uk.width))x\(Int(uk.height)) \(besar) \(jv)"
+        if let g = jadi[kunci] { return g }
+        let bawah = uk.height * (besar ? 0.93 : 0.97), z = min(uk.width * 0.92 / batas.width, bawah * 0.96 / batas.height)
+        let biru = CGColor(red: 0.56, green: 0.89, blue: 1, alpha: 1), warna = jv ? biru : NSColor.labelColor.cgColor
+        func kanvas(_ isi: (CGContext) -> Void) -> NSImage? {
+            let s: CGFloat = 2
+            guard let c = CGContext(data: nil, width: Int(uk.width * s), height: Int(uk.height * s), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            c.scaleBy(x: s, y: s); c.translateBy(x: 0, y: uk.height); c.scaleBy(x: 1, y: -1); isi(c)
+            return c.makeImage().map { NSImage(cgImage: $0, size: uk) }
+        }
+        func pose(_ p: Path) -> NSImage? {
+            kanvas { c in
+                var t = CGAffineTransform(translationX: uk.width / 2 - batas.midX * z, y: bawah - batas.maxY * z).scaledBy(x: z, y: z)
+                guard let q = p.cgPath.copy(using: &t) else { return }
+                c.setFillColor(warna)
+                if besar && jv { c.setShadow(offset: .zero, blur: 22, color: biru.copy(alpha: 0.9)) }
+                c.addPath(q); c.fillPath(using: .evenOdd)
+            }
+        }
+        guard let a = pose(awal), let b = pose(akhir) else { return nil }
+        let alas = besar && jv ? kanvas { c in
+            let w = uk.width
+            c.saveGState(); c.move(to: CGPoint(x: w * 0.04, y: bawah)); c.addLine(to: .zero); c.addLine(to: CGPoint(x: w, y: 0)); c.addLine(to: CGPoint(x: w * 0.96, y: bawah)); c.closePath(); c.clip()
+            if let g = CGGradient(colorsSpace: nil, colors: [biru.copy(alpha: 0)!, biru.copy(alpha: 0.17)!] as CFArray, locations: [0, 1]) { c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: bawah), options: []) }
+            c.restoreGState()
+            for (r, o) in [(0.46, 0.5), (0.38, 0.22), (0.495, 0.15)] { c.setStrokeColor(biru.copy(alpha: o)!); c.setLineWidth(1.2); c.strokeEllipse(in: CGRect(x: w * (0.5 - r), y: bawah - w * r * 0.13, width: w * r * 2, height: w * r * 0.26)) }
+        } : nil
+        let g = Gambar(a, b, alas); if jadi.count > 6 { jadi.removeAll() }; jadi[kunci] = g; return g
     }
 }
 

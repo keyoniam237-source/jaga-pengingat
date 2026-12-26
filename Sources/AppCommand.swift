@@ -58,6 +58,7 @@ enum AppCommand {
         let t = rapikan(raw)
         if menggantung(t) { return false }
         if mintaBatal(t) { return true }
+        if !t.contains(" ") { return false }   // satu kata ("jadwal") hampir selalu masih berlanjut
         var c = Store.shared.config
         let id = lastReminderID, tt = tanyaTerakhir; defer { lastReminderID = id; tanyaTerakhir = tt }
         return olah(&c, raw, now: now)?.lengkap ?? false

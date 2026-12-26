@@ -90,6 +90,8 @@ struct JarvisHome: NSViewRepresentable {
             switch k {
             case "siap": siap = true; suaraLama = ""; kirimData(); kirimSuara()
             case "bola": va.toggle()
+            case let b where b.hasPrefix("bunyi:"): Bunyi(rawValue: String(b.dropFirst(6)))?.main()
+            case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": va.batalDengar()
             case "menu": va.batalDengar(); induk.menu()
             case "belanja": va.batalDengar(); NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil)
@@ -158,7 +160,11 @@ struct JarvisHome: NSViewRepresentable {
             out["item"] = [jadwal, belanja, n == 0 ? "Sudah beres" : "\(n) belum selesai", sholat, gym]
             return out
         }
-        private func kirimData() { panggil("data", Self.isi(induk.store, induk.actions)) }
+        private func kirimData() {
+            var d = Self.isi(induk.store, induk.actions)
+            d["izin"] = VoiceAssistant.shared.masalahIzin ?? ""
+            panggil("data", d)
+        }
     }
 }
 

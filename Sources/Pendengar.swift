@@ -124,6 +124,9 @@ final class ClapDetector {
     private var suaraTerakhir: TimeInterval = 0
     private var sedangMulai = false
 
+    /// Berapa lama sudah hening di mikrofon
+    var heningSejak: TimeInterval { kunci.lock(); defer { kunci.unlock() }; return Date().timeIntervalSince1970 - suaraTerakhir }
+
     func tungguPanggilan() { mode = .tunggu; hentikanPengenal() }
     /// Dengarkan apa pun. Ucapan yang sedang berjalan dibuang supaya teks lama tidak terbawa.
     func dengarBebas() { mode = .bebas; denganPanggilan = false; hentikanPengenal() }

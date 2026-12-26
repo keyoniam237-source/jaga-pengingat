@@ -2,7 +2,7 @@ import AppKit
 
 /// Efek suara mesin untuk panggilan, perpindahan layar, dan jawaban. Tidak ada suara orang.
 enum Bunyi: String {
-    case panggil, pindah, slide, selesai, proses, tutup, galat, klik
+    case panggil, pindah, slide, selesai, proses, tutup, galat, klik, tek, kolom, hilang
 
     static let kunci = "bunyi.efek", kunciVolume = "bunyi.volume"
     static var nyala: Bool { UserDefaults.standard.object(forKey: kunci) as? Bool ?? true }
@@ -23,8 +23,9 @@ enum Bunyi: String {
                 Self.simpanan[self.rawValue] = s
             }
             guard let s = Self.simpanan[self.rawValue]?.copy() as? NSSound else { return }
-            Self.terakhir = Date()
-            s.volume = Float(min(1, max(0, Self.volume)))
+            let halus = self == .tek || self == .kolom || self == .hilang   // bunyi detail, tidak menahan bunyi lain
+            if !halus { Self.terakhir = Date() }
+            s.volume = Float(min(1, max(0, Self.volume)) * (halus ? 0.7 : 1))
             Self.sedang.removeAll { !$0.isPlaying }
             Self.sedang.append(s)
             s.play()

@@ -23,6 +23,17 @@ bicara "Hai Jaga"; sleep 4; hidup
 bicara "jadwal sholat hari ini"; sleep 6; hidup
 perintah "batal" 3
 bicara "Hai Jaga, jadwal besok apa aja"; sleep 7; hidup
+perintah "batal" 2
+echo "== tepuk tangan 2x"; python3 - <<'P'
+import random,struct,wave,math
+R=44100; o=[0.0]*int(R*1.2)
+for s in (.3,.68):
+    for i in range(int(R*.03)): o[int(s*R)+i]+=random.gauss(0,1)*math.exp(-i/R*260)*.55
+w=wave.open('/tmp/tepuk.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes(b''.join(struct.pack('<h',int(max(-1,min(1,x))*32000)) for x in o)); w.close()
+P
+afplay /tmp/tepuk.wav; sleep 2; hidup; bicara "sholat maghrib jam berapa"; sleep 6; hidup
+perintah "batal" 2; bicara "nanti kita makan bakso di depan yuk"; sleep 4; hidup
+for q in "daftar belanja hari sabtu" "gym hari ini gerakannya apa" "catat ngopi dua puluh lima ribu"; do bicara "Hai Jaga, $q"; sleep 7; hidup; perintah "batal" 1; done
 perintah "halaman voice" 2; perintah "klik" 3; hidup
 SwitchAudioSource -t input -s "BlackHole 2ch"; perintah "batal" 2; perintah "klik" 3
 echo "=== catatan"; cat $JAGAKU_UJI/keadaan | tail -80; echo "=== keluaran"; tail -40 $JAGAKU_UJI/keluaran

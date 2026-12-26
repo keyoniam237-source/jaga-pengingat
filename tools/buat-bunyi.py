@@ -45,3 +45,9 @@ o=np.zeros(int(R*.55)); a,f=sapu(980,210,.38,1.2); s=sum(np.sin(k*np.cumsum(2*np
 o=np.zeros(int(R*.45)); x=t(.14); z=np.tanh(3*(np.sin(2*np.pi*174*x)+np.sin(2*np.pi*183*x)))*amp(len(x),.005,.03,1.5); taruh(o,z,0,.4); taruh(o,z*.9,.17,.4); simpan('galat',o,.24,(.5,.12))
 # klik
 o=np.zeros(int(R*.08)); taruh(o,nada(2349,.05,.001,7,fm=.4),0,.6); taruh(o,nada(1174,.04,.001,7),.012,.3); simpan('klik',o,.22,(.35,.12))
+# tek: ketukan mesin sangat pendek dan kering (supaya tidak dikira orang bicara)
+def kering(n,x,p):
+    y=np.stack([x,x],1)/np.abs(x).max()*p; w=wave.open(f'{sys.argv[1]}/{n}.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((y*32767).astype('<i2').tobytes()); w.close(); print(n,round(len(y)/R,3),'dtk')
+x=t(.022); kering('tek',(np.sin(2*np.pi*3150*x)*np.exp(-x*420)+.6*np.sin(2*np.pi*1480*x)*np.exp(-x*300)+.25*rng.normal(size=len(x))*np.exp(-x*900))*np.clip((.022-x)/.004,0,1),.17)
+o=np.zeros(int(R*.12)); a,f=sapu(620,1500,.06); taruh(o,a*amp(len(a),.003,.02,2),0,.5); taruh(o,nada(2093,.06,.001,6),.03,.45); kering('kolom',o,.16)
+o=np.zeros(int(R*.14)); a,f=sapu(1700,420,.1); taruh(o,a*amp(len(a),.002,.03,2.5),0,.6); nz=rng.normal(size=int(R*.1)); taruh(o,tapis(nz,np.linspace(4200,900,len(nz)),3)*amp(len(nz),.004,.04,2),0,.08); kering('hilang',o,.13)

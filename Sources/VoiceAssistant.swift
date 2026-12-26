@@ -129,7 +129,30 @@ final class VoiceAssistant: NSObject, ObservableObject {
     /// Dipanggil saat aplikasi mulai: nyalakan pendengar tepuk tangan kalau izin mikrofon sudah ada.
     func startClapIfAllowed() {
         guard clapEnabled || wakeEnabled else { return }
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { phaseChanged() }
+        Diagnosa.catat("izin mikrofon \(AVCaptureDevice.authorizationStatus(for: .audio).rawValue), ucapan \(SFSpeechRecognizer.authorizationStatus().rawValue)")
+        mintaIzin(bukaPengaturan: false)
+    }
+
+    /// Pesan kalau pendengar tidak bisa siaga karena izin, atau nil kalau beres.
+    var masalahIzin: String? {
+        guard clapEnabled || wakeEnabled else { return nil }
+        if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { return "Mikrofon belum diizinkan. Klik di sini" }
+        if wakeEnabled, SFSpeechRecognizer.authorizationStatus() != .authorized { return "Pengenalan ucapan belum diizinkan. Klik di sini" }
+        return nil
+    }
+
+    func mintaIzin(bukaPengaturan: Bool) {
+        let mik = AVCaptureDevice.authorizationStatus(for: .audio), ucap = SFSpeechRecognizer.authorizationStatus()
+        if bukaPengaturan, mik == .denied || ucap == .denied {
+            let k = mik == .denied ? "Privacy_Microphone" : "Privacy_SpeechRecognition"
+            if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(k)") { NSWorkspace.shared.open(u) }
+            return
+        }
+        AVCaptureDevice.requestAccess(for: .audio) { _ in
+            SFSpeechRecognizer.requestAuthorization { _ in
+                DispatchQueue.main.async { self.phaseChanged(); NotificationCenter.default.post(name: .jagaConfigChanged, object: nil) }
+            }
+        }
     }
 
     func setClap(_ on: Bool) {
@@ -559,7 +582,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard !t.isEmpty else { phase = .idle; return }
         guard phase != .working else { return }
         kartu = nil
-        Diagnosa.catat("dengar: \(t.count) huruf")
+        Diagnosa.catat(ProcessInfo.processInfo.environment["JAGAKU_UJI"] != nil ? "dengar: \(t)" : "dengar: \(t.count) huruf")
         entries.append(Entry(fromUser: true, text: t))
         if let q = Self.youtubeQuery(t) {
             playYouTube(q)
@@ -882,7 +905,12 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private func restartSilenceTimer(after s: TimeInterval) {
         silenceTimer?.invalidate()
-        let t = Timer(timeInterval: s, repeats: false) { [weak self] _ in self?.finishListening() }
+        let t = Timer(timeInterval: s, repeats: false) { [weak self] _ in
+            guard let self = self else { return }
+            // teks datang sedikit terlambat dari suara: selama orangnya masih bicara, jangan dipotong
+            if self.clap.heningSejak < 0.75, !self.liveText.isEmpty { self.restartSilenceTimer(after: 0.25); return }
+            self.finishListening()
+        }
         RunLoop.main.add(t, forMode: .common)
         silenceTimer = t
     }

@@ -63,7 +63,9 @@ if [[ -f Resources/AppIcon.png ]]; then
   iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" >/dev/null 2>&1 || true
 fi
 
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+# Identitas tetap antar-update, supaya izin Mikrofon & Pengenalan Ucapan tidak hilang setiap kali dipasang ulang.
+codesign --force --deep --sign - --identifier id.jaga.touchbar -r='designated => identifier "id.jaga.touchbar"' "$APP" >/dev/null 2>&1 \
+  || codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 echo "✅ Jadi: $APP"
 
 if [[ "$MODE" == "install" ]]; then

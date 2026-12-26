@@ -70,6 +70,7 @@ if [[ "$MODE" == "install" ]]; then
   sleep 1
   rm -rf "/Applications/Jaga TouchBar.app" "/Applications/$NAME.app"
   cp -R "$APP" /Applications/
+  rm -rf "$APP"   # jangan sampai ada salinan kedua yang ikut terbuka
   open "/Applications/$NAME.app"
   echo "🚀 Terpasang di /Applications dan sudah berjalan."
 fi

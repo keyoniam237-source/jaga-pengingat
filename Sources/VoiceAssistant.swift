@@ -67,8 +67,15 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private var sapaTunda: Timer?
     private var sesi = 0
     private var sambung = PenyambungUcapan()
-    /// Layar utama Jarvis sedang terlihat? Kalau ya, bola melayang tidak perlu muncul.
-    var layarTampil: () -> Bool = { false }
+    /// Bola-bola di dalam aplikasi. Selama salah satunya terlihat, bola melayang tidak muncul, jadi tidak pernah ada dua sekaligus.
+    private let bolaDalam = NSHashTable<NSView>.weakObjects()
+    weak var layarUtama: NSView?
+    private static func terlihat(_ v: NSView?) -> Bool {
+        guard let v = v, let j = v.window, !v.isHiddenOrHasHiddenAncestor else { return false }
+        return j.isVisible && !j.isMiniaturized && j.occlusionState.contains(.visible)
+    }
+    func daftarBola(_ v: NSView, _ on: Bool) { if on { bolaDalam.add(v) } else { bolaDalam.remove(v) }; segarkanBola() }
+    func layarTampil() -> Bool { Self.terlihat(layarUtama) }
     /// Slide jawaban yang sedang tampil di layar utama
     var kartu: AppCommand.Kartu?
     @Published var clapActive = false
@@ -101,6 +108,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
     override init() {
         super.init()
         synth.delegate = self
+        // jendela dibuka, ditutup, atau tertutup aplikasi lain → pilih lagi bola mana yang tampil
+        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main) { [weak self] n in
+            if !(n.object is NSPanel) { self?.segarkanBola() }
+        }
         clap.onDoubleClap = { [weak self] in self?.wakeByClap() }
         clap.onWakeWord = { [weak self] sisa in self?.dipanggil(sisa) ?? false }
         clap.onPerintah = { [weak self] t, selesai in self?.lanjutPerintah(t, selesai) }
@@ -149,7 +160,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     /// Istirahatkan pendengar "Hai Jaga" & tepuk tangan (mis. saat merekam bacaan Quran).
     func pause(_ on: Bool) { paused = on; phaseChanged() }
 
-    func segarkanBola() { orb.update(phase: layarTampil() ? .idle : phase) }
+    func segarkanBola() { orb.update(phase: bolaDalam.allObjects.contains(where: Self.terlihat) ? .idle : phase) }
 
     private func phaseChanged() {
         segarkanBola()
@@ -590,13 +601,24 @@ final class VoiceAssistant: NSObject, ObservableObject {
         return exact.contains(n) || n.hasPrefix("acc ") || n == "terbitkan" || n == "terbitkan sekarang" || n == "publish"
     }
 
+    /// Isi Jagaku ikut dikirim, supaya Claude bisa menjawab apa pun tentang aplikasi ini tanpa menyuruh pemilik mengecek sendiri.
+    private static func bekal() -> String {
+        """
+        \nDATA JAGAKU SAAT INI (sumber jawaban untuk pertanyaan tentang jadwal, makan, gym, tugas, belanja, uang, badan):
+        \(AppCommand.ringkasan())
+        CARA MENJAWAB PERTANYAAN: jawab langsung dari DATA JAGAKU atau pengetahuanmu. JANGAN pernah menyuruh pemilik mengecek, membuka, atau mengetik sendiri. \
+        Tulis jawabannya sebagai slide: baris pertama "SLIDE: judul singkat | keterangan singkat", lalu paling banyak 12 baris "BARIS: teks | jam atau angka" (bagian setelah | boleh kosong). Tanpa kalimat lain.
+        Untuk perintah mengerjakan sesuatu (bukan pertanyaan), jawab biasa tanpa SLIDE.
+        """
+    }
+
     private func run(prompt: String, allowPush: Bool) {
         lastError = nil
         let dir = (folder as NSString).expandingTildeInPath
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
 
         var args: [String] = ["-p", prompt, "--permission-mode", "acceptEdits",
-                              "--append-system-prompt", Self.systemPrompt + (macControl ? "\n" + Self.macPrompt : "") + languageRule]
+                              "--append-system-prompt", Self.systemPrompt + (macControl ? "\n" + Self.macPrompt : "") + languageRule + Self.bekal()]
         if hasSession { args.append("--continue") }
         if macControl { args.append("--add-dir"); args.append(NSHomeDirectory()) }
         var tools = Self.baseTools
@@ -640,7 +662,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
         case 0:
             hasSession = true
             hasPendingChanges = !pushed
-            reply = Self.kerjakanTitipan(out)
+            let (teks, k) = Self.bacaSlide(Self.kerjakanTitipan(out))
+            reply = teks
+            kartu = k
         case 127:
             claudePath = nil
             reply = "Claude Code belum terpasang di Mac ini. Lihat langkah pemasangan di halaman Asisten Suara."
@@ -654,6 +678,12 @@ final class VoiceAssistant: NSObject, ObservableObject {
                 : "Maaf, ada kendala saat mengerjakan. Detailnya ada di halaman Asisten Suara."
         }
         entries.append(Entry(fromUser: false, text: reply))
+        if kartu != nil {   // jawaban berupa slide: ditampilkan, tidak dibacakan
+            listenAfterSpeech = followUp
+            if !layarTampil(), LayarJarvis.aktif { AppCommand.bukaHalaman?("utama") }
+            selesaiDiam()
+            return
+        }
         if silent && status != 0 { NSSound(named: "Basso")?.play() }
         notify("Asisten", reply, "checkmark.bubble")
         listenAfterSpeech = followUp && status == 0
@@ -671,6 +701,18 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
         let r = teks.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return r.isEmpty ? "Selesai." : r
+    }
+
+    static func bacaSlide(_ s: String) -> (String, AppCommand.Kartu?) {
+        func dua(_ x: Substring) -> [String] {
+            let p = x.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            return [p[0], p.count > 1 ? p[1] : ""]
+        }
+        let l = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let j = l.first(where: { $0.hasPrefix("SLIDE:") }) else { return (s, nil) }
+        let h = dua(j.dropFirst(6)), b = l.filter { $0.hasPrefix("BARIS:") }.prefix(14).map { dua($0.dropFirst(6)) + [""] }
+        let k = AppCommand.Kartu(judul: h[0], sub: h[1], jenis: b.allSatisfy { $0[1].isEmpty } ? "teks" : "harga", baris: Array(b))
+        return (AppCommand.kartu(k).say, k)
     }
 
     func cancelWork() {
@@ -1136,7 +1178,7 @@ struct VoicePage: View {
                 VStack(spacing: 14) {
                     Button { va.toggle() } label: {
                         ZStack {
-                            JagaOrb(phase: va.phase, level: va.level, size: 170)
+                            BolaJarvis(dalam: true).frame(width: 240, height: 240).allowsHitTesting(false)
                             if va.phase == .idle {
                                 Image(systemName: micIcon).font(.system(size: 30, weight: .semibold)).foregroundColor(.white.opacity(0.9))
                             }
@@ -1381,13 +1423,15 @@ final class OrbPanel {
     func update(phase: VoiceAssistant.Phase) {
         hideWork?.cancel()
         if phase == .idle {
+            guard panel?.isVisible == true else { return }
             let w = DispatchWorkItem { [weak self] in self?.panel?.orderOut(nil) }
             hideWork = w
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
+            // langsung hilang kalau bola di dalam aplikasi yang mengambil alih
+            DispatchQueue.main.asyncAfter(deadline: .now() + (VoiceAssistant.shared.phase == .idle ? 0.6 : 0), execute: w)
             return
         }
         if panel == nil { build() }
-        panel?.orderFrontRegardless()
+        if panel?.isVisible != true { panel?.orderFrontRegardless() }
     }
 
     private func build() {
@@ -1411,10 +1455,10 @@ final class OrbPanel {
 private struct OrbOverlay: View {
     @ObservedObject var va = VoiceAssistant.shared
 
-    // hanya bola — tanpa tulisan apa pun
+    // bola yang sama dengan layar utama — tanpa tulisan apa pun
     var body: some View {
-        JagaOrb(phase: va.phase, level: va.level, size: 140)
-            .onTapGesture { va.phase == .listening ? va.finishListening() : va.cancelWork() }
+        BolaJarvis()
+            .overlay(Color.white.opacity(0.001).onTapGesture { va.phase == .listening ? va.finishListening() : va.cancelWork() })
             .frame(width: 220, height: 220)
     }
 }

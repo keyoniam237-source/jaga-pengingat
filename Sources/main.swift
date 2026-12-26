@@ -95,6 +95,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self = self else { return }
             if on { self.focus.start(.focus, minutes: self.store.config.general.focusMinutes) } else { self.focus.stop() }
         }
+        AppCommand.isiAplikasi = { [weak self] k, d in
+            guard let self = self else { return nil }
+            switch k {
+            case "sunnah":
+                let x = IbadahCenter.shared.reminders(for: d, config: self.store.config).sorted { $0.date < $1.date }
+                let n = AppCommand.namaTgl(d, Date())
+                return AppCommand.Kartu(judul: "Sunnah " + (["Hari ini", "Besok"].contains(n.judul) ? n.judul.lowercased() : n.judul), sub: n.sub, jenis: "waktu",
+                                        baris: x.prefix(16).map { [$0.title, self.hhmm.string(from: $0.date).replacingOccurrences(of: ":", with: "."), ""] })
+            case "tasbih":
+                return AppCommand.Kartu(judul: "\(self.tasbih.today)", sub: "Dzikir hari ini, \(self.tasbih.roundsToday) putaran")
+            case "fokus":
+                return self.focus.running ? AppCommand.Kartu(judul: self.focus.timeText, sub: "\(self.focus.modeLabel) sedang berjalan")
+                    : AppCommand.Kartu(judul: "\(self.focus.sessionsToday) sesi", sub: "Fokus hari ini")
+            default: return nil
+            }
+        }
         AppCommand.bukaHalaman = { [weak self] h in
             guard let self = self else { return }
             switch h {
@@ -451,6 +467,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         NSApp.mainMenu = main
         NSApp.windowsMenu = win
+    }
+}
+
+// Hanya satu Jagaku yang boleh berjalan: dua salinan berarti dua bola, dua pendengar, dan alarm ganda.
+if let id = Bundle.main.bundleIdentifier {
+    for x in NSRunningApplication.runningApplications(withBundleIdentifier: id) where x.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+        if !x.terminate() { x.forceTerminate() }
     }
 }
 

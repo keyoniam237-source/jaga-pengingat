@@ -58,10 +58,8 @@ struct JarvisHome: NSViewRepresentable {
         func pasang(_ w: WKWebView) {
             web = w
             let va = VoiceAssistant.shared
-            va.layarTampil = { [weak w] in
-                guard let j = w?.window else { return false }
-                return j.isVisible && j.occlusionState.contains(.visible)
-            }
+            va.layarUtama = w
+            va.daftarBola(w, true)
             va.objectWillChange
                 .throttle(for: .milliseconds(60), scheduler: RunLoop.main, latest: true)
                 .sink { [weak self] _ in DispatchQueue.main.async { self?.kirimSuara() } }
@@ -76,8 +74,11 @@ struct JarvisHome: NSViewRepresentable {
         }
         func lepas() {
             jam?.invalidate(); jam = nil; pantau.removeAll(); siap = false
-            VoiceAssistant.shared.layarTampil = { false }
-            VoiceAssistant.shared.segarkanBola()
+            let va = VoiceAssistant.shared
+            if let w = web {   // jangan sampai mematikan layar baru yang sudah menggantikannya
+                if va.layarUtama === w { va.layarUtama = nil }
+                va.daftarBola(w, false)
+            }
         }
 
         func pesan(_ k: String) {
@@ -156,4 +157,54 @@ struct JarvisHome: NSViewRepresentable {
         }
         private func kirimData() { panggil("data", Self.isi(induk.store, induk.actions)) }
     }
+}
+
+/// Penanda untuk halaman yang punya bola sendiri, supaya bola melayang tidak ikut muncul.
+struct PenandaBola: NSViewRepresentable {
+    final class Titik: NSView {
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); VoiceAssistant.shared.daftarBola(self, window != nil) }
+    }
+    func makeNSView(context: Context) -> NSView { Titik() }
+    func updateNSView(_ v: NSView, context: Context) {}
+    static func dismantleNSView(_ v: NSView, coordinator: ()) { VoiceAssistant.shared.daftarBola(v, false) }
+}
+
+/// Bola cahaya saja (tanpa jam dan menu), sama persis dengan yang di layar utama. Dipakai bola melayang dan halaman Asisten Suara.
+struct BolaJarvis: NSViewRepresentable {
+    var dalam = false
+
+    final class Otak: NSObject, WKNavigationDelegate {
+        weak var web: WKWebView?
+        var pantau: AnyCancellable?
+        private var fasa = ""
+        func mulai(_ w: WKWebView) {
+            web = w
+            w.navigationDelegate = self
+            pantau = VoiceAssistant.shared.objectWillChange
+                .throttle(for: .milliseconds(60), scheduler: RunLoop.main, latest: true)
+                .sink { [weak self] _ in DispatchQueue.main.async { self?.kirim() } }
+        }
+        func webView(_ w: WKWebView, didFinish n: WKNavigation!) { fasa = ""; kirim() }
+        private func kirim() {
+            let v = VoiceAssistant.shared, f: String
+            switch v.phase { case .idle: f = "idle"; case .listening: f = "listening"; case .working: f = "working"; case .speaking: f = "speaking" }
+            if f != fasa { fasa = f; web?.evaluateJavaScript("jarvis.suara({fasa:'\(f)'})", completionHandler: nil) }
+            if v.phase == .listening { web?.evaluateJavaScript("jarvis.level(\(v.level))", completionHandler: nil) }
+        }
+    }
+    func makeCoordinator() -> Otak { Otak() }
+    func makeNSView(context: Context) -> WKWebView {
+        let w = WKWebView(frame: NSRect(x: 0, y: 0, width: 220, height: 220))
+        w.setValue(false, forKey: "drawsBackground")
+        context.coordinator.mulai(w)
+        let dir = WidgetAssets.directory.map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL ?? URL(fileURLWithPath: "/")
+        let f = dir.appendingPathComponent("jarvis/index.html")
+        var u = URLComponents(url: f, resolvingAgainstBaseURL: false)
+        u?.fragment = "bola"
+        w.loadFileURL(u?.url ?? f, allowingReadAccessTo: f.deletingLastPathComponent())
+        if dalam { VoiceAssistant.shared.daftarBola(w, true) }
+        return w
+    }
+    func updateNSView(_ w: WKWebView, context: Context) {}
+    static func dismantleNSView(_ w: WKWebView, coordinator: Otak) { coordinator.pantau = nil; VoiceAssistant.shared.daftarBola(w, false) }
 }

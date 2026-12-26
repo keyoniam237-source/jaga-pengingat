@@ -52,6 +52,7 @@ struct MainView: View {
                     Divider()
                     }
                     destination(p).id(p)
+                        .background(Group { if p == .web && pusat.dasbor { PenandaBola() } })   // dasbor website punya bola sendiri
                         .overlay(alignment: .bottomLeading) {
                             // dasbor website tampil penuh tanpa bilah atas, jadi jalan pulangnya di sini
                             if p == .web && pusat.dasbor && jarvis {
@@ -291,6 +292,7 @@ struct DailyDashboard: View {
             }
             .frame(width: 66, height: 66)
             .background(Circle().fill(Color.neonCard))
+            .background(PenandaBola())
             .overlay(Circle().stroke(Color.primary.opacity(0.08), lineWidth: 1))
             .clipShape(Circle())
         }

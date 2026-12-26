@@ -270,6 +270,13 @@ func jarvis() {
     foto("j3-bicara")
     print("JARVIS bola HD:", js("[!!B3, window.G3||'', document.getElementById('g')?.width, Q].join(' ')"))
     if let h = AppCommand.jalankan("jadwal besok apa aja") { va.liveText = ""; va.kartu = h.kartu; va.entries.append(.init(fromUser: false, text: h.say)); va.objectWillChange.send(); tunggu(3); foto("j4-slide"); print("JARVIS slide:", js("document.getElementById('C').textContent")) }
+    for (i, q) in ["jadwal seminggu ini", "sunnah hari ini", "kamu bisa apa"].enumerated() { if let h = AppCommand.jalankan(q) { va.kartu = h.kartu; va.entries.append(.init(fromUser: false, text: h.say)); va.objectWillChange.send(); tunggu(2.5); if i != 1 { foto("j5-\(i)") } } }
+    // hanya satu bola: di layar utama bola melayang harus sembunyi; begitu jendelanya ditutup, bola melayang yang muncul
+    func melayang() -> Int { NSApp.windows.filter { $0 is NSPanel && $0.isVisible }.count }
+    va.phase = .idle; tunggu(1); va.phase = .listening; tunggu(1)
+    print("JARVIS bola melayang saat layar utama tampil:", melayang(), "layarTampil", va.layarTampil())
+    win.orderOut(nil); tunggu(1.5); print("JARVIS bola melayang saat jendela ditutup:", melayang())
+    win.orderFrontRegardless(); tunggu(1.5); print("JARVIS bola melayang setelah dibuka lagi:", melayang())
     va.kartu = nil
     _ = js("el[0].click();1"); tunggu(0.5)
     print("JARVIS klik jadwal ->", klik, "fasa", va.phase)

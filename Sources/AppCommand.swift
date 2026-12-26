@@ -31,7 +31,7 @@ enum AppCommand {
     static var sinkron: (() -> Void)?
     /// Jadwal terakhir yang dibuat lewat suara, untuk perintah "pindahkan jadwal tadi ke tugas".
     static var lastReminderID: UUID?
-    private static var urung: (dari: AppConfig, ke: AppConfig)?
+    static var urung: (dari: AppConfig, ke: AppConfig)?
 
     // MARK: Pintu masuk
 
@@ -59,7 +59,7 @@ enum AppCommand {
         if menggantung(t) { return false }
         if mintaBatal(t) { return true }
         var c = Store.shared.config
-        let id = lastReminderID; defer { lastReminderID = id }
+        let id = lastReminderID, tt = tanyaTerakhir; defer { lastReminderID = id; tanyaTerakhir = tt }
         return olah(&c, raw, now: now)?.lengkap ?? false
     }
 
@@ -82,11 +82,11 @@ enum AppCommand {
 
     // MARK: Batalkan perubahan terakhir (hanya bagian yang diubah perintah itu)
 
-    private static func berubah(_ a: AppConfig, _ b: AppConfig) -> Bool {
+    static func berubah(_ a: AppConfig, _ b: AppConfig) -> Bool {
         a.reminders != b.reminders || a.todos != b.todos || a.gymPlans != b.gymPlans || a.gymLogs != b.gymLogs ||
         a.prayer != b.prayer || a.budget != b.budget || a.general != b.general || a.notifications != b.notifications
     }
-    private static func balik<T: Syncable>(_ arr: inout [T], _ dari: [T], _ ke: [T]) {
+    static func balik<T: Syncable>(_ arr: inout [T], _ dari: [T], _ ke: [T]) {
         for o in dari where !ke.contains(where: { $0.id == o.id && $0.sameContent(o) }) {
             if let i = arr.firstIndex(where: { $0.id == o.id }) { arr[i] = o } else { arr.append(o) }
         }
@@ -100,26 +100,26 @@ enum AppCommand {
         if dari.general != ke.general { c.general = dari.general }
         if dari.notifications != ke.notifications { c.notifications = dari.notifications }
     }
-    private static func mintaBatal(_ t: String) -> Bool {
+    static func mintaBatal(_ t: String) -> Bool {
         cocokPola(t, #"^(tolong |coba |eh |oh )*(batalkan|batalin|batal|undo|urungkan|kembalikan|balikin)( aja| saja| yang| itu| tadi| barusan| perubahannya| perubahan| perintahnya| perintah| terakhir| dong| deh| ya| seperti semula| kayak semula)*$"#)
     }
 
     // MARK: Teks
 
-    private static let nHari = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"]
-    private static let nBulan = ["januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember"]
+    static let nHari = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"]
+    static let nBulan = ["januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember"]
     static let keyFmt: DateFormatter = { let d = DateFormatter(); d.locale = Locale(identifier: "en_US_POSIX"); d.calendar = Calendar(identifier: .gregorian); d.dateFormat = "yyyy-MM-dd"; return d }()
 
     static func cocokPola(_ t: String, _ p: String) -> Bool { t.range(of: p, options: .regularExpression) != nil }
-    private static func buang(_ t: String, _ p: String, _ ganti: String = " ") -> String { t.replacingOccurrences(of: p, with: ganti, options: .regularExpression) }
-    private static func rapat(_ t: String) -> String { t.split(separator: " ").joined(separator: " ") }
-    private static func grup(_ t: String, _ p: String) -> [String?]? {
+    static func buang(_ t: String, _ p: String, _ ganti: String = " ") -> String { t.replacingOccurrences(of: p, with: ganti, options: .regularExpression) }
+    static func rapat(_ t: String) -> String { t.split(separator: " ").joined(separator: " ") }
+    static func grup(_ t: String, _ p: String) -> [String?]? {
         guard let re = try? NSRegularExpression(pattern: p) else { return nil }
         let ns = t as NSString
         guard let m = re.firstMatch(in: t, range: NSRange(location: 0, length: ns.length)) else { return nil }
         return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? nil : ns.substring(with: m.range(at: $0)) }
     }
-    private static func ada(_ t: String, _ w: String) -> Bool { cocokPola(t, #"(^|\s)("# + w + #")(\s|$)"#) }
+    static func ada(_ t: String, _ w: String) -> Bool { cocokPola(t, #"(^|\s)("# + w + #")(\s|$)"#) }
 
     /// Huruf kecil, tanpa tanda baca, angka yang diucapkan jadi digit, sapaan dibuang.
     static func rapikan(_ raw: String) -> String {
@@ -127,7 +127,7 @@ enum AppCommand {
             .replacingOccurrences(of: "to do", with: "todo").replacingOccurrences(of: "al-qur'an", with: "quran").replacingOccurrences(of: "al-quran", with: "quran")
             .replacingOccurrences(of: "alquran", with: "quran").replacingOccurrences(of: "rp", with: " ").replacingOccurrences(of: "\n", with: " ")
         t = buang(t, #"[,.!?;]+(\s|$)"#)
-        t = buang(t, #"["“”]"#)
+        t = buang(t, #"["“”]"#).replacingOccurrences(of: "-nya", with: "nya")
         t = angka(rapat(t))
         t = buang(t, #"(\d) koma (\d)"#, "$1,$2")
         // campuran bahasa Inggris yang sering dipakai
@@ -164,7 +164,7 @@ enum AppCommand {
         return out.joined(separator: " ")
     }
 
-    private static let polaUang = #"(\d+(?:[.,]\d+)*)\s?(ribu\w*|rb|k|juta|jt)?(?=\s|$)(?: (\d+)\s?(ribu|rb))?( setengah)?"#
+    static let polaUang = #"(\d+(?:[.,]\d+)*)\s?(ribu\w*|rb|k|juta|jt)?(?=\s|$)(?: (\d+)\s?(ribu|rb))?( setengah)?"#
     /// Jumlah rupiah terakhir di kalimat. `pas` = satuannya jelas (ribu/juta atau angka penuh).
     static func uang(_ t: String) -> (n: Double, pas: Bool)? {
         let x = tanpaWaktu(t)
@@ -189,7 +189,7 @@ enum AppCommand {
 
     // MARK: Waktu & hari
 
-    private static let polaJam = #"(?:jam|pukul) (setengah )?(\d{1,2})(?:[.:](\d{2})| lewat (\d{1,2})(?: menit)?| kurang (\d{1,2})(?: menit)?| (\d{2})(?!\S)(?! menit))?( pagi| siang| sore| malam| subuh)?"#
+    static let polaJam = #"(?:jam|pukul) (setengah )?(\d{1,2})(?:[.:](\d{2})| lewat (\d{1,2})(?: menit)?| kurang (\d{1,2})(?: menit)?| (\d{2})(?!\S)(?! menit))?( pagi| siang| sore| malam| subuh)?"#
     struct Jam { var h: Int; var m: Int; var jelas: Bool }
 
     static func jam(_ t: String) -> Jam? {
@@ -208,8 +208,8 @@ enum AppCommand {
     static func parseTime(_ t: String) -> (h: Int, m: Int)? { jam(rapikan(t)).map { ($0.h, $0.m) } }
 
     struct Hari { var wd: Int; var tgl: Date; var tetap: Bool }   // tetap = disebut tanggal/relatif, bukan nama hari
-    private static let polaHari = #"(?:(?:pada |di )?hari )?(senin|selasa|rabu|kamis|jumat|sabtu)( depan| ini| besok)?|(?:pada |di )?hari minggu( depan| ini)?"#
-    private static let polaTanggal = #"(?:di |pada )?(?:tanggal|tgl) (\d{1,2})(?: (jan\w*|feb\w*|mar\w*|apr\w*|mei|jun\w*|jul\w*|agu\w*|sep\w*|okt\w*|nov\w*|des\w*))?(?: 20\d\d)?"#
+    static let polaHari = #"(?:(?:pada |di )?hari )?(senin|selasa|rabu|kamis|jumat|sabtu)( depan| ini| besok)?|(?:pada |di )?hari minggu( depan| ini)?"#
+    static let polaTanggal = #"(?:di |pada )?(?:tanggal|tgl) (\d{1,2})(?: (jan\w*|feb\w*|mar\w*|apr\w*|mei|jun\w*|jul\w*|agu\w*|sep\w*|okt\w*|nov\w*|des\w*))?(?: 20\d\d)?"#
 
     static func hari(_ t: String, now: Date) -> Hari? {
         let cal = Calendar.current, awal = cal.startOfDay(for: now)
@@ -239,14 +239,14 @@ enum AppCommand {
     static func parseDay(_ t: String, now: Date) -> Date? { hari(rapikan(t), now: now)?.tgl }
 
     /// Hari berulang: "tiap hari", "setiap senin dan kamis", "hari kerja"
-    private static func ulang(_ t: String) -> [Int]? {
+    static func ulang(_ t: String) -> [Int]? {
         guard ada(t, "tiap|setiap|saban") else { return ada(t, "hari kerja") ? [2, 3, 4, 5, 6] : nil }
         if ada(t, "hari kerja") { return [2, 3, 4, 5, 6] }
         let d = nHari.enumerated().filter { ada(t, $0.element) }.map { $0.offset + 1 }
         return d.isEmpty ? Array(1...7) : d
     }
 
-    private static func tanpaWaktu(_ t: String) -> String {
+    static func tanpaWaktu(_ t: String) -> String {
         var x = buang(t, polaJam)
         x = buang(x, polaTanggal)
         x = buang(x, #"(^|\s)(tiap|setiap|saban)( hari)?( kerja)?(?=\s|$)"#)
@@ -256,30 +256,30 @@ enum AppCommand {
         return rapat(x)
     }
 
-    private static func sebutHari(_ d: Date, now: Date) -> String {
+    static func sebutHari(_ d: Date, now: Date) -> String {
         let cal = Calendar.current, n = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: d)).day ?? 9
         if n == 0 { return "hari ini" }; if n == 1 { return "besok" }
         let c = cal.dateComponents([.weekday, .day, .month], from: d)
         return "\(namaHari(c.weekday!)), \(c.day!) \(nBulan[c.month! - 1].capitalized)"
     }
-    private static func namaHari(_ w: Int) -> String { nHari[(w - 1) % 7].capitalized }
-    private static func sebutUlang(_ d: [Int]) -> String { d.count == 7 ? "tiap hari" : d == [2, 3, 4, 5, 6] ? "tiap hari kerja" : "tiap " + daftar(d.map(namaHari)) }
-    private static func daftar(_ a: [String]) -> String { a.count < 2 ? a.first ?? "" : a.dropLast().joined(separator: ", ") + " dan " + a.last! }
-    private static func pukul(_ h: Int, _ m: Int) -> String { String(format: "%02d.%02d", h, m) }
+    static func namaHari(_ w: Int) -> String { nHari[(w - 1) % 7].capitalized }
+    static func sebutUlang(_ d: [Int]) -> String { d.count == 7 ? "tiap hari" : d == [2, 3, 4, 5, 6] ? "tiap hari kerja" : "tiap " + daftar(d.map(namaHari)) }
+    static func daftar(_ a: [String]) -> String { a.count < 2 ? a.first ?? "" : a.dropLast().joined(separator: ", ") + " dan " + a.last! }
+    static func pukul(_ h: Int, _ m: Int) -> String { String(format: "%02d.%02d", h, m) }
 
     // MARK: Pencocokan nama
 
-    private static let abaikan: Set<String> = ["jadwal", "jadwalnya", "alarm", "alarmnya", "pengingat", "pengingatnya", "agenda", "tugas", "tugasnya", "todo", "yang", "untuk", "buat", "di", "ke", "dari",
+    static let abaikan: Set<String> = ["jadwal", "jadwalnya", "alarm", "alarmnya", "pengingat", "pengingatnya", "agenda", "tugas", "tugasnya", "todo", "yang", "untuk", "buat", "di", "ke", "dari",
         "aku", "saya", "ku", "itu", "ini", "tadi", "nya", "dan", "dong", "deh", "ya", "aja", "saja", "semua", "semuanya", "tiap", "setiap", "hari", "minggu", "jam", "waktu", "waktunya", "day", "sudah", "udah", "acara",
         "tolong", "lagi", "sekarang", "daftar", "pada", "nama", "judul", "jamnya"]
-    private static let samaKata = ["olahraga": "gym", "nge-gym": "gym", "ngegym": "gym", "latihan": "gym", "jim": "gym", "gim": "gym", "shalat": "sholat", "salat": "sholat", "bobo": "tidur", "jogging": "lari", "joging": "lari", "pus": "push", "pul": "pull", "belanjaan": "belanja"]
+    static let samaKata = ["olahraga": "gym", "nge-gym": "gym", "ngegym": "gym", "latihan": "gym", "jim": "gym", "gim": "gym", "shalat": "sholat", "salat": "sholat", "bobo": "tidur", "jogging": "lari", "joging": "lari", "pus": "push", "pul": "pull", "belanjaan": "belanja"]
 
-    private static func kata(_ s: String) -> [String] {
+    static func kata(_ s: String) -> [String] {
         s.lowercased().split { !($0.isLetter || $0.isNumber) }.map(String.init).filter { !abaikan.contains($0) && $0.count > 1 && !$0.allSatisfy(\.isNumber) }.map { samaKata[$0] ?? $0 }
     }
-    private static func inti(_ s: String) -> String { rapat(buang(s, #"\(.*?\)|·|:"#)) }
+    static func inti(_ s: String) -> String { rapat(buang(s, #"\(.*?\)|·|:"#)) }
 
-    private static func mirip(_ a: String, _ b: String) -> Bool {
+    static func mirip(_ a: String, _ b: String) -> Bool {
         if a == b || a + "nya" == b || b + "nya" == a { return true }
         if min(a.count, b.count) >= 4, a.hasPrefix(b) || b.hasPrefix(a) { return true }
         guard min(a.count, b.count) >= 5, abs(a.count - b.count) <= 1 else { return false }
@@ -292,20 +292,20 @@ enum AppCommand {
         return beda + (x.count - i) + (y.count - j) <= 1
     }
 
-    private static func nilai(_ q: [String], _ judul: String) -> Double {
+    static func nilai(_ q: [String], _ judul: String) -> Double {
         let k = kata(judul); guard !q.isEmpty, !k.isEmpty else { return 0 }
         let kena = q.filter { a in k.contains { mirip(a, $0) } }.count
         let s = Double(kena) / Double(q.count); guard s >= 0.6 else { return 0 }
         let kena2 = k.filter { a in q.contains { mirip($0, a) } }.count
         return s * 10 + Double(kena2) / Double(k.count) + (mirip(q[0], k[0]) ? 1 : 0)
     }
-    private static func terbaik<T>(_ arr: [T], _ q: [String], _ judul: (T) -> String) -> [T] {
+    static func terbaik<T>(_ arr: [T], _ q: [String], _ judul: (T) -> String) -> [T] {
         let s = arr.map { ($0, nilai(q, judul($0))) }.filter { $0.1 > 0 }
         guard let m = s.map(\.1).max() else { return [] }
         return s.filter { $0.1 > m - 0.001 }.map(\.0)
     }
 
-    private static func asli(_ s: String, in raw: String) -> String {
+    static func asli(_ s: String, in raw: String) -> String {
         if let r = raw.range(of: s, options: .caseInsensitive) { let x = String(raw[r]); return x.prefix(1).uppercased() + x.dropFirst() }
         return s.prefix(1).uppercased() + s.dropFirst()
     }
@@ -328,25 +328,37 @@ enum AppCommand {
         return satu(&c, penuh, raw, now)
     }
 
-    private static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+    static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if cocokPola(t, #"^((ya )?(sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {
             var h = Hasil("Oke.", lengkap: true); h.tutup = true; return h
         }
         if let h = halaman(t) { return h }
         if let h = pengaturan(&c, t) { return h }
-        if let h = belanja(&c, t, raw, now) { return h }
+        // lanjutan pertanyaan sebelumnya: "kalau besok?", "yang hari Sabtu?"
+        if !tanyaTerakhir.isEmpty, hari(t, now: now) != nil, cocokPola(buang(t, #"^(kalau|kalo|terus|trus|yang|untuk|buat) "#, ""), #"^(hari )?(ini|besok|lusa|kemarin|senin|selasa|rabu|kamis|jumat|sabtu|minggu)( depan| ini)?( gimana| apa| apa aja)?$"#) {
+            let s = tanyaTerakhir + " " + buang(t, #"^(kalau|kalo|terus|trus|yang|untuk|buat) | (gimana|apa|apa aja)$"#, "")
+            if s != t { return satu(&c, s, raw, now) }
+        }
+        let tq = cocokPola(t, kataPerintah) ? t : dasarTanya(t)
+        if let h = belanja(&c, t, raw, now) ?? (tq == t ? nil : belanja(&c, tq, raw, now)) { ingat(tq, h); return h }
         if let h = uangKeluar(&c, t, raw, now) { return h }
+        if let h = tanyaLuas(c, t, now) { ingat(tq, h); return h }
         if let h = badan(&c, t) { return h }
-        if let h = tanya(c, t, now) { return h }
+        if let h = tanya(c, t, now) ?? (tq == t ? nil : tanya(c, tq, now)) { ingat(tq, h); return h }
         if let h = keTugas(&c, t, now) { return h }
         if let h = buatJadwal(&c, t, raw, now) { return h }
         if let h = tugas(&c, t, raw, now) { return h }
-        return ubahJadwal(&c, t, raw, now)
+        if let h = ubahJadwal(&c, t, raw, now) { return h }
+        if let h = tanyaNama(c, tq, now) { ingat(tq, h); return h }
+        return nil
     }
+
+    /// Simpan inti pertanyaan (tanpa hari) untuk dilanjutkan dengan "kalau besok?"
+    private static func ingat(_ t: String, _ h: Hasil) { if h.kartu != nil { tanyaTerakhir = tanpaWaktu(t) } }
 
     // MARK: Buka halaman
 
-    private static func halaman(_ t: String) -> Hasil? {
+    static func halaman(_ t: String) -> Hasil? {
         if cocokPola(t, #"^(tutup|kembali|balik|kembali ke|balik ke|ke)( (ke )?(halaman|layar|menu))?( (utama|awal|depan))?$"#), t != "ke" { return Hasil("Oke.", lengkap: true, buka: "utama") }
         let v = #"^(buka|bukain|bukakan|tampilkan|tampilin|lihat|lihatin|liat|ke|pindah ke|masuk ke|pergi ke)( ke)?( halaman| menu| bagian| layar)?( aplikasi)? "#
         guard cocokPola(t, v) else { return nil }
@@ -359,12 +371,14 @@ enum AppCommand {
             ("quran|qur'an|mushaf", "quran", "Quran"), ("sunnah|sunah", "sunnah", "sunnah"), ("rekam|rekam bacaan|hafalan", "rekam", "rekam bacaan"), ("asisten|asisten suara|suara", "voice", "asisten suara"),
             ("beranda|home", "home", "beranda"), ("utama|awal|depan", "utama", "layar utama"), ("semua menu|semua|menu", "menu", "semua menu"), ("web|versi web|dasbor", "web", "Jagaku Web"), ("pesan|notifikasi", "notif", "pesan")]
         guard let k = m.first(where: { cocokPola(x, "^(" + $0.0 + ")$") }) else { return nil }
+        // "tampilkan jadwal" = minta isinya sebagai slide; "buka jadwal" = buka halamannya
+        if cocokPola(t, "^(tampil|lihat|liat)"), ["schedule", "belanja", "todo", "prayer", "gym", "tasbih", "sunnah"].contains(k.1) { return nil }
         return Hasil("Oke, aku buka \(k.2).", lengkap: true, buka: k.1)
     }
 
     // MARK: Pengaturan
 
-    private static func pengaturan(_ c: inout AppConfig, _ t: String) -> Hasil? {
+    static func pengaturan(_ c: inout AppConfig, _ t: String) -> Hasil? {
         let nyala = cocokPola(t, #"^(nyalakan|nyalain|hidupkan|hidupin|aktifkan|aktifin|pakai|tampilkan) "#)
         let mati = cocokPola(t, #"^(matikan|matiin|nonaktifkan|sembunyikan|stop|hentikan) "#)
         if nyala || mati {
@@ -401,23 +415,23 @@ enum AppCommand {
 
     // MARK: Belanja
 
-    private static let satuan: Set<String> = ["g", "gr", "gram", "kg", "kilo", "ikat", "kecil", "besar", "buah", "butir", "macam", "bungkus", "liter", "ml", "pcs", "biji"]
+    static let satuan: Set<String> = ["g", "gr", "gram", "kg", "kilo", "ikat", "kecil", "besar", "buah", "butir", "macam", "bungkus", "liter", "ml", "pcs", "biji"]
     static func kunciBarang(_ n: String) -> [String] { n.lowercased().split { !$0.isLetter }.map(String.init).filter { !satuan.contains($0) && $0.count > 1 } }
-    private static func barang(_ l: DaftarBelanja, _ t: String) -> [BarangBelanja] {
+    static func barang(_ l: DaftarBelanja, _ t: String) -> [BarangBelanja] {
         let w = t.split(separator: " ").map(String.init)
         return l.items.filter { i in guard let k = kunciBarang(i.n).first else { return false }; return w.contains { mirip($0, k) } }
     }
-    private static let belumAda = Hasil("Data belanja belum terambil di Mac ini. Pastikan ada internet, lalu coba lagi sebentar lagi.", jawab: true, efek: { sinkron?() })
+    static let belumAda = Hasil("Data belanja belum terambil di Mac ini. Pastikan ada internet, lalu coba lagi sebentar lagi.", jawab: true, efek: { sinkron?() })
 
-    private static func belanja(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+    static func belanja(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if ada(t, "jadwal|alarm|pengingat|ingatkan|tugas|todo|budget|anggaran|pengeluaran") { return nil }
         let sebut = ada(t, "belanja|belanjaan|belanjanya|belanjaannya")
         let centang = cocokPola(t, #"^(centang|ceklis|checklist|cek list|tandai|contreng|sudah beli|udah beli|sudah dibeli|udah dibeli|sudah kubeli|udah kubeli|aku sudah beli|aku udah beli|sudah belanja|udah belanja)(\s|$)"#) || cocokPola(t, #" (sudah|udah) (dibeli|kebeli|kubeli)$"#)
         let lepas = cocokPola(t, #"^(hapus centang|lepas centang|batalkan centang|batal centang|jangan centang|belum beli|belum dibeli|uncheck)(\s|$)"#) || cocokPola(t, #" belum (dibeli|kebeli|kubeli)$"#)
-        let harga = cocokPola(t, #"^(harga|ganti harga|ubah harga|update harga) "#)
+        let harga = cocokPola(t, #"^(harga|ganti harga|ubah harga|update harga) "#) && !ada(t, "berapa")
         let tambah = sebut && cocokPola(t, #"^(tambah|tambahin|tambahkan|masukkan|masukin|masukan|taruh|catat)( .+)? (ke|di|buat|untuk) (daftar )?belanja"#)
         let hapus = sebut && cocokPola(t, #"^(hapus|hapusin|buang|coret|keluarkan)( .+)? (dari|di) (daftar )?belanja"#)
-        let tanyaList = sebut && ada(t, "apa|apa saja|apa aja|berapa|tampilkan|tampilin|bacakan|bacain|sebutkan|sebutin|apalagi|sisa|kurang")
+        let tanyaList = sebut && ada(t, "apa|apa saja|apa aja|berapa|tampilkan|tampilin|lihat|lihatin|cek|mana|daftar|bacakan|bacain|sebutkan|sebutin|apalagi|sisa|kurang")
         guard centang || lepas || harga || tambah || hapus || tanyaList else { return nil }
         guard var b = c.budget else { return sebut || harga ? belumAda : nil }
         guard !b.lists.isEmpty else { return sebut ? Hasil("Daftar belanjanya masih kosong. Buat dulu di Jadwal, bagian Belanja.", jawab: true) : nil }
@@ -482,16 +496,16 @@ enum AppCommand {
         let sisa = l.items.filter { o[$0.id] == nil }.count
         return Hasil("Oke, \(semua ? "belanja \(l.name)" : nm) sudah dicentang. " + (sisa == 0 ? "Belanja beres." : "Sisa \(sisa) barang."), lengkap: true)
     }
-    private static func tanpaTakaran(_ t: String) -> String { rapat(buang(t, #"\d+(?:[.,]\d+)? ?(g|gr|gram|kg|kilo|ikat|buah|butir|macam|liter|ml|biji|bungkus)(?=\s|$)"#)) }
+    static func tanpaTakaran(_ t: String) -> String { rapat(buang(t, #"\d+(?:[.,]\d+)? ?(g|gr|gram|kg|kilo|ikat|buah|butir|macam|liter|ml|biji|bungkus)(?=\s|$)"#)) }
 
     // MARK: Pengeluaran & budget
 
-    private static func kategori(_ t: String) -> String? {
+    static func kategori(_ t: String) -> String? {
         for (p, k) in [("ngopi|kopi|cafe|kafe|coffee|coffeeshop", "kopi"), ("gym|member gym|fitness", "gym"), ("listrik|token|token listrik|pln", "listrik"), ("kos|kost|kosan|kontrakan", "kos"),
                        ("makan|makanan|jajan|sarapan|makan siang|makan malam|lauk|nasi|ayam|bakso|mie|snack|belanja|belanjaan", "makan"), ("lain|lainnya|lain-lain", "lain")] where ada(t, p) { return k }
         return nil
     }
-    private static func uangKeluar(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+    static func uangKeluar(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if ada(t, "ingatkan|ingetin|jadwal|alarm|pengingat|tugas|todo") || cocokPola(t, polaJam) { return nil }
         let ym = String(Anggaran.tgl(now).prefix(7)), kat = kategori(t)
         let soalUang = ada(t, "pengeluaran|pengeluaranku|budget|budgetnya|anggaran|jatah|uang")
@@ -535,7 +549,7 @@ enum AppCommand {
         return Hasil("Dicatat, \(k == "lain" && !n.isEmpty ? asli(n, in: raw) : Anggaran.nama(k)) \(Anggaran.rp(u.n)). Total \(Anggaran.nama(k)) bulan ini \(Anggaran.rp(tot)).", lengkap: u.pas)
     }
 
-    private static func badan(_ c: inout AppConfig, _ t: String) -> Hasil? {
+    static func badan(_ c: inout AppConfig, _ t: String) -> Hasil? {
         guard let g = grup(t, #"^(?:catat |simpan |update )?(berat|berat badan|timbangan|lingkar perut|lingkar pinggang|pinggang)(?: badan)?(?:ku|nya)?(?: aku| saya)?(?: hari ini)?(?: sekarang)?(?: jadi)? (\d+(?:[.,]\d+)?)( kilo| kg| cm| senti)?$"#),
               let v = Double((g[2] ?? "").replacingOccurrences(of: ",", with: ".")), (30...250).contains(v) else { return nil }
         let pinggang = (g[1] ?? "").contains("pinggang") || (g[1] ?? "").contains("perut"), h = Store.todayKey
@@ -549,11 +563,11 @@ enum AppCommand {
     // MARK: Pertanyaan
 
     /// Jadwal + tugas bertanggal di satu hari
-    private static func isiHari(_ c: AppConfig, _ d: Date) -> [(Int, String)] {
+    static func isiHari(_ c: AppConfig, _ d: Date) -> [(Int, String)] {
         let wd = Calendar.current.component(.weekday, from: d), k = keyFmt.string(from: d)
         return c.reminders.filter { $0.enabled && ($0.date.map { $0 == k } ?? $0.days.contains(wd)) }.map { ($0.hour * 60 + $0.minute, inti($0.title)) }.sorted { $0.0 < $1.0 }
     }
-    private static func tanya(_ c: AppConfig, _ t: String, _ now: Date) -> Hasil? {
+    static func tanya(_ c: AppConfig, _ t: String, _ now: Date) -> Hasil? {
         let cal = Calendar.current, kini = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
         if cocokPola(t, #"^(sekarang )?jam berapa( sekarang| ini)?$"#) { return Hasil("Sekarang jam \(pukul(kini / 60, kini % 60)).", lengkap: true, jawab: true, kartu: Kartu(judul: pukul(kini / 60, kini % 60), sub: "Sekarang")) }
         if cocokPola(t, #"^(hari|tanggal) (apa|berapa)( ini| sekarang| hari ini)*$|^(sekarang|hari ini) (hari|tanggal) (apa|berapa)$"#) {
@@ -572,12 +586,13 @@ enum AppCommand {
             let hr = terbaik(c.reminders.filter { $0.enabled && (h == nil || ($0.date.map { $0 == k } ?? $0.days.contains(wd))) }, q) { $0.title }
             guard let r = hr.min(by: { jarak($0, now) < jarak($1, now) }) else { return nil }
             var kpn = h.map { sebutHari($0.tgl, now: now) } ?? ""
-            if h == nil { kpn = jarak(r, now) < 9e8 ? sebutHari(now.addingTimeInterval(jarak(r, now)), now: now) : "" }
+            if h == nil, let x = r.date.flatMap({ keyFmt.date(from: $0) }) { kpn = sebutHari(x, now: now) }
+            else if h == nil { kpn = jarak(r, now) < 9e8 ? sebutHari(now.addingTimeInterval(jarak(r, now)), now: now) : "" }
             let lain = h == nil ? [] : hr.filter { $0.id != r.id }.map { pukul($0.hour, $0.minute) }
             let js = daftar(([pukul(r.hour, r.minute)] + lain).sorted())
             return Hasil("\(inti(r.title)) \(kpn) jam \(js).", lengkap: true, jawab: true, kartu: Kartu(judul: js, sub: rapat("\(inti(r.title)) \(kpn)")))
         }
-        if cocokPola(t, #"^(tugas|todo|tugasku|apa tugasku|ada tugas|sebutkan tugas|tampilkan tugas|bacakan tugas|daftar tugas)( aku| saya)?( hari ini)?( apa| apa saja| apa aja)?$"#), cocokPola(t, "apa|bacakan|sebutkan|ada") {
+        if cocokPola(t, #"^(tampilkan |lihat |lihatin |cek )?(tugas|todo|tugasku|apa tugasku|ada tugas|sebutkan tugas|tampilkan tugas|bacakan tugas|daftar tugas)( aku| saya)?( hari ini)?( apa| apa saja| apa aja)?$"#), cocokPola(t, "apa|bacakan|sebutkan|ada|tampil|lihat|cek|tugasku") {
             let x = c.todos.filter { !$0.isDone(today: keyFmt.string(from: now)) }
             return Hasil(x.isEmpty ? "Tidak ada tugas yang tertunda." : "Ada \(x.count) tugas: \(x.prefix(5).map(\.title).joined(separator: ", "))" + (x.count > 5 ? ", dan lainnya." : "."), lengkap: true, jawab: true,
                          kartu: Kartu(judul: "Tugas", sub: x.isEmpty ? "Tidak ada yang tertunda" : "\(x.count) belum selesai", jenis: "harga", baris: x.prefix(14).map { a in
@@ -588,20 +603,20 @@ enum AppCommand {
             return Hasil("Berikutnya \(n.1) jam \(pukul(n.0 / 60, n.0 % 60)).", lengkap: true, jawab: true, kartu: Kartu(judul: n.1, sub: "Berikutnya, jam \(pukul(n.0 / 60, n.0 % 60))"))
         }
         let soal = cocokPola(t, #"(^|\s)(jadwal|jadwalku|agenda|agendaku|kegiatan|acara|ada apa|ngapain)(\s|$)"#)
-        guard soal, ada(t, "apa|bacakan|bacain|sebutkan|sebutin|tampilkan|tampilin|lihat|cek|ngapain|gimana") || cocokPola(t, #"^(jadwal|jadwalku|agenda|kegiatan)( aku| saya)?( hari ini| besok| lusa)?$"#),
+        guard soal, ada(t, "apa|bacakan|bacain|sebutkan|sebutin|tampilkan|tampilin|lihat|cek|ngapain|gimana") || (cocokPola(t, #"^(jadwal|jadwalku|agenda|kegiatan)(\s|$)"#) && kata(tanpaWaktu(t)).isEmpty),
               !cocokPola(t, "^(ubah|ganti|geser|buat|bikin|pasang|hapus|tambah|pindah|matikan|nyalakan|ingatkan)") else { return nil }
         let hariIni = cal.isDate(d, inSameDayAs: now)
-        let x = isiHari(c, d).filter { !hariIni || $0.0 >= kini }
+        let x = isiHari(c, d).filter { !hariIni || ada(t, "semua|lengkap|semuanya|tadi") || $0.0 >= kini }
         let sb = sebutHari(d, now: now), tg = cal.dateComponents([.weekday, .day, .month], from: d)
         let judulK = hariIni ? "Hari ini" : sb == "besok" ? "Besok" : namaHari(tg.weekday!)
         let subK = (hariIni || sb == "besok" ? namaHari(tg.weekday!) + ", " : "") + "\(tg.day!) \(nBulan[tg.month! - 1].capitalized)"
         guard !x.isEmpty else { return Hasil(hariIni ? "Jadwal hari ini sudah selesai semua." : "Belum ada jadwal \(sb).", lengkap: true, jawab: true, kartu: Kartu(judul: judulK, sub: hariIni ? "Sudah selesai semua" : "Belum ada jadwal")) }
-        let ka = Kartu(judul: judulK, sub: subK, jenis: "waktu", baris: x.prefix(16).enumerated().map { [$1.1, pukul($1.0 / 60, $1.0 % 60), hariIni && $0 == 0 ? "on" : ""] })
+        let ka = Kartu(judul: judulK, sub: subK, jenis: "waktu", baris: x.prefix(16).enumerated().map { [$1.1, pukul($1.0 / 60, $1.0 % 60), hariIni && $1.0 == x.first { $0.0 >= kini }?.0 && $1.1 == x.first { $0.0 >= kini }?.1 ? "on" : ""] })
         let pakai = x.count > 8 ? x.filter { !$0.1.lowercased().hasPrefix("minum air") } : x
         return Hasil("\(asli(sebutHari(d, now: now), in: "")): " + pakai.prefix(10).map { "\($0.1) \(pukul($0.0 / 60, $0.0 % 60))" }.joined(separator: ", ") + ".", lengkap: true, jawab: true, kartu: ka)
     }
     /// Detik sampai jadwal ini bunyi lagi
-    private static func jarak(_ r: Reminder, _ now: Date) -> Double {
+    static func jarak(_ r: Reminder, _ now: Date) -> Double {
         let cal = Calendar.current
         for n in 0..<8 {
             let d = cal.date(byAdding: .day, value: n, to: cal.startOfDay(for: now))!
@@ -614,8 +629,8 @@ enum AppCommand {
 
     // MARK: Buat jadwal
 
-    private static let polaBuat = #"^(buatkan|buatin|buat|bikinin|bikinkan|bikin|tambahkan|tambahin|tambah|pasangkan|pasangin|pasang|jadwalkan|jadwalin|ingatkan|ingetin|ingatin|setel|set|catat|bangunkan|bangunin)(\s|$)"#
-    private static func judul(_ t: String, _ raw: String) -> String {
+    static let polaBuat = #"^(buatkan|buatin|buat|bikinin|bikinkan|bikin|tambahkan|tambahin|tambah|pasangkan|pasangin|pasang|jadwalkan|jadwalin|ingatkan|ingetin|ingatin|setel|set|catat|bangunkan|bangunin)(\s|$)"#
+    static func judul(_ t: String, _ raw: String) -> String {
         var x = " " + t + " "
         for s in [" terus ", " lalu ", " kemudian ", " karena ", " soalnya ", " dan tolong "] { if let r = x.range(of: s) { x = String(x[..<r.lowerBound]) + " " } }
         x = " " + tanpaWaktu(buang(x, #"\d+ (menit|jam) lagi"#)) + " "
@@ -628,7 +643,7 @@ enum AppCommand {
         return x.isEmpty ? "" : asli(x, in: raw)
     }
 
-    private static func buatJadwal(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+    static func buatJadwal(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         let kataJadwal = ada(t, "jadwal|jadwalkan|jadwalin|pengingat|alarm|ingatkan|ingetin|ingatin|agenda|bangunkan|bangunin")
         let verba = cocokPola(t, polaBuat) || cocokPola(t, #"(pengen|ingin|mau) ada "#) || cocokPola(t, #"(^|\s)(buatkan|ingatkan|jadwalkan|ingetin|pasang)(\s|$)"#) || cocokPola(t, #"^(jadwal|alarm|pengingat)( baru)? .*(jam|pukul) \d"#)
         guard kataJadwal, verba, !ada(t, "ganti|ubah|geser|hapus|matikan") else { return nil }
@@ -667,20 +682,20 @@ enum AppCommand {
         return Hasil(say + ".", lengkap: lengkap && !nama.isEmpty)
     }
 
-    private static func keTugas(_ c: inout AppConfig, _ t: String, _ now: Date) -> Hasil? {
+    static func keTugas(_ c: inout AppConfig, _ t: String, _ now: Date) -> Hasil? {
         guard ada(t, "tugas|todo"), cocokPola(t, #"^(pindah|masuk|jadi|taruh|simpan)\w* .*(jadwal|alarm|tadi|itu).*(tugas|todo)"#) else { return nil }
         guard let r = c.reminders.first(where: { $0.id == lastReminderID }) ?? c.reminders.last(where: { $0.date != nil }) else { return Hasil("Jadwal mana yang mau dipindahkan ke tugas?", jawab: true) }
         let p = ada(t, "penting|prioritas|urgent")
         tambahTugas(&c, r.title, due: r.date.map { "\($0) \(r.timeText)" } ?? "", penting: p)
         return Hasil("Oke, \(r.title) sudah masuk ke Tugas" + (p ? " sebagai tugas penting." : ".") + " Alarmnya tetap menyala.", lengkap: true)
     }
-    private static func tambahTugas(_ c: inout AppConfig, _ s: String, due: String, penting: Bool) {
+    static func tambahTugas(_ c: inout AppConfig, _ s: String, due: String, penting: Bool) {
         var x = TodoItem(title: s); x.important = penting; x.due = due; c.todos.insert(x, at: 0)
     }
 
     // MARK: Tugas
 
-    private static func tugas(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+    static func tugas(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         let sebut = ada(t, "tugas|todo|tugasnya")
         if sebut, cocokPola(t, #"^(tambah|tambahkan|tambahin|buat|buatkan|buatin|bikin|bikinin|catat|masukkan|masukin)(\s|$)"#) {
             let p = ada(t, "penting|prioritas|urgent")
@@ -719,7 +734,7 @@ enum AppCommand {
 
     // MARK: Ubah, geser, hapus, matikan jadwal
 
-    private static func ubahJadwal(_ c: inout AppConfig, _ kal: String, _ raw: String, _ now: Date) -> Hasil? {
+    static func ubahJadwal(_ c: inout AppConfig, _ kal: String, _ raw: String, _ now: Date) -> Hasil? {
         // "jadwal tidurnya diundur 1 jam"
         if let g = grup(kal, #"^(.+?) (?:di)?(undur|mundur|maju|mundurkan|majukan|geser)(?:kan|in)? (\S+ (?:menit|jam).*)$"#), !cocokPola(kal, #"^(ubah|ganti|geser|pindah|undur|mundur|maju|atur|set)"#) {
             return ubahJadwal(&c, "\(g[2]!.hasPrefix("maju") ? "majukan" : "undur") \(g[1]!) \(g[3]!)", raw, now)
@@ -853,14 +868,14 @@ enum AppCommand {
         return Hasil("Oke, \(sebutNama) sekarang \(ket).", lengkap: aman && (jBaru?.jelas ?? true))
     }
 
-    private static func planIdx(_ c: AppConfig, _ r: Reminder) -> Int? { r.gymPlan.flatMap { g in c.gymPlans.firstIndex { $0.id.uuidString.lowercased() == g.lowercased() } } }
+    static func planIdx(_ c: AppConfig, _ r: Reminder) -> Int? { r.gymPlan.flatMap { g in c.gymPlans.firstIndex { $0.id.uuidString.lowercased() == g.lowercased() } } }
     /// Ubah satu alarm; kalau milik program gym, programnya ikut disesuaikan.
-    private static func atur(_ c: inout AppConfig, _ i: Int, _ f: (inout Reminder) -> Void) {
+    static func atur(_ c: inout AppConfig, _ i: Int, _ f: (inout Reminder) -> Void) {
         f(&c.reminders[i])
         let r = c.reminders[i]
         if let p = planIdx(c, r) { c.gymPlans[p].hour = r.hour; c.gymPlans[p].minute = r.minute; c.gymPlans[p].days = r.days }
     }
-    private static func pisah(_ c: inout AppConfig, _ i: Int, _ wd: Int) -> Int {
+    static func pisah(_ c: inout AppConfig, _ i: Int, _ wd: Int) -> Int {
         var baru = c.reminders[i]; baru.id = UUID(); baru.days = [wd]; baru.updatedAt = 0
         if let p = planIdx(c, baru) {
             var g = c.gymPlans[p]; g.id = UUID(); g.days = [wd]; g.remId = baru.id.uuidString.lowercased(); g.updatedAt = 0

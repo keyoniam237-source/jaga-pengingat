@@ -284,6 +284,22 @@ func jarvis() {
     va.liveText = ""; va.entries.append(.init(fromUser: false, text: "Oke, Gym Lari sore sekarang tiap Minggu jam 17.00.")); tunggu(1)
     print("JARVIS jawaban:", js("teksBawah()"))
     tunggu(13); print("JARVIS tutup sendiri:", js("[buka, K.toFixed(2)].join(' ')"))
+    // timer dan stopwatch
+    let pw = PengaturWaktu.shared
+    if let h = AppCommand.jalankan("timer rebus telur 7 menit") { va.kartu = h.kartu; va.entries.append(.init(fromUser: false, text: h.say)); va.objectWillChange.send(); tunggu(2.5); foto("j6-timer"); print("JARVIS timer:", h.say, js("hidup(kartu).teks")) }
+    _ = AppCommand.jalankan("mulai stopwatch"); tunggu(9); foto("j7-panel"); print("JARVIS panel:", js("document.getElementById('W').textContent"), "bar", pw.teksBar()?.teks ?? "-")
+    _ = js("document.querySelector('#W button').click();1"); tunggu(0.6); print("JARVIS jeda lewat klik:", pw.timer.first?.jeda ?? -1)
+    pw.hapus(pw.timer.map(\.id)); pw.stopwatchHapus(); pw.tambah(1.2, nama: "Plank"); tunggu(3); foto("j8-habis"); print("JARVIS habis:", pw.berbunyi, js("kartu&&kartu.jenis"))
+    _ = js("document.body.click();1"); tunggu(1.5); print("JARVIS diam:", pw.berbunyi, js("kartu&&kartu.jenis"))
+    if let h = AppCommand.jalankan("analisis jadwal hari ini") { va.kartu = h.kartu; va.entries.append(.init(fromUser: false, text: h.say)); va.objectWillChange.send(); tunggu(3); foto("j9-analisis") }
+    // perubahan bebas dari Claude: tersimpan, menolak yang rusak, dan bisa dibatalkan
+    let sebelum = store.config.reminders.count
+    print("DATA tambah:", AppCommand.tambal(#"{"aksi":"tambah","bagian":"reminders","isi":{"title":"Uji data","hour":22,"minute":5,"days":[2]}}"#) ?? "ditolak", store.config.reminders.count - sebelum)
+    print("DATA ubah:", AppCommand.tambal(#"{"aksi":"ubah","bagian":"reminders","cari":{"title":"uji data"},"isi":{"hour":23}}"#) ?? "ditolak", store.config.reminders.last?.timeText ?? "")
+    print("DATA rusak:", AppCommand.tambal(#"{"aksi":"ubah","bagian":"budget","isi":{"lists":"x"}}"#) ?? "ditolak", AppCommand.tambal(#"{"aksi":"hapus","bagian":"reminders"}"#) ?? "ditolak", AppCommand.tambal(#"{"aksi":"ubah","bagian":"akun","isi":{}}"#) ?? "ditolak")
+    print("DATA pengaturan:", AppCommand.tambal(#"{"aksi":"ubah","bagian":"general","isi":{"focusMinutes":40}}"#) ?? "ditolak", store.config.general.focusMinutes)
+    _ = AppCommand.jalankan("batalkan"); print("DATA batalkan:", store.config.general.focusMinutes)
+    print("DATA hapus:", AppCommand.tambal(#"{"aksi":"hapus","bagian":"reminders","cari":{"title":"Uji data"}}"#) ?? "ditolak", store.config.reminders.count - sebelum)
     win.orderOut(nil)
 }
 

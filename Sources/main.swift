@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         wireTouchBar()
         wireTools()
         wireVoice()
+        wireWaktu()
 
         scheduler.onFire = { [weak self] item in self?.fire(item) }
         scheduler.start()
@@ -87,6 +88,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showMainWindow()
     }
 
+    private var bunyiTimer: NSSound?
+    private var batasBunyi: Timer?
+    /// Timer dan stopwatch: bunyi, banner, dan hitungan di menu bar.
+    private func wireWaktu() {
+        let w = PengaturWaktu.shared
+        AppCommand.sedangBunyi = { [weak self] in w.berbunyi || self?.touchBar.sedangBunyi == true }
+        AppCommand.diamkan = { [weak self] in
+            if self?.touchBar.sedangBunyi == true { self?.touchBar.dismissTapped() }
+            w.diam()
+        }
+        w.onUbah = { [weak self] in self?.refreshTray() }
+        w.onDetik = { [weak self] in
+            self?.refreshTray()
+            // selama kamu bicara, bunyinya dipelankan supaya perintahmu terdengar
+            self?.bunyiTimer?.volume = VoiceAssistant.shared.phase == .listening ? 0.08 : Self.volumeAlarm
+        }
+        w.onHabis = { [weak self] t in
+            guard let self = self else { return }
+            Diagnosa.catat("timer habis")
+            self.hentikanBunyiTimer()
+            let dir = WidgetAssets.directory.map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL
+            let s = dir.flatMap { NSSound(contentsOf: $0.appendingPathComponent("bunyi/alarm.wav"), byReference: false) } ?? NSSound(named: "Glass")
+            s?.loops = true; s?.volume = Self.volumeAlarm; s?.play()
+            self.bunyiTimer = s
+            let lama = self.store.config.general.alarmSeconds
+            let b = Timer(timeInterval: lama, repeats: false) { [weak self] _ in self?.hentikanBunyiTimer() }   // tulisannya tetap ada sampai ditutup
+            RunLoop.main.add(b, forMode: .common); self.batasBunyi = b
+            if VoiceAssistant.shared.layarTampil() { return }   // layar utama sudah menampilkannya besar
+            self.touchBar.show(Banner(kind: .alarm, title: "\(t.sebutan) selesai", detail: "\(PengaturWaktu.sebut(t.durasi)) sudah habis", duration: lama, symbol: "timer"))
+            if LayarJarvis.aktif, NSApp.isActive { AppCommand.bukaHalaman?("utama") }
+        }
+        w.onDiam = { [weak self] in
+            self?.hentikanBunyiTimer()
+            if self?.touchBar.tampilTimer == true { self?.touchBar.dismissTapped() }
+        }
+        w.pulihkan()
+    }
+    private static var volumeAlarm: Float { Float(max(0.5, Bunyi.volume)) }
+    private func hentikanBunyiTimer() { bunyiTimer?.stop(); bunyiTimer = nil; batasBunyi?.invalidate(); batasBunyi = nil }
+
     private func wireVoice() {
         VoiceHotKey.register()
         VoiceAssistant.shared.onStatus = { [weak self] title, detail, symbol in
@@ -138,9 +179,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "halaman": self.router.page = Page(rawValue: k.last ?? ""); self.showMainWindow()
             case "klik": va.toggle()
             case "batal": va.cancelWork()
+            case "ketik": va.batalDengar(); va.send(k.dropFirst().joined(separator: " "))
             default: break
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { Diagnosa.catat("UJI \(k.joined(separator: " ")) → fasa \(va.phase), halaman \(self.router.page?.rawValue ?? "utama"), galat \(va.lastError ?? "-")") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { Diagnosa.catat("UJI \(k.joined(separator: " ")) → fasa \(va.phase), halaman \(self.router.page?.rawValue ?? "utama"), galat \(va.lastError ?? "-"), timer \(PengaturWaktu.shared.timer.map { $0.habis ? "HABIS" : PengaturWaktu.angka($0.sisa(Date())) }), stopwatch \(PengaturWaktu.shared.stopwatch.map { PengaturWaktu.angka($0.lama(Date()), naik: false) } ?? "-"), bunyi \(AppCommand.sedangBunyi()), jawab \(va.entries.last?.text.prefix(90) ?? "-")") }
         }
         RunLoop.main.add(t, forMode: .common)
     }
@@ -202,7 +244,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              onClose: { [weak self] in self?.touchBar.dismissTapped() },
                              onOpen: openAction)
         }
-        touchBar.onBannerHide = { [weak self] in self?.screen.hide() }
+        touchBar.onBannerHide = { [weak self] in
+            self?.screen.hide()
+            if self?.bunyiTimer != nil { PengaturWaktu.shared.diam() }   // banner timer ditutup = bunyinya berhenti
+        }
         touchBar.setup()
     }
 
@@ -342,6 +387,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let symbol: String
         if focus.running {
             symbol = "timer"; title = focus.timeText
+        } else if let w = PengaturWaktu.shared.teksBar() {
+            symbol = w.simbol; title = w.teks
         } else if let np = scheduler.nextPrayer(), np.date.timeIntervalSinceNow < 90 * 60 {
             symbol = "moon.stars"; title = "\(np.name) \(Scheduler.countdown(to: np.date))"
         } else if let next = scheduler.nextItem() {

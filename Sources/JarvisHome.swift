@@ -72,6 +72,7 @@ struct JarvisHome: NSViewRepresentable {
                 .debounce(for: .milliseconds(200), scheduler: RunLoop.main)
                 .sink { [weak self] _ in self?.kirimData() }
                 .store(in: &pantau)
+            NotificationCenter.default.publisher(for: .jagaWaktu).receive(on: RunLoop.main).sink { [weak self] _ in self?.kirimWaktu() }.store(in: &pantau)
             let t = Timer(timeInterval: 20, repeats: true) { [weak self] _ in self?.kirimData() }
             RunLoop.main.add(t, forMode: .common)
             jam = t
@@ -88,8 +89,9 @@ struct JarvisHome: NSViewRepresentable {
         func pesan(_ k: String) {
             let va = VoiceAssistant.shared
             switch k {
-            case "siap": siap = true; suaraLama = ""; kirimData(); kirimSuara()
-            case "bola": va.toggle()
+            case "siap": siap = true; suaraLama = ""; kirimData(); kirimWaktu(); kirimSuara()
+            case "bola": if AppCommand.sedangBunyi() { AppCommand.diamkan() } else { va.toggle() }
+            case let b where b.hasPrefix("waktu:"): aksiWaktu(b.split(separator: ":").map(String.init))
             case let b where b.hasPrefix("bunyi:"): Bunyi(rawValue: String(b.dropFirst(6)))?.main()
             case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": va.batalDengar()
@@ -107,6 +109,25 @@ struct JarvisHome: NSViewRepresentable {
         private func panggil(_ f: String, _ isi: Any) {
             guard siap, let d = try? JSONSerialization.data(withJSONObject: isi), let j = String(data: d, encoding: .utf8) else { return }
             web?.evaluateJavaScript("jarvis.\(f)(\(j))", completionHandler: nil)
+        }
+
+        private func aksiWaktu(_ a: [String]) {
+            let w = PengaturWaktu.shared; Bunyi.klik.main()
+            switch (a.count > 1 ? a[1] : "", a.count > 2 ? a[2] : "") {
+            case ("diam", _): AppCommand.diamkan()
+            case ("jeda", "sw"): if w.stopwatch?.mulai != nil { w.stopwatchJeda() } else { w.stopwatchMulai() }
+            case ("stop", "sw"): w.stopwatchHapus()
+            case ("jeda", let id): w.jedaAtauLanjut(id)
+            case ("stop", let id): w.hapus([id])
+            default: break
+            }
+        }
+        private func kirimWaktu() {
+            let w = PengaturWaktu.shared
+            var isi: [String: Any] = ["timer": w.timer.sorted { $0.sisa(Date()) < $1.sisa(Date()) }.map { t -> [String: Any] in
+                ["id": t.id, "nama": t.sebutan, "durasi": t.durasi, "akhir": t.akhir.timeIntervalSince1970 * 1000, "jeda": t.jeda.map { $0 as Any } ?? NSNull(), "habis": t.habis] }]
+            if let s = w.stopwatch { isi["sw"] = ["mulai": s.mulai.map { $0.timeIntervalSince1970 * 1000 as Any } ?? NSNull(), "simpan": s.simpan, "putaran": s.putaran] as [String: Any] }
+            panggil("waktu", isi)
         }
 
         private func kirimSuara() {

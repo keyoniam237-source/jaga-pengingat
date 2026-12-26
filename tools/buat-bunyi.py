@@ -51,3 +51,9 @@ def kering(n,x,p):
 x=t(.022); kering('tek',(np.sin(2*np.pi*3150*x)*np.exp(-x*420)+.6*np.sin(2*np.pi*1480*x)*np.exp(-x*300)+.25*rng.normal(size=len(x))*np.exp(-x*900))*np.clip((.022-x)/.004,0,1),.17)
 o=np.zeros(int(R*.12)); a,f=sapu(620,1500,.06); taruh(o,a*amp(len(a),.003,.02,2),0,.5); taruh(o,nada(2093,.06,.001,6),.03,.45); kering('kolom',o,.16)
 o=np.zeros(int(R*.14)); a,f=sapu(1700,420,.1); taruh(o,a*amp(len(a),.002,.03,2.5),0,.6); nz=rng.normal(size=int(R*.1)); taruh(o,tapis(nz,np.linspace(4200,900,len(nz)),3)*amp(len(nz),.004,.04,2),0,.08); kering('hilang',o,.13)
+# alarm: timer habis. Tiga lonceng mesin menaik, diulang, lalu jeda (supaya "Hai Jaga" tetap terdengar)
+o=np.zeros(int(R*2.6))
+for u in range(2):
+    for k,fr in enumerate((1046.5,1318.5,1760)): taruh(o,nada(fr,.42,.003,4,fm=1.1),.62*u+.13*k,.6); taruh(o,nada(fr*2,.2,.002,6,fm=.3),.62*u+.13*k,.16)
+b=t(.3); taruh(o,np.sin(2*np.pi*110*b)*np.exp(-b*11),0,.35); taruh(o,np.sin(2*np.pi*110*b)*np.exp(-b*11),.62,.35)
+kering('alarm',o,.62)

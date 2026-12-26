@@ -165,6 +165,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     }
 
     @objc func dismissTapped() { finishCurrent() }
+    /// Alarm atau azan sedang berbunyi
+    var sedangBunyi: Bool { (currentBanner?.kind == .alarm || currentBanner?.kind == .prayer || currentBanner?.kind == .school) && sound?.isPlaying == true }
+    /// Banner timer yang sedang tampil
+    var tampilTimer: Bool { currentBanner?.symbol == "timer" && currentBanner?.kind == .alarm }
 
     @objc func openAppTapped() {
         if let id = currentBanner?.bundleID,

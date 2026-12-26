@@ -261,6 +261,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     private func wakeByClap(symbol: String = "hands.clap") {
+        if AppCommand.sedangBunyi() { AppCommand.diamkan(); return }   // tepuk dua kali = matikan alarm
         guard phase == .idle else { return }
         bukaLayar()
         let custom = greeting.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -547,7 +548,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
     jangan mengedit file; tulis satu baris per perubahan dengan awalan JAGAKU: dan salah satu bentuk ini, tanpa tanda kutip: \
     JAGAKU: geser <nama jadwal> hari <hari> ke jam <jam> <pagi/siang/sore/malam> | JAGAKU: ingatkan <kegiatan> <hari/tanggal> jam <jam> | \
     JAGAKU: hapus jadwal <nama> hari <hari> | JAGAKU: tambah tugas <judul> | JAGAKU: catat <keperluan> <jumlah> ribu | JAGAKU: centang <barang> | \
-    JAGAKU: tambah <barang> <harga> ribu ke belanja <hari>.
+    JAGAKU: tambah <barang> <harga> ribu ke belanja <hari> | JAGAKU: timer <lama> | JAGAKU: analisis keuangan. \
+    Untuk perubahan yang tidak tercakup bentuk itu, tulis satu baris per perubahan: DATA: {"aksi":"ubah|tambah|hapus","bagian":"reminders","cari":{"title":"Tidur"},"isi":{"hour":22}}. \
+    Semua data di aplikasi Jagaku milik pemilik dan boleh diubah atas permintaannya; ubah hanya yang diminta. Bagian dan kolomnya: \(AppCommand.skema)
     Jawaban akhirmu akan DIBACAKAN dengan suara: tulis dalam Bahasa Indonesia sehari-hari yang santai dan natural (seperti ngobrol dengan teman), maksimal 3 kalimat pendek, tanpa markdown, tanpa kode, tanpa daftar, tanpa simbol. \
     Kalau ada perubahan yang menunggu persetujuan, akhiri dengan: "Bilang acc kalau mau diterbitkan."
     """
@@ -659,6 +662,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
         \(AppCommand.ringkasan())
         CARA MENJAWAB PERTANYAAN: jawab langsung dari DATA JAGAKU atau pengetahuanmu. JANGAN pernah menyuruh pemilik mengecek, membuka, atau mengetik sendiri. \
         Tulis jawabannya sebagai slide: baris pertama "SLIDE: judul singkat | keterangan singkat", lalu paling banyak 12 baris "BARIS: teks | jam atau angka" (bagian setelah | boleh kosong). Tanpa kalimat lain.
+        Kalau yang diminta analisis, alasan, perbandingan, saran, atau keputusan: BERPIKIR dulu dari angka di DATA JAGAKU, lalu tulis baris pertama "ANALISIS: judul singkat | kesimpulan utama" \
+        dan 3 sampai 6 baris "BARIS: alasan dengan angkanya, lalu yang sebaiknya dilakukan | temuan paling banyak 5 kata". Bedakan yang tercatat dan yang kamu perkirakan, dan katakan kalau datanya belum cukup.
+        HITUNGAN YANG SUDAH JADI (dari data yang sama): \(AppCommand.semuaTemuan(Store.shared.config, Date()).map { "\($0.inti): \($0.alasan)" }.joined(separator: " | "))
         Untuk perintah mengerjakan sesuatu (bukan pertanyaan), jawab biasa tanpa SLIDE.
         """
     }
@@ -745,13 +751,21 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     /// Claude boleh menitipkan perintah untuk isi Jagaku lewat baris "JAGAKU: …"; dikerjakan mesin yang sama dengan perintah suara.
     private static func kerjakanTitipan(_ out: String) -> String {
-        var teks: [String] = [], n = 0
+        var teks: [String] = [], n = 0, m = 0, gagal = 0
+        let awal = Store.shared.config
+        defer { if m > 1, AppCommand.berubah(awal, Store.shared.config) { AppCommand.urung = (awal, Store.shared.config) } }   // satu "batalkan" untuk semuanya
         for b in out.components(separatedBy: .newlines) {
             let l = b.trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("DATA:") {   // perubahan bebas pada isi Jagaku; bisa dibatalkan dengan "batalkan"
+                m += 1
+                if m <= 20, AppCommand.tambal(String(l.dropFirst(5)).trimmingCharacters(in: .whitespaces)) == nil { gagal += 1 }
+                continue
+            }
             guard l.hasPrefix("JAGAKU:") else { teks.append(b); continue }
             n += 1
             if n <= 5, let h = AppCommand.jalankan(String(l.dropFirst(7)).trimmingCharacters(in: .whitespaces)) { teks.append(h.say) }
         }
+        if gagal > 0 { teks.append("\(gagal) perubahan tidak bisa disimpan.") }
         let r = teks.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return r.isEmpty ? "Selesai." : r
     }
@@ -762,9 +776,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
             return [p[0], p.count > 1 ? p[1] : ""]
         }
         let l = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
-        guard let j = l.first(where: { $0.hasPrefix("SLIDE:") }) else { return (s, nil) }
-        let h = dua(j.dropFirst(6)), b = l.filter { $0.hasPrefix("BARIS:") }.prefix(14).map { dua($0.dropFirst(6)) + [""] }
-        let k = AppCommand.Kartu(judul: h[0], sub: h[1], jenis: b.allSatisfy { $0[1].isEmpty } ? "teks" : "harga", baris: Array(b))
+        guard let j = l.first(where: { $0.hasPrefix("SLIDE:") || $0.hasPrefix("ANALISIS:") }) else { return (s, nil) }
+        let analisis = j.hasPrefix("ANALISIS:"), h = dua(j.dropFirst(analisis ? 9 : 6)), b = l.filter { $0.hasPrefix("BARIS:") }.prefix(14).map { dua($0.dropFirst(6)) + [""] }
+        let k = AppCommand.Kartu(judul: h[0], sub: h[1], jenis: analisis ? "rinci" : b.allSatisfy { $0[1].isEmpty } ? "teks" : "harga", baris: Array(b))
         return (AppCommand.kartu(k).say, k)
     }
 

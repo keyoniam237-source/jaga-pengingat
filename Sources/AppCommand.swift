@@ -74,7 +74,7 @@ enum AppCommand {
     /// Nama-nama milik pemilik, supaya pengenal suara lebih gampang menangkapnya.
     static func kosakata() -> [String] {
         let c = Store.shared.config
-        var out = ["Hai Jaga", "Jagaku", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower"]
+        var out = ["Hai Jaga", "Jagaku", "timer", "stopwatch", "alarm", "analisis", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower"]
         out += c.reminders.map { inti($0.title) } + c.todos.filter { !$0.done }.map(\.title)
         out += (c.budget?.lists ?? []).flatMap { $0.items.map { kunciBarang($0.n).joined(separator: " ") } }
         var ada = Set<String>()
@@ -85,7 +85,8 @@ enum AppCommand {
 
     static func berubah(_ a: AppConfig, _ b: AppConfig) -> Bool {
         a.reminders != b.reminders || a.todos != b.todos || a.gymPlans != b.gymPlans || a.gymLogs != b.gymLogs ||
-        a.prayer != b.prayer || a.budget != b.budget || a.general != b.general || a.notifications != b.notifications
+        a.prayer != b.prayer || a.budget != b.budget || a.general != b.general || a.notifications != b.notifications ||
+        a.homework != b.homework || a.schools != b.schools || a.body != b.body
     }
     static func balik<T: Syncable>(_ arr: inout [T], _ dari: [T], _ ke: [T]) {
         for o in dari where !ke.contains(where: { $0.id == o.id && $0.sameContent(o) }) {
@@ -96,6 +97,8 @@ enum AppCommand {
     static func kembalikan(_ c: inout AppConfig, dari: AppConfig, ke: AppConfig) {
         balik(&c.reminders, dari.reminders, ke.reminders); balik(&c.todos, dari.todos, ke.todos)
         balik(&c.gymPlans, dari.gymPlans, ke.gymPlans); balik(&c.gymLogs, dari.gymLogs, ke.gymLogs)
+        balik(&c.homework, dari.homework, ke.homework); balik(&c.schools, dari.schools, ke.schools)
+        if dari.body != ke.body { c.body = dari.body }
         if dari.prayer != ke.prayer { c.prayer = dari.prayer }
         if dari.budget != ke.budget { c.budget = dari.budget }
         if dari.general != ke.general { c.general = dari.general }
@@ -135,6 +138,7 @@ enum AppCommand {
         t = buang(t, #"(^|\s)(solat|shalat|salat|sholad|sholah)(nya|ku)?(?=\s|$)"#, " sholat$3 ")
         if cocokPola(t, "gerakan|latihan|jadwal|program|jam berapa|hari ini|besok") { t = buang(t, #"(^|\s)(game|gim|jim|jym|gem|gymnya)(?=\s|$)"#, " gym ") }
         t = buang(t, #"(^|\s)reminders?(nya|ku)?(?=\s|$)"#, " pengingat$2 "); t = rapat(t)
+        t = rapat(buang(t, #"(^|\s)(stop ?w(atch|acth|at|ats|ach|hats?|och|otch)|stop ?wach|setop ?wat(ch)?)(nya)?(?=\s|$)"#, " stopwatch "))
         // "pengingatku hari ini apa aja" = minta isi jadwalnya
         if cocokPola(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?( (hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b.*)? apa (aja|saja)"#) { t = buang(t, #"^\s*(pengingat|alarm)(ku|nya)?( aku| saya)?(?=\s)"#, "jadwal") }
         // campuran bahasa Inggris yang sering dipakai
@@ -148,8 +152,8 @@ enum AppCommand {
         // "gym besok ganti jam 5 sore" → "ubah gym besok jadi jam 5 sore"
         t = rapat(t)
         if !cocokPola(t, kataPerintah), !cocokPola(t, "^(ingatkan|ingetin|ingatin|catat|kalau|apa|kapan|jam)"),
-           cocokPola(t, #"^\S.* (di)?(ganti|ubah|geser|pindah|pindahin|gantiin)( ke| jadi)? (jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu) "#) {
-            t = "ubah " + buang(t, #" (?:di)?(?:ganti|ubah|geser|pindah|pindahin|gantiin)(?: ke| jadi)? (?=(jam|pukul|hari|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu) )"#, " jadi ")
+           cocokPola(t, #"^\S.* (di)?(ganti|ubah|geser|pindah|pindahin|gantiin)( ke| jadi)? (jam|pukul|hari|tanggal|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu)( |$)"#) {
+            t = "ubah " + buang(t, #" (?:di)?(?:ganti|ubah|geser|pindah|pindahin|gantiin)(?: ke| jadi)? (?=(jam|pukul|hari|tanggal|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu)( |$))"#, " jadi ")
         }
         return buang(rapat(t), #"( dong| deh| ya| yah| tolong| please| sih)+$"#, "")
     }
@@ -342,11 +346,13 @@ enum AppCommand {
     }
 
     static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+        if let h = waktu(&c, t, raw, now) { return h }
         if cocokPola(t, #"^((ya )?(sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {
             var h = Hasil("Oke.", lengkap: true); h.tutup = true; return h
         }
         if let h = halaman(t) { return h }
         if let h = pengaturan(&c, t) { return h }
+        if let h = ubahData(&c, t, raw, now) { return h }
         // lanjutan pertanyaan sebelumnya: "kalau besok?", "yang hari Sabtu?"
         if !tanyaTerakhir.isEmpty, hari(t, now: now) != nil, cocokPola(buang(t, #"^(kalau|kalo|terus|trus|yang|untuk|buat) "#, ""), #"^(hari )?(ini|besok|lusa|kemarin|senin|selasa|rabu|kamis|jumat|sabtu|minggu)( depan| ini)?( gimana| apa| apa aja)?$"#) {
             let s = tanyaTerakhir + " " + buang(t, #"^(kalau|kalo|terus|trus|yang|untuk|buat) | (gimana|apa|apa aja)$"#, "")
@@ -355,6 +361,7 @@ enum AppCommand {
         let tq = cocokPola(t, kataPerintah) ? t : dasarTanya(t)
         if let h = belanja(&c, t, raw, now) ?? (tq == t ? nil : belanja(&c, tq, raw, now)) { ingat(tq, h); return h }
         if let h = uangKeluar(&c, t, raw, now) { return h }
+        if let h = analisis(c, t, now) { return h }
         if let h = tanyaLuas(c, t, now) { ingat(tq, h); return h }
         if let h = badan(&c, t) { return h }
         if let h = tanya(c, t, now) ?? (tq == t ? nil : tanya(c, tq, now)) { ingat(tq, h); return h }
@@ -677,14 +684,14 @@ enum AppCommand {
         }
         let nama = judul(t, raw)
         let ul = rel ? nil : ulang(t), hr = rel ? nil : hari(t, now: now)
-        if !rel, let j = jam(t), !j.jelas, h < 12, !ada(nama.lowercased(), "subuh|sahur|tahajud|bangun|sarapan") {
+        if !rel, let j = jam(t), !j.jelas, h < 12, !ada(t, "bangunkan|bangunin"), !ada(nama.lowercased(), "subuh|sahur|tahajud|bangun|sarapan") {
             // tanpa pagi/sore: jam 1–5 dianggap siang/sore; hari ini yang sudah lewat digeser ke sore/malam
             let lewat = ul == nil && (hr.map { cal.isDate($0.tgl, inSameDayAs: now) } ?? true) && h * 60 + m <= cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
             if (0...5).contains(h) || lewat { h += 12 }
         }
         if let x = hr?.tgl { tgl = x }
         else if !rel, ul == nil, h * 60 + m <= cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now) { tgl = cal.date(byAdding: .day, value: 1, to: now)! }   // jamnya sudah lewat hari ini
-        let ttl = nama.isEmpty ? (ada(t, "alarm|bangunkan|bangunin") ? (ada(t, "bangunkan|bangunin") ? "Bangun" : "Alarm") : "Jadwal") : nama
+        let ttl = nama.isEmpty || ada(t, "bangunkan|bangunin") && nama.lowercased().hasPrefix("bangun") ? (ada(t, "alarm|bangunkan|bangunin") ? (ada(t, "bangunkan|bangunin") ? "Bangun" : "Alarm") : "Jadwal") : nama
         var r = Reminder(hour: h, minute: m, emoji: penting ? "⭐️" : "📌", title: ttl, days: ul ?? [cal.component(.weekday, from: tgl)])
         if ul == nil { r.date = keyFmt.string(from: tgl) }
         c.reminders.append(r); lastReminderID = r.id

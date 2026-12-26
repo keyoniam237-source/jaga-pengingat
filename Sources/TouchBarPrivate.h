@@ -15,3 +15,10 @@
 + (void)dismissSystemModalTouchBar:(NSTouchBar * _Nonnull)touchBar;
 + (void)minimizeSystemModalTouchBar:(NSTouchBar * _Nonnull)touchBar;
 @end
+
+// Mesin audio Apple melempar NSException (bukan error Swift) kalau format mikrofon berubah mendadak,
+// misalnya saat ada panggilan suara. Tanpa penangkap ini aplikasi langsung tertutup.
+static inline NSString * _Nullable JagaCoba(void (NS_NOESCAPE ^ _Nonnull kerja)(void)) {
+    @try { kerja(); return nil; }
+    @catch (NSException *e) { return [NSString stringWithFormat:@"%@: %@", e.name, e.reason]; }
+}

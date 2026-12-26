@@ -2,6 +2,7 @@
 import AppKit
 import SwiftUI
 import WebKit
+import AVFoundation
 
 @available(macOS 13.0, *)
 @MainActor
@@ -286,9 +287,39 @@ func jarvis() {
     win.orderOut(nil)
 }
 
+/// Klik semua halaman dan panggil Jaga dari halaman lain, seperti pemakaian sungguhan.
+@available(macOS 13.0, *)
+@MainActor
+func klikSemua() {
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    print("UJI tangkap galat audio:", JagaCoba { NSException(name: .init("Uji"), reason: "format berubah", userInfo: nil).raise() } ?? "TIDAK tertangkap")
+    let store = Store.shared, router = Router(), acts = AppActions(), sched = Scheduler(store: store), va = VoiceAssistant.shared
+    acts.agendaToday = { sched.agenda(for: Date()) }; acts.agendaFor = { sched.agenda(for: $0) }; acts.nextPrayer = { sched.nextPrayer() }
+    let v = MainView(router: router, store: store, sync: SyncService(store: store), watcher: NotificationWatcher(), tasbih: TasbihModel(), focus: FocusTimer(), actions: acts)
+    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1060, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+    win.contentViewController = NSHostingController(rootView: v); win.orderFrontRegardless(); tunggu(2)
+    AppCommand.bukaHalaman = { h in router.semua = h == "menu"; router.page = Page(rawValue: h); win.orderFrontRegardless() }
+    print("UJI izin mikrofon:", AVCaptureDevice.authorizationStatus(for: .audio).rawValue, "layar awal Jarvis:", va.layarTampil())
+    func melayang() -> Int { NSApp.windows.filter { $0 is NSPanel && $0.isVisible }.count }
+    for p in Page.allCases where p != .web {
+        router.page = p; tunggu(0.8)
+        va.phase = .listening; tunggu(0.5); let m = melayang(); va.phase = .idle; tunggu(0.8)
+        print("UJI halaman", p.rawValue, "ok, bola melayang", m)
+    }
+    for asal in [Page.voice, .schedule, .settings] {
+        router.page = asal; tunggu(0.6)
+        va.toggle(); tunggu(2)   // klik asisten
+        print("UJI klik asisten dari", asal.rawValue, "-> layar Jarvis:", va.layarTampil(), "fasa", va.phase, "galat", va.lastError ?? "-")
+        va.cancelWork(); tunggu(0.8)
+    }
+    router.semua = true; router.page = nil; tunggu(0.8); va.toggle(); tunggu(1.5); print("UJI dari semua menu -> layar Jarvis:", va.layarTampil()); va.cancelWork()
+    win.orderOut(nil); tunggu(0.8); va.toggle(); tunggu(2); print("UJI dari jendela tertutup -> layar Jarvis:", va.layarTampil(), "bola melayang", melayang()); va.cancelWork(); tunggu(0.8)
+    win.orderOut(nil)
+}
+
 @main
 struct SnapMain {
     @MainActor static func main() {
-        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); jarvis(); menuSnap(); ibadah(); run() }
+        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); klikSemua(); jarvis(); menuSnap(); ibadah(); run() }
     }
 }

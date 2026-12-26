@@ -480,7 +480,7 @@ struct IbadahPage: NSViewRepresentable {
 /// Mendengarkan bacaan Arab (ar-SA) di Mac untuk mode Simak hafalan.
 final class SimakSuara {
     static let shared = SimakSuara()
-    private let mesin = AVAudioEngine()
+    private var mesin = AVAudioEngine()
     private var tugas: SFSpeechRecognitionTask?
     private var minta: SFSpeechAudioBufferRecognitionRequest?
     private let pengenal = SFSpeechRecognizer(locale: Locale(identifier: "ar-SA"))
@@ -504,11 +504,16 @@ final class SimakSuara {
                     }
                     VoiceAssistant.shared.pause(true)
                     self.jalan = true
-                    let input = self.mesin.inputNode
-                    input.removeTap(onBus: 0)
-                    input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak self] b, _ in self?.minta?.append(b) }
-                    self.mesin.prepare()
-                    do { try self.mesin.start() } catch {
+                    let m = AVAudioEngine()
+                    self.mesin = m
+                    var nyala = false
+                    let lempar = JagaCoba {
+                        guard m.inputNode.inputFormat(forBus: 0).sampleRate > 0 else { return }
+                        m.inputNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] b, _ in self?.minta?.append(b) }
+                        m.prepare()
+                        nyala = (try? m.start()) != nil
+                    }
+                    if lempar != nil || !nyala {
                         self.jalan = false; VoiceAssistant.shared.pause(false)
                         balas(["ok": false, "galat": "Mikrofon tidak bisa dibuka."], nil); return
                     }
@@ -546,8 +551,8 @@ final class SimakSuara {
     func stop() {
         guard jalan else { return }
         jalan = false
-        mesin.inputNode.removeTap(onBus: 0)
-        mesin.stop()
+        let m = mesin
+        _ = JagaCoba { m.inputNode.removeTap(onBus: 0); m.stop() }
         minta?.endAudio(); tugas?.cancel(); tugas = nil; minta = nil
         VoiceAssistant.shared.pause(false)
     }

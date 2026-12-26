@@ -74,7 +74,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard let v = v, let j = v.window, !v.isHiddenOrHasHiddenAncestor else { return false }
         return j.isVisible && !j.isMiniaturized && j.occlusionState.contains(.visible)
     }
-    func daftarBola(_ v: NSView, _ on: Bool) { if on { bolaDalam.add(v) } else { bolaDalam.remove(v) }; segarkanBola() }
+    func daftarBola(_ v: NSView, _ on: Bool) {
+        if on { bolaDalam.add(v) } else { bolaDalam.remove(v) }
+        DispatchQueue.main.async { self.segarkanBola() }   // jangan membuka panel di tengah SwiftUI menggambar
+    }
     func layarTampil() -> Bool { Self.terlihat(layarUtama) }
     /// Slide jawaban yang sedang tampil di layar utama
     var kartu: AppCommand.Kartu?
@@ -97,7 +100,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "id-ID"))
-    private let audio = AVAudioEngine()
+    private var audio: AVAudioEngine?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var silenceTimer: Timer?
@@ -174,6 +177,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     // MARK: "Hai Jaga, geser gym ke jam 5" dalam satu ucapan
 
+    /// Setiap kali Jaga dipanggil, layar Jarvis dibuka dan dibawa ke depan.
+    private func bukaLayar() {
+        if LayarJarvis.aktif, !layarTampil() { AppCommand.bukaHalaman?("utama") }
+    }
+
     /// Dipanggil begitu "Hai Jaga" terdengar. `sisa` = kata-kata yang sudah menyusul setelahnya.
     private func dipanggil(_ sisa: String) -> Bool {
         guard phase == .idle, !paused else { return false }
@@ -182,6 +190,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         arusPanggil = true
         isFollowUp = false
         liveText = sisa
+        bukaLayar()
         phase = .listening
         sapaTunda?.invalidate()
         // tidak ada lanjutannya → sapa dulu, lalu dengarkan seperti biasa
@@ -230,6 +239,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private func wakeByClap(symbol: String = "hands.clap") {
         guard phase == .idle else { return }
+        bukaLayar()
         let custom = greeting.trimmingCharacters(in: .whitespacesAndNewlines)
         let hi = custom.isEmpty ? L("Hai, ada yang bisa aku bantu?", "Hi, what can I do for you?") : custom
         notify("Jagaku siap", hi, symbol)
@@ -786,7 +796,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     func toggle() {
         switch phase {
-        case .idle: listenAfterSpeech = false; startListening()
+        case .idle: listenAfterSpeech = false; bukaLayar(); startListening()
         case .listening: finishListening()
         case .speaking: synth.stopSpeaking(at: .immediate); startListening()
         case .working: break
@@ -816,7 +826,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
     }
 
-    private func beginAudio() {
+    private func beginAudio(_ percobaan: Int = 0) {
         // tanpa internet: pakai pengenal suara di Mac ini, kalau Mac-nya mendukung
         let offline = !Jaringan.shared.online
         if offline, recognizer?.supportsOnDeviceRecognition != true {
@@ -826,6 +836,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         }
         guard let rec = recognizer, rec.isAvailable else {
             lastError = "Pengenalan suara bahasa Indonesia belum tersedia. Pastikan Mac tersambung internet."
+            phaseChanged()
             return
         }
         lepasArus()
@@ -841,23 +852,36 @@ final class VoiceAssistant: NSObject, ObservableObject {
         request = req
         liveText = ""
 
-        let input = audio.inputNode
-        let format = input.outputFormat(forBus: 0)
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buf, _ in
-            req.append(buf)
-            if let ch = buf.floatChannelData?[0] {
-                var peak: Float = 0
-                for k in 0..<Int(buf.frameLength) { peak = max(peak, abs(ch[k])) }
-                let lv = min(1, peak * 3)
-                DispatchQueue.main.async { self?.level = lv }
+        // Mesin baru setiap kali: mesin lama masih memegang format mikrofon yang bisa sudah berubah (headset, panggilan suara).
+        let mesin = AVAudioEngine()
+        var galat: Error?
+        let lempar = JagaCoba {
+            let input = mesin.inputNode
+            guard input.inputFormat(forBus: 0).sampleRate > 0 else { galat = NSError(domain: "Jagaku", code: 1, userInfo: [NSLocalizedDescriptionKey: "tidak ada mikrofon yang aktif"]); return }
+            input.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buf, _ in
+                req.append(buf)
+                if let ch = buf.floatChannelData?[0] {
+                    var peak: Float = 0
+                    for k in 0..<Int(buf.frameLength) { peak = max(peak, abs(ch[k])) }
+                    let lv = min(1, peak * 3)
+                    DispatchQueue.main.async { self?.level = lv }
+                }
             }
+            mesin.prepare()
+            do { try mesin.start() } catch { galat = error }
         }
-        audio.prepare()
-        do { try audio.start() } catch {
-            lastError = "Mikrofon tidak bisa dipakai: \(error.localizedDescription)"
+        if lempar != nil || galat != nil {
+            request = nil
+            if percobaan < 2 {   // mikrofon sedang berpindah tangan: coba lagi sebentar
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { if self.phase == .idle || self.phase == .speaking { self.beginAudio(percobaan + 1) } }
+                return
+            }
+            lastError = "Mikrofon tidak bisa dipakai: \(galat?.localizedDescription ?? lempar ?? "")"
+            phase = .idle
+            phaseChanged()   // hidupkan lagi pendengar "Hai Jaga"
             return
         }
+        audio = mesin
         phase = .listening
         notify("Mendengarkan…", "Bicara sekarang. Diam sebentar untuk mengirim.", "mic")
         // beri waktu mulai bicara; saat lanjutan percakapan sedikit lebih lama
@@ -905,8 +929,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private func stopAudio() {
         silenceTimer?.invalidate(); silenceTimer = nil
         sesi += 1   // hasil terlambat dari sesi lama diabaikan
-        if audio.isRunning { audio.stop() }
-        audio.inputNode.removeTap(onBus: 0)
+        if let a = audio { audio = nil; _ = JagaCoba { a.inputNode.removeTap(onBus: 0); a.stop() } }
         request?.endAudio(); request = nil
         task?.cancel(); task = nil
     }
@@ -941,6 +964,7 @@ final class ClapDetector {
     private var perintah = false
     private var sambung = PenyambungUcapan()
     private var generasi = 0
+    private let kunci = NSLock()
     private var mauHidup = false
     private var pengamat: [NSObjectProtocol] = []
     var clapOn = true
@@ -977,7 +1001,7 @@ final class ClapDetector {
         if #available(macOS 13.0, *) { req.addsPunctuation = false }
         if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
         req.contextualStrings = AppCommand.kosakata()
-        wakeRequest = req
+        kunci.lock(); wakeRequest = req; kunci.unlock()
         wakeTask = rec.recognitionTask(with: req) { [weak self] result, error in
             DispatchQueue.main.async {
                 // hasil dari sesi yang sudah diganti diabaikan, supaya pendengar tidak saling mematikan
@@ -1031,7 +1055,8 @@ final class ClapDetector {
     private func stopWake() {
         generasi += 1
         wakeRestart?.invalidate(); wakeRestart = nil
-        wakeRequest?.endAudio(); wakeRequest = nil
+        kunci.lock(); let lama = wakeRequest; wakeRequest = nil; kunci.unlock()   // dibaca juga oleh utas audio
+        lama?.endAudio()
         wakeTask?.cancel(); wakeTask = nil
     }
 
@@ -1071,16 +1096,20 @@ final class ClapDetector {
             return true
         }
         let e = AVAudioEngine()
-        let input = e.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0 else { cobaLagi(5); return false }
-        input.installTap(onBus: 0, bufferSize: 512, format: format) { [weak self] buf, _ in
-            guard let self = self else { return }
-            self.analyze(buf)
-            self.wakeRequest?.append(buf)
+        var jalan = false
+        let lempar = JagaCoba {
+            let input = e.inputNode
+            guard input.inputFormat(forBus: 0).sampleRate > 0 else { return }
+            input.installTap(onBus: 0, bufferSize: 512, format: nil) { [weak self] buf, _ in
+                guard let self = self else { return }
+                self.analyze(buf)
+                self.kunci.lock(); let q = self.wakeRequest; self.kunci.unlock()
+                q?.append(buf)
+            }
+            e.prepare()
+            jalan = (try? e.start()) != nil
         }
-        e.prepare()
-        do { try e.start() } catch { input.removeTap(onBus: 0); cobaLagi(5); return false }
+        guard lempar == nil, jalan else { _ = JagaCoba { e.inputNode.removeTap(onBus: 0); e.stop() }; cobaLagi(3); return false }
         engine = e
         startWake()
         return true
@@ -1091,9 +1120,8 @@ final class ClapDetector {
     private func matikan() {
         stopWake()
         guard let e = engine else { return }
-        e.inputNode.removeTap(onBus: 0)
-        e.stop()
         engine = nil
+        _ = JagaCoba { e.inputNode.removeTap(onBus: 0); e.stop() }
     }
 
     /// Level mikrofon 0…1 untuk tampilan (dibaca dari thread utama)
@@ -1178,7 +1206,7 @@ struct VoicePage: View {
                 VStack(spacing: 14) {
                     Button { va.toggle() } label: {
                         ZStack {
-                            BolaJarvis(dalam: true).frame(width: 240, height: 240).allowsHitTesting(false)
+                            BolaJarvis().frame(width: 240, height: 240).background(PenandaBola()).allowsHitTesting(false)
                             if va.phase == .idle {
                                 Image(systemName: micIcon).font(.system(size: 30, weight: .semibold)).foregroundColor(.white.opacity(0.9))
                             }

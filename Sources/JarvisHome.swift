@@ -171,8 +171,6 @@ struct PenandaBola: NSViewRepresentable {
 
 /// Bola cahaya saja (tanpa jam dan menu), sama persis dengan yang di layar utama. Dipakai bola melayang dan halaman Asisten Suara.
 struct BolaJarvis: NSViewRepresentable {
-    var dalam = false
-
     final class Otak: NSObject, WKNavigationDelegate {
         weak var web: WKWebView?
         var pantau: AnyCancellable?
@@ -202,9 +200,8 @@ struct BolaJarvis: NSViewRepresentable {
         var u = URLComponents(url: f, resolvingAgainstBaseURL: false)
         u?.fragment = "bola"
         w.loadFileURL(u?.url ?? f, allowingReadAccessTo: f.deletingLastPathComponent())
-        if dalam { VoiceAssistant.shared.daftarBola(w, true) }
         return w
     }
     func updateNSView(_ w: WKWebView, context: Context) {}
-    static func dismantleNSView(_ w: WKWebView, coordinator: Otak) { coordinator.pantau = nil; VoiceAssistant.shared.daftarBola(w, false) }
+    static func dismantleNSView(_ w: WKWebView, coordinator: Otak) { coordinator.pantau = nil }
 }

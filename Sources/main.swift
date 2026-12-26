@@ -424,7 +424,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             mainWindow = w
         }
         NSApp.activate(ignoringOtherApps: true)
+        if mainWindow?.isMiniaturized == true { mainWindow?.deminiaturize(nil) }
         mainWindow?.makeKeyAndOrderFront(nil)
+        mainWindow?.orderFrontRegardless()   // tetap ke depan walau aplikasi lain sedang aktif
     }
 
     /// Menu aplikasi (ikut dipakai juga untuk ⌘C / ⌘V di kolom teks)
@@ -472,7 +474,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
 // Hanya satu Jagaku yang boleh berjalan: dua salinan berarti dua bola, dua pendengar, dan alarm ganda.
 if let id = Bundle.main.bundleIdentifier {
-    for x in NSRunningApplication.runningApplications(withBundleIdentifier: id) where x.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+    let resmi = { (u: URL?) -> Bool in u?.path.hasPrefix("/Applications/") ?? false }
+    for x in NSRunningApplication.runningApplications(withBundleIdentifier: id) where x.processIdentifier != ProcessInfo.processInfo.processIdentifier && !x.isTerminated {
+        // yang terpasang di /Applications selalu menang; salinan lain cukup memunculkannya lalu berhenti
+        if resmi(x.bundleURL), !resmi(Bundle.main.bundleURL) { x.activate(options: [.activateIgnoringOtherApps]); exit(0) }
         if !x.terminate() { x.forceTerminate() }
     }
 }

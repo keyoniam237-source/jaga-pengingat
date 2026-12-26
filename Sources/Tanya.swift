@@ -216,7 +216,7 @@ extension AppCommand {
             }.sorted { $0.0 < $1.0 }.map(\.1)
             return kartu(Kartu(judul: "Semua alarm", sub: "\(c.reminders.filter(\.enabled).count) alarm menyala", jenis: "harga", baris: Array(b.prefix(20))))
         }
-        if let j = jam(t), bicaraJadwal || soal, !jamBerapa {
+        if let j = jam(t), soal || (bicaraJadwal && kata(tanpaWaktu(t)).isEmpty), !jamBerapa {
             var m = j.h * 60 + j.m; if !j.jelas, h == nil, m < kini, j.h < 12 { m += 720 }
             let x = milik(c, d), dekat = x.filter { abs($0.hour * 60 + $0.minute - m) <= 30 }
             if dekat.count == 1 { return rinciKartu(dekat[0], d, now) }
@@ -226,7 +226,7 @@ extension AppCommand {
             }
             return kartu(Kartu(judul: "Jam \(pukul(m / 60, m % 60))", sub: nt.sub, jenis: "waktu", baris: dekat.map { [inti($0.title), pukul($0.hour, $0.minute), ""] }))
         }
-        if bicaraJadwal, let (n, a, z) = [("pagi", 180, 660), ("siang", 660, 900), ("sore", 900, 1080), ("malam", 1080, 1440)].first(where: { ada(t, $0.0) }) {
+        if bicaraJadwal, soal || kata(buang(tanpaWaktu(t), "pagi|siang|sore|malam")).isEmpty, let (n, a, z) = [("pagi", 180, 660), ("siang", 660, 900), ("sore", 900, 1080), ("malam", 1080, 1440)].first(where: { ada(t, $0.0) }) {
             let x = milik(c, d).filter { (a..<z).contains($0.hour * 60 + $0.minute) }
             return kartu(Kartu(judul: nt.judul == "Hari ini" ? n.capitalized + " ini" : nt.judul + " " + n, sub: x.isEmpty ? "Belum ada jadwal" : nt.sub, jenis: "waktu", baris: x.map { [inti($0.title), pukul($0.hour, $0.minute), ""] }))
         }

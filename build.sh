@@ -47,6 +47,7 @@ fi
 
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/ibadah "$APP/Contents/Resources/"
+cp -R Resources/jarvis "$APP/Contents/Resources/"
 cp Resources/maskot-*.png Resources/MenuIcon*.png "$APP/Contents/Resources/" 2>/dev/null || true
 
 # Ikon aplikasi

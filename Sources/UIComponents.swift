@@ -116,7 +116,9 @@ enum Page: String, CaseIterable, Identifiable {
 }
 
 final class Router: ObservableObject {
-    @Published var page: Page? = .web   // nil = layar semua menu (menu bawaan Mac)
+    /// nil = layar utama: Jarvis (minimalis), atau semua menu kalau `semua` / tampilan lengkap dipilih
+    @Published var page: Page? = LayarJarvis.aktif ? nil : .web
+    @Published var semua = false
 }
 
 /// Kumpulan aksi yang disediakan AppDelegate untuk tampilan.

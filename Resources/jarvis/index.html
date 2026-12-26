@@ -1,0 +1,110 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Jagaku</title><style>
+@font-face{font-family:Sora;font-weight:200;src:url(sora-latin-200-normal.woff2)}
+@font-face{font-family:Sora;font-weight:300;src:url(sora-latin-300-normal.woff2)}
+@font-face{font-family:Sora;font-weight:400;src:url(sora-latin-400-normal.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default}
+body{--s:1;--h:100vh;color:#e6f1f7;font:300 24px Sora,-apple-system,sans-serif;background:radial-gradient(58% 65% at 50% 108%,#0b2331 0,transparent 70%),radial-gradient(73% 84% at 50% 40%,#08111a,#04070c 75%)}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus{outline:none}button:focus-visible{outline:2px solid #6fd3f5;outline-offset:6px;border-radius:12px}
+.mid{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+#A{position:absolute;inset:0;pointer-events:none}
+#tgl{top:19.9%;font-size:max(14px,calc(26px*var(--s)));color:#7f9aab}
+#jam{top:26%;font-weight:200;font-size:calc(300px*var(--s));line-height:1;letter-spacing:-.033em;color:#f3f9fc}
+#nx{top:56.9%;font-size:max(17px,calc(38px*var(--s)));color:#f3f9fc;padding:0 6%}#nx b{font-weight:400;color:#f2c14e}
+#sm{font-size:max(13px,calc(22px*var(--s)));color:#7f9aab;margin-top:.6em}
+#J{position:absolute;left:3.4%;top:4.8%;font-size:max(18px,calc(34px*var(--s)));color:#a9c3d1;opacity:0;pointer-events:none}
+#H{bottom:4.6%;font-size:max(15px,calc(26px*var(--s)));line-height:1.45;color:#a9c3d1;padding:0 14%;transition:opacity .25s;opacity:0}
+.it{position:absolute;left:0;top:0;width:max(170px,calc(320px*var(--s)));margin-left:calc(max(170px,320px*var(--s))/-2);text-align:center;opacity:0;visibility:hidden;will-change:transform}
+.it b{display:block;font-weight:300;font-size:max(20px,calc(36px*var(--s)));color:#f3f9fc;transition:color .2s}.it span{display:block;margin-top:.35em;font-size:max(13px,calc(21px*var(--s)));color:#7f9aab}
+.it.on b,.it:hover b{color:#f2c14e}
+#O{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+#M{position:absolute;right:2.6%;top:4%;padding:.5em .7em;font-size:max(13px,calc(19px*var(--s)));color:#5f7a8a;transition:color .2s}#M:hover{color:#e6f1f7}
+</style></head><body><canvas id="d"></canvas>
+<div id="A"><div class="mid" id="tgl"></div><div class="mid" id="jam"></div><div class="mid" id="nx"><div id="nxt"></div><div id="sm"></div></div></div>
+<div id="J"></div><div id="I"></div><div id="H" class="mid" role="status" aria-live="polite"></div>
+<button id="O" aria-label="Bicara dengan Jagaku"></button><button id="M">Semua menu</button>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),d=$('d'),x=d.getContext('2d'),mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c};
+const kirim=k=>{try{webkit.messageHandlers.jarvis.postMessage(k)}catch(e){}};
+const besar=mk(900),kecil=mk(360),b1=mk(112),b2=mk(56),y1=b1.getContext('2d'),y2=b2.getContext('2d');
+let ob=besar,o=ob.getContext('2d');
+let W=1920,H_=1080,S=1,CX=960,CY=925,R=62,K=0,Kv=0,V=0,Vt=0,AN=0,Q=1;
+const ID=['jadwal','belanja','tugas','sholat','latihan'],NM=['Jadwal','Belanja','Tugas','Sholat','Latihan'];
+$('I').innerHTML=ID.map((k,i)=>`<button class="it" data-k="${k}" tabindex="-1"><b>${NM[i]}</b><span></span></button>`).join('');
+const el=[...document.querySelectorAll('.it')],m=el.map(()=>({p:0,v:0}));
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,cl=v=>Math.max(0,Math.min(1,v));
+const B=Array.from({length:170},()=>({r:1.12+Math.pow(rnd(),2)*1.15,a:rnd()*6.283,v:.12+.3*rnd(),i:(rnd()-.5)*1.5,k:rnd()*3.14,s:.5+1.7*Math.pow(rnd(),3),p:rnd()*6.28,w:rnd()<.16}));
+
+function ukur(){W=innerWidth;H_=innerHeight;S=Math.min(W/1920,H_/1080);const r=Math.min(devicePixelRatio||1,W>1700?1:1.5);d.width=W*r;d.height=H_*r;x.setTransform(r,0,0,r,0,0);document.body.style.setProperty('--s',S)}
+addEventListener('resize',ukur);ukur();
+
+// Bola cahaya: benang cahaya yang mengalir, bergetar mengikuti keras-pelannya suara.
+function pita(T,n,f1,f2,f3,sp,sc,hu,al,lw){const buka=ob===besar;n=Math.round(n*(buka?Q:.5));al*=buka?1/Math.sqrt(Q):1.5;const N=buka?Math.round(210*Math.sqrt(Q)):110;
+for(let i=0;i<n;i++){const u=i/n,p=u*Math.PI*2,A=al*(.35+.65*Math.pow(.5+.5*Math.sin(p*2+T*.7),2));o.beginPath();
+for(let k=0;k<=N;k++){const t=k/N*6.28319,w=1+.13*Math.sin(f1*t+p+T*sp)+.08*Math.sin(f2*t-p*2-T*sp*.7)+.05*Math.sin(f3*t+p*3+T*sp*1.3)+(V>.01?V*(.115*Math.sin(17*t+p*1.5)*Math.sin(T*47+p*5)+.06*Math.sin(29*t-p*2)*Math.sin(T*63+p*3)+.10*Math.sin(p*3+T*9)):0),r=150*sc*(1+.10*V)*w*(.64+.36*Math.abs(Math.sin(p*.5+t*.5+T*.16))),q=t+p*.35+AN*(sp<0?-.8:1),X=450+r*Math.cos(q),Y=450+r*Math.sin(q);k?o.lineTo(X,Y):o.moveTo(X,Y)}
+o.strokeStyle=`hsla(${hu+18*Math.sin(p+T*.3)},88%,${64+13*Math.sin(p*2+T*.5)}%,${A})`;o.lineWidth=buka?lw:lw*1.7;o.stroke()}}
+function bola(T){const z=ob.width;o.setTransform(1,0,0,1,0,0);o.globalCompositeOperation='source-over';o.clearRect(0,0,z,z);o.setTransform(z/900,0,0,z/900,0,0);o.globalCompositeOperation='lighter';
+for(let i=0;i<9;i++){const a=i*2.4+T*(.16+.03*i),r=58+34*Math.sin(T*.35+i*1.9),X=450+r*Math.cos(a),Y=450+r*Math.sin(a)*.9,q=70+22*Math.sin(T*.5+i),G=o.createRadialGradient(X,Y,0,X,Y,q),h=i%3==2?268:i%3?192:206;G.addColorStop(0,`hsla(${h},85%,60%,.13)`);G.addColorStop(1,`hsla(${h},85%,50%,0)`);o.fillStyle=G;o.fillRect(X-q,Y-q,2*q,2*q)}
+pita(T,150,3,5,7,.55,1.06,192,.15,1.25);pita(T*1.15+9,80,2,4,5,-.5,.84,214,.10,1);pita(T*.8+4,60,4,3,6,.42,1.18,268,.13+.06*V,1);pita(T*.9+13,22,3,2,5,-.36,.97,318,.085+.06*V,1);pita(T*.7+21,12,2,3,7,.3,1.1,42,.10+.08*V,1);
+const P=1+.10*Math.sin(T*1.9)+.04*Math.sin(T*5.1)+.42*V;let G=o.createRadialGradient(450,450,0,450,450,112*P);G.addColorStop(0,'rgba(240,252,255,1)');G.addColorStop(.07,'rgba(205,243,255,.85)');G.addColorStop(.26,'rgba(100,205,245,.32)');G.addColorStop(1,'rgba(40,130,190,0)');o.fillStyle=G;o.fillRect(280,280,340,340);
+for(const [l,t,a] of [[150*P,1.6,.55],[92*P,1.3,.4]]){o.save();o.translate(450,450);o.rotate((a<.5?.785:0)+AN*.4);for(let k=0;k<2;k++){o.rotate(1.5708*k);G=o.createLinearGradient(-l,0,l,0);G.addColorStop(0,'rgba(150,225,255,0)');G.addColorStop(.5,`rgba(230,250,255,${a})`);G.addColorStop(1,'rgba(150,225,255,0)');o.fillStyle=G;o.fillRect(-l,-t/2,2*l,t)}o.restore()}
+// pendar: dikecilkan lalu dibesarkan lagi (Safari tidak mendukung filter blur di kanvas)
+y1.globalCompositeOperation=y2.globalCompositeOperation='copy';y1.drawImage(ob,0,0,112,112);y2.drawImage(b1,0,0,56,56);y1.drawImage(b2,0,0,112,112);o.globalAlpha=.85;o.imageSmoothingQuality='high';o.drawImage(b1,0,0,900,900);o.globalAlpha=1}
+function gambar(T){ob=K>.04?besar:kecil;o=ob.getContext('2d');bola(T);x.globalCompositeOperation='source-over';x.clearRect(0,0,W,H_);x.globalCompositeOperation='lighter';
+let G=x.createRadialGradient(CX,CY,R*.5,CX,CY,R*3.4);G.addColorStop(0,'rgba(50,165,215,.26)');G.addColorStop(.4,'rgba(30,105,150,.09)');G.addColorStop(1,'rgba(10,40,60,0)');x.fillStyle=G;x.fillRect(CX-R*3.4,CY-R*3.4,R*6.8,R*6.8);
+const pos=(b,t)=>{const A=b.a+t*b.v,X=Math.cos(A)*b.r,Y=Math.sin(A)*b.r*Math.sin(b.i),c=Math.cos(b.k*.35-.5),s=Math.sin(b.k*.35-.5);return[CX+R*(X*c-Y*s),CY+R*(X*s+Y*c),Math.sin(A)*b.r*Math.cos(b.i)]};
+const nb=40+130*K*Q;for(let ix=0;ix<B.length&&ix<=nb;ix++){const b=B[ix],[X,Y,z]=pos(b,T),al=(.35+.65*(z/b.r*.5+.5))*(.55+.45*Math.sin(T*1.7+b.p)),col=b.w?'255,205,110':'165,232,255';if(z<0&&Math.hypot(X-CX,Y-CY)<R*.97)continue;
+let [u2,v2]=[X,Y];for(let j=1;j<=6;j++){const [u1,v1]=pos(b,T-j*.15);x.strokeStyle=`rgba(${col},${al*.26*(1-j/7)})`;x.lineWidth=b.s*.8*(1-j/8);x.beginPath();x.moveTo(u1,v1);x.lineTo(u2,v2);x.stroke();u2=u1;v2=v1}
+const q=Math.max(1,b.s*(1.6+1.9*K)*Math.max(.7,S));G=x.createRadialGradient(X,Y,0,X,Y,q);G.addColorStop(0,`rgba(${col},${al})`);G.addColorStop(.3,`rgba(${col},${al*.35})`);G.addColorStop(1,`rgba(${col},0)`);x.fillStyle=G;x.fillRect(X-q,Y-q,2*q,2*q)}
+const w=R*900/220;x.drawImage(ob,CX-w/2,CY-w/2,w,w)}
+
+// ---------- keadaan ----------
+let D={fasa:'idle',teks:'',jawab:'',galat:'',sapa:'Hey, Mister Aim',item:['','','','',''],next:null},buka=false,tahan=0,tb=0,tunda=[0,0,0,0,0],pesan='',psn=0,diam=false;
+const now=()=>performance.now()/1000;
+function bukaMenu(on){if(on===buka)return;buka=on;tb=now();if(!on){pesan=''}el.forEach(e=>e.tabIndex=on?0:-1)}
+const jamku=t=>String(t.getHours()).padStart(2,'0')+'.'+String(t.getMinutes()).padStart(2,'0');
+function sisa(ms){const n=Math.max(1,Math.ceil(ms/6e4)),j=Math.floor(n/60),k=n%60;return(j?j+' jam':'')+(j&&k?' ':'')+(k?k+' menit':'')+' lagi'}
+function tulis(){const t=new Date();$('jam').textContent=$('J').textContent=jamku(t);$('tgl').textContent=t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+const n=D.next,h=$('nxt');h.textContent='';if(n){h.append('Berikutnya ');const b=document.createElement('b');b.textContent=n.judul;h.append(b);$('sm').textContent=sisa(n.ts-t)}else{h.textContent='Jadwal hari ini sudah selesai';$('sm').textContent=''}
+el.forEach((e,i)=>e.lastChild.textContent=D.item[i]||'')}
+// Dipanggil aplikasi
+window.jarvis={
+ data(a){D.item=a.item;D.next=a.next;tulis()},
+ suara(a){const f0=D.fasa,n0=D.n,g0=D.galat;Object.assign(D,a);const f=D.fasa;if(a.awal&&f==='idle')return;
+  if(f==='listening'||f==='working'||f==='speaking'){bukaMenu(true);tahan=now()+9}
+  if(f==='listening'&&f0!=='listening'){if(!D.teks&&now()>psn)pesan=''}
+  if(D.jawab&&D.n!==n0||f0==='working'&&f!=='working'&&D.jawab){pesan=D.jawab;psn=now()+Math.max(5,D.jawab.length*.06);tahan=psn+3;bukaMenu(true)}
+  if(D.galat&&f==='idle'&&(D.galat!==g0||f0!=='idle')){pesan=D.galat;psn=now()+7;tahan=psn;bukaMenu(true)}},
+ level(v){Vt=v},
+ pilih(k){el.forEach(e=>e.classList.toggle('on',e.dataset.k===k))},
+ tutup(){bukaMenu(false)}};
+function teksBawah(){if(!buka)return'';if(D.fasa==='listening'&&D.teks)return'“'+D.teks+'”';if(pesan&&now()<psn)return pesan;if(D.fasa==='working')return'Sebentar, aku kerjakan';return D.fasa==='idle'?'':D.sapa}
+$('O').onclick=()=>{bukaMenu(true);tahan=now()+9;kirim('bola')};$('M').onclick=()=>kirim('menu');
+el.forEach(e=>e.onclick=()=>kirim(e.dataset.k));
+document.body.addEventListener('click',e=>{if(!e.target.closest('button')&&buka){bukaMenu(false);kirim('tutup')}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&buka){bukaMenu(false);kirim('tutup')}});
+$('I').addEventListener('mouseover',()=>tahan=Math.max(tahan,now()+5));
+
+// ---------- gerak ----------
+const pegas=(s,target,w,dt)=>{const a=w*w*(target-s.p)-2*w*s.v;s.v+=a*dt;s.p+=s.v*dt};
+const Ks={p:0,v:0};let lalu=0,akhir=0,mnt=-1,berat=0,ringan=0;
+function maju(dt,t){
+ const bicara=D.fasa==='speaking',sasaran=D.fasa==='listening'?Vt:bicara?.35+.3*Math.abs(Math.sin(t*7.3)*.6+Math.sin(t*12.7)*.4):D.fasa==='working'?.10+.06*Math.sin(t*3):0;
+ V+=(sasaran-V)*(1-Math.exp(-dt*(sasaran>V?22:7)));AN+=dt*(.34+1.5*V+(D.fasa==='working'?.9:0));
+ if(buka&&D.fasa==='idle'&&t>tahan)bukaMenu(false);
+ for(let n=Math.max(1,Math.ceil(dt/.016)),i=0;i<n;i++){pegas(Ks,buka?1:0,4.6,dt/n);m.forEach((s,k)=>{const tk=buka?t-tb>.35+k*.09:t-tb<k*.04;pegas(s,tk?1:0,buka?3.4:6.5,dt/n)})}
+ K=cl(Ks.p);CX=W/2;CY=H_*(925+(520-925)*K)/1080;R=Math.max(34,62*S)*(1-K)+Math.max(92,200*S)*K;
+ $('A').style.opacity=1-cl(K*2.2);$('A').style.transform=`translateY(${-50*S*K}px) scale(${1-.05*K})`;$('J').style.opacity=cl(K*2.5-1.5);
+ const O=$('O').style;O.left=CX+'px';O.top=CY+'px';O.width=O.height=R*2.3+'px';
+ el.forEach((e,i)=>{const p=cl(m[i].p),a=(-90+72*i-150*(1-p))*Math.PI/180,f=Math.sin(t*.9+i*1.3)*5*S*p;e.style.visibility=p<.02?'hidden':'visible';e.style.opacity=cl(p*1.6-.35);e.style.transform=`translate(${W/2+W*.3125*p*Math.cos(a)}px,${H_*.4815+H_*.352*p*Math.sin(a)-42*Math.max(.7,S)+f}px) scale(${.6+.4*p})`});
+ const h=teksBawah();if(h){if($('H').textContent!==h)$('H').textContent=h;$('H').style.color=h[0]==='“'?'#e6f1f7':'#a9c3d1'}$('H').style.opacity=h?cl(K*3-2):0;
+ const q=new Date().getMinutes();if(q!==mnt){mnt=q;tulis()}}
+function putar(){requestAnimationFrame(putar);const t=now(),tenang=!buka&&K<.004&&V<.01;if(tenang&&t-akhir<1/24-.004)return;const dt=Math.min(.1,t-lalu||.016);lalu=t;akhir=t;maju(dt,t);
+ const g0=performance.now();gambar(t+3);if(!tenang){const c=performance.now()-g0;if(c>13||dt>.034){if(++berat>12&&Q>.3){Q*=.85;berat=0}ringan=0}else{berat=0;if(c<5&&++ringan>240&&Q<1){Q=Math.min(1,Q*1.1);ringan=0}}}}
+tulis();if(!window.UJI)requestAnimationFrame(putar);
+window.uji=(n,dt)=>{const t0=now();for(let i=0;i<n;i++)maju(dt,t0+i*dt);gambar(t0+n*dt+3)};
+addEventListener('load',()=>kirim('siap'));
+</script></body></html>

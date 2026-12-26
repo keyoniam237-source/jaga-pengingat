@@ -123,6 +123,10 @@ final class Store: ObservableObject {
             cfg.bodyUpdatedAt = now
             changes.append(PendingChange(id: "body", kind: "setting", json: Store.json(cfg.body), deleted: false, updatedAt: now))
         }
+        if old.budget != cfg.budget, let b = cfg.budget {
+            cfg.budgetUpdatedAt = now
+            changes.append(PendingChange(id: "budget", kind: "setting", json: Store.json(b), deleted: false, updatedAt: now))
+        }
         if old.prayer != cfg.prayer {
             cfg.prayerUpdatedAt = now
             changes.append(PendingChange(id: "prayer", kind: "setting", json: Store.json(cfg.prayer), deleted: false, updatedAt: now))
@@ -147,6 +151,9 @@ final class Store: ObservableObject {
         out += asChanges(config.gymLogs, kind: "gymlog")
         if config.body.isSet {
             out.append(PendingChange(id: "body", kind: "setting", json: Store.json(config.body), deleted: false, updatedAt: max(config.bodyUpdatedAt, 1)))
+        }
+        if let b = config.budget {
+            out.append(PendingChange(id: "budget", kind: "setting", json: Store.json(b), deleted: false, updatedAt: max(config.budgetUpdatedAt, 1)))
         }
         out.append(PendingChange(id: "prayer", kind: "setting", json: Store.json(config.prayer),
                                  deleted: false, updatedAt: max(config.prayerUpdatedAt, 1)))
@@ -191,6 +198,11 @@ final class Store: ObservableObject {
                    let b = try? dec.decode(BodyProfile.self, from: it.data) {
                     cfg.body = b
                     cfg.bodyUpdatedAt = it.updatedAt
+                    changed = true
+                }
+                if it.id == "budget", !it.deleted, it.updatedAt > cfg.budgetUpdatedAt {
+                    cfg.budget = try? dec.decode(Anggaran.self, from: it.data)   // tidak terbaca = nil, supaya tidak pernah ditimpa
+                    cfg.budgetUpdatedAt = it.updatedAt
                     changed = true
                 }
                 if it.id == "prayer", !it.deleted, it.updatedAt > cfg.prayerUpdatedAt,

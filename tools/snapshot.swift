@@ -219,9 +219,65 @@ func menuSnap() {
     foto(ReminderForm(draft: dr, baru: true, onSave: { _, _, _ in }, onDelete: {}, onTest: { _ in }, onCancel: {}), 480, 680, "0-jadwal-form")
 }
 
+@available(macOS 13.0, *)
+@MainActor
+func jarvis() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
+    _ = NSApplication.shared
+    NSApp.setActivationPolicy(.accessory)
+    let store = Store.shared, sched = Scheduler(store: store), acts = AppActions()
+    acts.agendaFor = { sched.agenda(for: $0) }
+    acts.nextPrayer = { sched.nextPrayer() }
+    var klik = ""
+    let hv = NSHostingView(rootView: JarvisHome(store: store, actions: acts, buka: { klik = $0.rawValue }, menu: { klik = "menu" }).frame(width: 1280, height: 760))
+    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 760), styleMask: [.titled], backing: .buffered, defer: false)
+    win.contentView = hv; win.orderFrontRegardless()
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }
+    tunggu(4)
+    guard let w = cari(hv) else { print("JARVIS: web tidak ada"); return }
+    func js(_ s: String) -> String {
+        var h: String?
+        w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }
+        let a = Date().addingTimeInterval(10); while h == nil && Date() < a { tunggu(0.03) }
+        return h ?? "waktu habis"
+    }
+    func foto(_ n: String) {
+        var beres = false
+        let k = WKSnapshotConfiguration(); k.snapshotWidth = 900
+        w.takeSnapshot(with: k) { img, _ in
+            if let t = img?.tiffRepresentation, let r = NSBitmapImageRep(data: t), let p = r.representation(using: .jpeg, properties: [.compressionFactor: 0.75]) {
+                try? p.write(to: URL(fileURLWithPath: "build/snapshots/\(n).png")); print("ok", n)
+            }
+            beres = true
+        }
+        let a = Date().addingTimeInterval(15); while !beres && Date() < a { tunggu(0.05) }
+    }
+    print("JARVIS muat:", js("[document.fonts.check('20px Sora'), document.getElementById('jam').textContent, document.getElementById('nx').textContent, el.map(e=>e.textContent).join('|')].join(' / ')"))
+    _ = js("window.N=0;{const g=gambar;gambar=T=>{N++;g(T)}};1")
+    _ = js("N=0;1"); tunggu(3); print("JARVIS fps diam:", js("N/3"))
+    foto("j1-diam")
+    let va = VoiceAssistant.shared
+    va.phase = .listening; tunggu(4.5)
+    print("JARVIS dipanggil:", js("[D.fasa, buka, K.toFixed(2), teksBawah()].join(' / ')"))
+    foto("j2-dipanggil")
+    va.liveText = "geser gym besok ke jam lima sore"
+    _ = js("N=0;1")
+    for i in 0..<60 { va.level = 0.4 + 0.5 * abs(sin(Float(i) * 0.7)); tunggu(0.05) }
+    print("JARVIS fps bicara:", js("[(N/3).toFixed(1), 'Q', Q.toFixed(2), 'V', V.toFixed(2), teksBawah()].join(' ')"))
+    foto("j3-bicara")
+    _ = js("el[0].click();1"); tunggu(0.5)
+    print("JARVIS klik jadwal ->", klik, "fasa", va.phase)
+    va.liveText = ""; va.entries.append(.init(fromUser: false, text: "Oke, Gym Lari sore sekarang tiap Minggu jam 17.00.")); tunggu(1)
+    print("JARVIS jawaban:", js("teksBawah()"))
+    tunggu(13); print("JARVIS tutup sendiri:", js("[buka, K.toFixed(2)].join(' ')"))
+    win.orderOut(nil)
+}
+
 @main
 struct SnapMain {
     @MainActor static func main() {
-        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); menuSnap(); ibadah(); run() }
+        if #available(macOS 13.0, *) { setvbuf(stdout, nil, _IONBF, 0); jarvis(); menuSnap(); ibadah(); run() }
     }
 }

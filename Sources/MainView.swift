@@ -6,6 +6,7 @@ struct MainView: View {
     @ObservedObject private var pusat = WebCenter.shared
     @AppStorage(UserType.key) private var userType = ""
     @AppStorage(JagaTheme.key) private var theme = ""
+    @AppStorage(LayarJarvis.kunci) private var jarvis = true
     let store: Store
     let sync: SyncService
     let watcher: NotificationWatcher
@@ -25,7 +26,10 @@ struct MainView: View {
                     } else {
                     HStack(spacing: 10) {
                         Button { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } } label: {
-                            HStack(spacing: 6) { Image(systemName: "square.grid.2x2"); Text(p == .web ? "Menu Mac" : "Semua menu") }
+                            HStack(spacing: 6) {
+                                Image(systemName: jarvis && !router.semua ? "chevron.left" : "square.grid.2x2")
+                                Text(jarvis && !router.semua ? "Layar utama" : p == .web ? "Menu Mac" : "Semua menu")
+                            }
                                 .font(.system(size: 13, weight: .semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .background(Capsule().fill(Color.neonCard))
@@ -33,7 +37,7 @@ struct MainView: View {
                         }
                         .buttonStyle(.plain)
                         .keyboardShortcut("[", modifiers: .command)
-                        .help("Kembali ke semua menu (⌘[)")
+                        .help(jarvis && !router.semua ? "Kembali ke layar utama (⌘[)" : "Kembali ke semua menu (⌘[)")
                         GlassIcon(symbol: p.icon, size: 24)
                         Text(p.title).font(.headline)
                         Spacer()
@@ -48,10 +52,48 @@ struct MainView: View {
                     Divider()
                     }
                     destination(p).id(p)
+                        .overlay(alignment: .bottomLeading) {
+                            // dasbor website tampil penuh tanpa bilah atas, jadi jalan pulangnya di sini
+                            if p == .web && pusat.dasbor && jarvis {
+                                Button { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } } label: {
+                                    HStack(spacing: 6) { Image(systemName: "chevron.left"); Text("Layar utama") }
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .padding(.horizontal, 12).padding(.vertical, 7)
+                                        .background(Capsule().fill(Color.neonCard))
+                                        .overlay(Capsule().stroke(Color.primary.opacity(0.12), lineWidth: 1))
+                                }
+                                .buttonStyle(.plain)
+                                .keyboardShortcut("[", modifiers: .command)
+                                .padding(14)
+                            }
+                        }
                 }
                 .transition(.opacity)
+            } else if jarvis && !router.semua {
+                JarvisHome(store: store, actions: actions,
+                           buka: { p in withAnimation(.easeOut(duration: 0.2)) { router.page = p } },
+                           menu: { withAnimation(.easeOut(duration: 0.2)) { router.semua = true } })
+                    .transition(.opacity)
             } else {
-                launcher.transition(.opacity)
+                VStack(spacing: 0) {
+                    if jarvis {
+                        HStack {
+                            Button { withAnimation(.easeOut(duration: 0.2)) { router.semua = false } } label: {
+                                HStack(spacing: 6) { Image(systemName: "chevron.left"); Text("Layar utama") }
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .padding(.horizontal, 12).padding(.vertical, 7)
+                                    .background(Capsule().fill(Color.neonCard))
+                                    .overlay(Capsule().stroke(Color.primary.opacity(0.10), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .keyboardShortcut("[", modifiers: .command)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 18).padding(.vertical, 10)
+                    }
+                    launcher
+                }
+                .transition(.opacity)
             }
         }
         .frame(minWidth: 960, minHeight: 640)

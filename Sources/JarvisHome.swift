@@ -1,0 +1,156 @@
+import SwiftUI
+import AppKit
+import WebKit
+import Combine
+
+/// Layar utama minimalis: jam, jadwal berikutnya, dan bola cahaya yang bergetar mengikuti suara.
+/// Gambarnya halaman lokal (Resources/jarvis), jadi tetap jalan tanpa internet.
+enum LayarJarvis {
+    static let kunci = "jagaku.layarJarvis"
+    static var aktif: Bool { UserDefaults.standard.object(forKey: kunci) as? Bool ?? true }
+}
+
+struct JarvisHome: NSViewRepresentable {
+    let store: Store
+    let actions: AppActions
+    let buka: (Page) -> Void
+    let menu: () -> Void
+
+    func makeCoordinator() -> Otak { Otak(self) }
+
+    func makeNSView(context: Context) -> WKWebView {
+        let c = WKWebViewConfiguration()
+        c.userContentController.add(PenerimaLemah(context.coordinator), name: "jarvis")
+        let w = WKWebView(frame: NSRect(x: 0, y: 0, width: 1060, height: 700), configuration: c)
+        w.setValue(false, forKey: "drawsBackground")   // tidak berkedip putih saat dibuka
+        context.coordinator.pasang(w)
+        let dir = WidgetAssets.directory.map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL ?? URL(fileURLWithPath: "/")
+        let f = dir.appendingPathComponent("jarvis/index.html")
+        w.loadFileURL(f, allowingReadAccessTo: f.deletingLastPathComponent())
+        return w
+    }
+    func updateNSView(_ w: WKWebView, context: Context) { context.coordinator.induk = self }
+    static func dismantleNSView(_ w: WKWebView, coordinator: Otak) {
+        coordinator.lepas()
+        w.configuration.userContentController.removeScriptMessageHandler(forName: "jarvis")
+    }
+
+    /// WKUserContentController menahan penerimanya; perantara ini mencegah layar lama menumpuk di memori.
+    private final class PenerimaLemah: NSObject, WKScriptMessageHandler {
+        weak var tujuan: Otak?
+        init(_ t: Otak) { tujuan = t }
+        func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+            guard m.frameInfo.isMainFrame, m.frameInfo.request.url?.isFileURL == true, let k = m.body as? String else { return }
+            tujuan?.pesan(k)
+        }
+    }
+
+    final class Otak: NSObject {
+        var induk: JarvisHome
+        private weak var web: WKWebView?
+        private var pantau: Set<AnyCancellable> = []
+        private var jam: Timer?
+        private var siap = false
+        private var suaraLama = ""
+
+        init(_ i: JarvisHome) { induk = i }
+
+        func pasang(_ w: WKWebView) {
+            web = w
+            let va = VoiceAssistant.shared
+            va.layarTampil = { [weak w] in
+                guard let j = w?.window else { return false }
+                return j.isVisible && j.occlusionState.contains(.visible)
+            }
+            va.objectWillChange
+                .throttle(for: .milliseconds(60), scheduler: RunLoop.main, latest: true)
+                .sink { [weak self] _ in DispatchQueue.main.async { self?.kirimSuara() } }
+                .store(in: &pantau)
+            NotificationCenter.default.publisher(for: .jagaConfigChanged)
+                .debounce(for: .milliseconds(200), scheduler: RunLoop.main)
+                .sink { [weak self] _ in self?.kirimData() }
+                .store(in: &pantau)
+            let t = Timer(timeInterval: 20, repeats: true) { [weak self] _ in self?.kirimData() }
+            RunLoop.main.add(t, forMode: .common)
+            jam = t
+        }
+        func lepas() {
+            jam?.invalidate(); jam = nil; pantau.removeAll(); siap = false
+            VoiceAssistant.shared.layarTampil = { false }
+            VoiceAssistant.shared.segarkanBola()
+        }
+
+        func pesan(_ k: String) {
+            let va = VoiceAssistant.shared
+            switch k {
+            case "siap": siap = true; suaraLama = ""; kirimData(); kirimSuara()
+            case "bola": va.toggle()
+            case "tutup": va.batalDengar()
+            case "menu": va.batalDengar(); induk.menu()
+            case "belanja": va.batalDengar(); NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil)
+            case "jadwal": va.batalDengar(); induk.buka(.schedule)
+            case "tugas": va.batalDengar(); induk.buka(.todo)
+            case "sholat": va.batalDengar(); induk.buka(.prayer)
+            case "latihan": va.batalDengar(); induk.buka(.gym)
+            default: break
+            }
+        }
+
+        private func panggil(_ f: String, _ isi: Any) {
+            guard siap, let d = try? JSONSerialization.data(withJSONObject: isi), let j = String(data: d, encoding: .utf8) else { return }
+            web?.evaluateJavaScript("jarvis.\(f)(\(j))", completionHandler: nil)
+        }
+
+        private func kirimSuara() {
+            let v = VoiceAssistant.shared
+            let fasa: String
+            switch v.phase {
+            case .idle: fasa = "idle"
+            case .listening: fasa = "listening"
+            case .working: fasa = "working"
+            case .speaking: fasa = "speaking"
+            }
+            let akhir = v.entries.last
+            let isi: [String: String] = ["fasa": fasa, "teks": v.liveText, "jawab": akhir.map { $0.fromUser ? "" : $0.text } ?? "",
+                                         "galat": v.lastError ?? "", "sapa": v.greeting.isEmpty ? "Ya, Aim?" : v.greeting, "n": "\(v.entries.count)", "awal": suaraLama.isEmpty ? "1" : ""]
+            let tanda = isi.sorted { $0.key < $1.key }.filter { $0.key != "awal" }.map(\.value).joined(separator: "\u{1}")
+            if siap, tanda != suaraLama { suaraLama = tanda; panggil("suara", isi) }
+            if siap, v.phase == .listening { web?.evaluateJavaScript("jarvis.level(\(v.level))", completionHandler: nil) }
+        }
+
+        // MARK: Isi layar
+
+        private static let hm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH.mm"; return f }()
+        static func judul(_ s: String) -> String {
+            s.replacingOccurrences(of: #"\s*\(.*?\)"#, with: "", options: .regularExpression).replacingOccurrences(of: " · ", with: " ")
+        }
+
+        static func isi(_ store: Store, _ actions: AppActions, now: Date = Date()) -> [String: Any] {
+            let cal = Calendar.current, cfg = store.config
+            let besok = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now))!
+            let hariIni = actions.agendaFor(now).first { $0.date > now && $0.kind != .prayer }
+            let next = hariIni ?? actions.agendaFor(besok).first { $0.kind != .prayer }
+            var out: [String: Any] = [:]
+            if let n = next { out["next"] = ["judul": judul(n.title), "ts": n.date.timeIntervalSince1970 * 1000] } else { out["next"] = NSNull() }
+
+            let jadwal = next.map { (hariIni == nil ? "Besok " : "") + hm.string(from: $0.date) + ", " + judul($0.title) } ?? "Belum ada"
+            var belanja = "Daftar belanja"
+            if let b = cfg.budget, let l = b.berikutnya(now: now) {
+                let tk = b.ticks[Anggaran.kunci(l, now: now)] ?? [:], sisa = l.items.filter { tk[$0.id] == nil }
+                let d = Anggaran.tanggal(l, now: now)
+                let hari = cal.isDate(d, inSameDayAs: now) ? "Hari ini" : cal.isDate(d, inSameDayAs: besok) ? "Besok" : l.name
+                belanja = sisa.isEmpty ? "Sudah beres" : "\(hari), \(Anggaran.rp(sisa.reduce(0) { $0 + $1.p }))"
+            }
+            let n = cfg.todos.filter { !$0.isDone(today: Store.todayKey) }.count
+            let sholat = actions.nextPrayer().map { "\($0.name) \(hm.string(from: $0.date))" } ?? "Pengingat mati"
+            func latihan(_ d: Date) -> GymPlan? {
+                let w = cal.component(.weekday, from: d)
+                return cfg.gymPlans.filter { $0.days.contains(w) }.min { $0.hour * 60 + $0.minute < $1.hour * 60 + $1.minute }
+            }
+            let gym = latihan(now).map { "\($0.name), \($0.exercises.count) gerakan" } ?? latihan(besok).map { "Besok \($0.name)" } ?? "Libur hari ini"
+            out["item"] = [jadwal, belanja, n == 0 ? "Sudah beres" : "\(n) belum selesai", sholat, gym]
+            return out
+        }
+        private func kirimData() { panggil("data", Self.isi(induk.store, induk.actions)) }
+    }
+}

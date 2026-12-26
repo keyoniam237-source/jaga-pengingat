@@ -445,13 +445,16 @@ struct AppConfig: Codable {
     var gymLogs: [GymLog] = []
     var body = BodyProfile()
     var bodyUpdatedAt: Int64 = 0
+    /// Belanja & pengeluaran dari Jagaku Web. nil = belum pernah terambil dari server.
+    var budget: Anggaran?
+    var budgetUpdatedAt: Int64 = 0
     var notifications = NotificationSettings()
     var general = GeneralSettings()
 
     init() {}
     enum CodingKeys: String, CodingKey {
         case reminders, todos, schools, homework, prayer, prayerUpdatedAt, notifications, general
-        case gymPlans, gymLogs, body, bodyUpdatedAt
+        case gymPlans, gymLogs, body, bodyUpdatedAt, budget, budgetUpdatedAt
         case bannerWidth, alarmSeconds   // dari versi 1
     }
     init(from d: Decoder) throws {
@@ -464,6 +467,7 @@ struct AppConfig: Codable {
         prayerUpdatedAt = c.v(.prayerUpdatedAt, 0)
         gymPlans = c.v(.gymPlans, []); gymLogs = c.v(.gymLogs, [])
         body = c.v(.body, BodyProfile()); bodyUpdatedAt = c.v(.bodyUpdatedAt, 0)
+        budget = try? c.decodeIfPresent(Anggaran.self, forKey: .budget); budgetUpdatedAt = c.v(.budgetUpdatedAt, 0)
         notifications = c.v(.notifications, NotificationSettings())
         var g = c.v(.general, GeneralSettings())
         if (try? c.decodeIfPresent(GeneralSettings.self, forKey: .general)) == nil {
@@ -480,6 +484,7 @@ struct AppConfig: Codable {
         try c.encode(homework, forKey: .homework)
         try c.encode(prayer, forKey: .prayer)
         try c.encode(prayerUpdatedAt, forKey: .prayerUpdatedAt)
+        try c.encodeIfPresent(budget, forKey: .budget); try c.encode(budgetUpdatedAt, forKey: .budgetUpdatedAt)
         try c.encode(gymPlans, forKey: .gymPlans); try c.encode(gymLogs, forKey: .gymLogs)
         try c.encode(body, forKey: .body); try c.encode(bodyUpdatedAt, forKey: .bodyUpdatedAt)
         try c.encode(notifications, forKey: .notifications)

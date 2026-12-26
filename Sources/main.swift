@@ -90,6 +90,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         VoiceAssistant.shared.onStatus = { [weak self] title, detail, symbol in
             self?.touchBar.show(Banner(kind: .info, title: title, detail: detail, duration: 6, symbol: symbol))
         }
+        AppCommand.sinkron = { [weak self] in self?.sync.syncNow() }
+        AppCommand.fokus = { [weak self] on in
+            guard let self = self else { return }
+            if on { self.focus.start(.focus, minutes: self.store.config.general.focusMinutes) } else { self.focus.stop() }
+        }
+        AppCommand.bukaHalaman = { [weak self] h in
+            guard let self = self else { return }
+            switch h {
+            case "belanja": NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil)
+            case "utama": self.router.semua = false; self.router.page = nil
+            case "menu": self.router.semua = true; self.router.page = nil
+            default: if let p = Page(rawValue: h) { self.router.page = p }
+            }
+            self.showMainWindow()
+        }
         VoiceAssistant.shared.checkClaude()
         VoiceAssistant.shared.startClapIfAllowed()
     }

@@ -1287,11 +1287,13 @@ struct AccountPage: View {
 struct SettingsPage: View {
     @ObservedObject var store: Store
     @State private var launchAtLogin = false
+    @AppStorage(LayarJarvis.kunci) private var jarvis = true
 
     var body: some View {
         let g = $store.config.general
         return PageScroll("Pengaturan") {
             Card("Tampilan", icon: "macwindow") {
+                Toggle("Layar utama minimalis (jam dan bola suara)", isOn: $jarvis)
                 ThemePicker()
                 Toggle("Tampilkan ikon di Dock", isOn: g.showInDock)
                 Toggle("Buka jendela ini saat aplikasi dimulai", isOn: g.openWindowOnLaunch)

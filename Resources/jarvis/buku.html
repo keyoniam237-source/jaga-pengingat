@@ -30,7 +30,7 @@ function ket(){document.querySelectorAll('[data-t]').forEach(b=>b.classList.togg
 // ke = nomor halaman kanan-kiri yang sedang terbuka (kiri = ke, kanan = ke+1)
 function balik(a){if(bl||!B)return;if(a>0?ke+2>=hal.length:ke<2)return;bl={a,t:now(),l:.95};kirim('bunyi:kertas')}
 function gambar(t){c.setTransform(dp,0,0,dp,0,0);Buku.ruang(c,W,H,t,B?tema:'krem');if(!B){rak(t);return}let e=0;if(bl){e=(t-bl.t)/bl.l;if(e>=1){ke+=bl.a*2;bl=null;e=0;ket();muat();catatKe()}}
- const a=bl?bl.a:0,p=bl?Buku.ha(e):0,ki=a>0?ke:a<0?ke-2:ke,o={cx:W/2,cy:H*.497,w,h,maju:ke/hal.length,tema,sampul:B.w,T:t,pita:true,q:a>0?p:a<0?1-p:0};
+ const a=bl?bl.a:0,p=bl?Buku.ha(e):0,ki=a>0?ke:a<0?ke-2:ke,o={cx:Math.round(W/2),dp,cy:H*.497,w,h,maju:ke/hal.length,tema,sampul:B.w,T:t,pita:true,q:a>0?p:a<0?1-p:0};
  // maju: lembar kanan terangkat ke kiri. mundur: kebalikannya
  if(a>0)Object.assign(o,{kiriBawah:pg(ke),kananBawah:pg(ke+3),depan:pg(ke+1),balik:pg(ke+2)});else if(a<0)Object.assign(o,{kiriBawah:pg(ke-2),kananBawah:pg(ke+1),depan:pg(ke-1),balik:pg(ke)});else Object.assign(o,{kiriBawah:pg(ke),kananBawah:pg(ke+1)});Buku.buku(c,o)}
 const barisMaks=()=>Math.max(0,Math.ceil(R.length/5)-2);

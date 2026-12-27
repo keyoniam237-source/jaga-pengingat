@@ -29,7 +29,7 @@ function halaman(p,i,o){const {w,h,u,tema,judul,dpr}=o,W=KERTAS[tema],e=document
 const N=150,dasar=s=>.60*Math.exp(-s*8.5)-.055*(1-s)-.01;
 function bentuk(q){const X=[0],Z=[0],A=[];let x=0,z=0;for(let i=0;i<N;i++){const s=(i+.5)/N,a=dasar(s),m=ha(q*1.55-.55*(1-s)*1.0+.0*(s)),lk=Math.sin(Math.PI*q)*.55*(s-.5),t=a+(Math.PI-2*a)*m+lk*(1-Math.abs(2*q-1)*.3);A.push(t);x+=Math.cos(t)/N;z+=Math.sin(t)/N;X.push(x);Z.push(z)}return{X,Z,A}}
 function lembar(c,depan,blk,q,o){const {cx,cy,w,h}=o,b=bentuk(q),px=(i)=>{const k=1/(1-b.Z[i]*.17);return[cx+b.X[i]*w*k,k,b.Z[i]]};const urut=[...Array(N).keys()];if(q>0&&q<1)urut.sort((i,j)=>(b.Z[i]+b.Z[i+1])-(b.Z[j]+b.Z[j+1]));
- for(const i of urut){const [x1,k1,z1]=px(i),[x2,k2]=px(i+1),muka=x2>=x1,T=muka?depan:blk;if(!T)continue;const xa=Math.round(Math.min(x1,x2)*2)/2,l=Math.round(Math.max(x1,x2)*2)/2-xa;if(l<=0)continue;const iw=T.width/N,sx=muka?i*iw:T.width-(i+1)*iw,x=xa,k=(k1+k2)/2,H=h*k,y=cy-H/2-z1*h*.035;
+ for(const i of urut){const [x1,k1,z1]=px(i),[x2,k2]=px(i+1),muka=x2>=x1,T=muka?depan:blk;if(!T)continue;const D=o.dp||1,xa=Math.round(Math.min(x1,x2)*D)/D,l=Math.round(Math.max(x1,x2)*D)/D-xa;if(l<=0)continue;const iw=T.width/N,sx=muka?i*iw:T.width-(i+1)*iw,x=xa,k=(k1+k2)/2,H=h*k,y=cy-H/2-z1*h*.035;
   c.drawImage(T,sx,0,Math.max(1,iw),T.height,x,y,l,H);
   // cahaya dari kiri atas: miring ke kanan lebih gelap, ke kiri lebih terang
   const a=b.A[i],n=Math.cos(a-(muka?0:Math.PI)),kanan=Math.sin(a)*(muka?1:-1),s=(i+.5)/N,g=cl((1-n)*.42+(muka?-.10:.16)*kanan*(q>0&&q<1?1:.7)+.30*Math.exp(-s*17),0,.72);if(g>.004){c.fillStyle=`rgba(${o.gelap},${g})`;c.fillRect(x,y,l,H)}
@@ -42,7 +42,7 @@ function buku(c,o){const {cx,cy,w,h,maju,tema,sampul,q,T}=o,W=KERTAS[tema],kn=4+
  const s0=cx-w-kr-13,s1=cx+w+kn+13,y0=cy-h/2-13,y1=cy+h/2+17;c.beginPath();c.roundRect(s0,y0,s1-s0,y1-y0,7);let g=c.createLinearGradient(s0,0,s1,0);g.addColorStop(0,sampul[0]);g.addColorStop(.46,sampul[0]);g.addColorStop(.5,sampul[1]);g.addColorStop(.54,sampul[0]);g.addColorStop(1,sampul[0]);c.fillStyle=g;c.fill();c.strokeStyle='rgba(255,255,255,.13)';c.lineWidth=1;c.stroke();
  // tumpukan kertas di pinggir: makin jauh membaca, makin tebal sebelah kiri
  for(const [sd,n] of [[-1,kr],[1,kn]])for(let i=Math.round(n);i>=0;i--){const e=i*1.0,x=sd<0?cx-w*.985-e:cx,ww=w*.985+e;c.fillStyle=W.k2;c.fillRect(x,cy-h/2+e*.34-1,ww,h+e*.32);c.fillStyle=`rgba(${W.g},${i%2?.20:.07})`;c.fillRect(x,cy-h/2+e*.34-1,ww,h+e*.32)}
- const u={cx,cy,w,h,gelap:W.g};lembar(c,o.kananBawah,null,0,u);lembar(c,null,o.kiriBawah,1,u);
+ const u={cx,cy,w,h,gelap:W.g,dp:o.dp};lembar(c,o.kananBawah,null,0,u);lembar(c,null,o.kiriBawah,1,u);
  if(q>0&&q<1){const b=bentuk(q);let mx=0;for(let i=0;i<=N;i++)mx=Math.abs(b.X[i])>Math.abs(mx)?b.X[i]:mx;const e=b.X[N]*w,z=Math.max(...b.Z);
   // bayangan lembar yang terangkat
   c.save();c.beginPath();c.rect(cx-w*.985,cy-h/2,w*1.97,h);c.clip();const R=w*(.25+.55*z);g=c.createLinearGradient(cx+e-R*.9,0,cx+e+R,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.42,`rgba(0,0,0,${.36*Math.min(1,z*1.6)})`);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(cx-w,cy-h/2,2*w,h);c.restore();lembar(c,o.depan,o.balik,q,u)}

@@ -53,6 +53,7 @@ final class HologramLuar {
         terbuka = false; panel?.orderOut(nil)
         VoiceAssistant.shared.daftarBola(w, false)
     }
+    func periksa(_ f: @escaping (String) -> Void) { web?.evaluateJavaScript("JSON.stringify([PL,!!kartu,tahan-now(),antre.length,urut.length,D.fasa,now()-akhir,document.hidden])") { r, e in f("\(r ?? e ?? "-")") } }
     /// Untuk tes otomatis
     var keadaan: String { "termuat \(web != nil), tampil \(panel?.isVisible ?? false), ukuran \(Int(panel?.frame.width ?? 0))x\(Int(panel?.frame.height ?? 0)), aplikasi aktif \(NSApp.isActive)" }
     var nomorJendela: CGWindowID? { panel.map { CGWindowID($0.windowNumber) } }

@@ -296,7 +296,7 @@ func semuaHalaman() {
                 print("LUAR", HologramLuar.shared.keadaan)
                 if let g = CGWindowListCreateImage(NSScreen.main!.frame, .optionOnScreenOnly, kCGNullWindowID, [.bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) }
             }
-            tunggu(30); print("LUAR akhir", HologramLuar.shared.keadaan); latar.orderOut(nil)
+            for _ in 0..<3 { tunggu(8); HologramLuar.shared.periksa { print("LUAR isi", $0, HologramLuar.shared.keadaan) }; tunggu(1) }; print("LUAR akhir", HologramLuar.shared.keadaan); latar.orderOut(nil)
         }
     }
     // peragaan gerakan: lembar di halaman Gym dan kartu di layar bola

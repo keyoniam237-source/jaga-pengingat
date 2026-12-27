@@ -203,5 +203,7 @@ function putar(){requestAnimationFrame(putar);const t=now(),tenang=LUAR?!kartu&&
  const g0=performance.now();(B3?gambar3:gambar2)(t+3);if(!tenang){const c=performance.now()-g0;if(c>13||dt>(B3?.030:.034)){if(++berat>12&&Q>(B3?.1:.3)){Q*=.85;berat=0}ringan=0}else{berat=0;if(c<5&&++ringan>(B3?900:240)&&Q<1){Q=Math.min(1,Q*1.1);ringan=0}}}}
 if(!MINI)Ikon.buat();tulis();if(!window.UJI)requestAnimationFrame(putar);
 window.uji=(n,dt)=>{const t0=now();for(let i=0;i<n;i++)maju(dt,t0+i*dt);(B3?gambar3:gambar2)(t0+n*dt+3)};
+// pengaman: hologram di luar aplikasi pasti menutup walau gambarnya tersendat
+if(LUAR)setInterval(()=>{const t=now(),usai=kartu?t>tahan+1.5&&!antre.length&&!(urut.length&&t<batasUlang):!teksBawah()&&t-LT>4;if(usai&&t<LT+1e6){if(kartu)bukaMenu(false);PL=0;kirim('luar:selesai')}},1000);
 addEventListener('load',()=>kirim('siap'));
 </script></body></html>

@@ -289,7 +289,7 @@ func semuaHalaman() {
         do {
             let latar = NSWindow(contentRect: NSScreen.main!.frame, styleMask: [.borderless], backing: .buffered, defer: false); latar.isReleasedWhenClosed = false
             let t = NSTextView(frame: latar.contentView!.bounds); t.string = String(repeating: "Laporan penjualan minggu ini. Total pesanan naik dibanding minggu lalu, terutama di hari Sabtu. ", count: 60); t.font = .systemFont(ofSize: 18); latar.contentView = t; latar.level = .floating; latar.orderFrontRegardless()
-            HologramLuar.shared.actions = actions; HologramLuar.shared.siapkan(); tunggu(3)
+            HologramLuar.shared.actions = AppActions(); HologramLuar.shared.siapkan(); tunggu(3)
             for (q, n) in [("jadwal hari ini", "luar"), ("sholat maghrib jam berapa", "luar2")] {
                 if let h = AppCommand.jalankan(q) { VoiceAssistant.shared.sampaikan(h) }; HologramLuar.shared.tampil(); tunggu(3.5)
                 print("LUAR", HologramLuar.shared.keadaan)

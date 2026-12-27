@@ -269,6 +269,22 @@ func semuaHalaman() {
     router.page = nil; router.semua = false; tunggu(9)
     if let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-utama.jpg")); print("ok utama", g.width) }
     router.page = .web; tunggu(4); foto("web"); router.page = .todo; foto("todo2")
+    // ruang baca: buku PDF contoh di folder sementara
+    do {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("rak-uji"); try? FileManager.default.removeItem(at: f)
+        let rak = RakBuku(folder: f), contoh = URL(fileURLWithPath: "tools/contoh-buku.pdf")
+        print("BUKU kosong", rak.buku.count, "tambah:", rak.tambah(contoh) ?? "ok", "| ulang:", rak.tambah(contoh) ?? "ok", "| salah:", rak.tambah(URL(fileURLWithPath: "build.sh")) ?? "ok")
+        rak.ubahJudul(rak.buku[0].id, "Lentera di Pulau Sunyi")
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900), styleMask: [.borderless], backing: .buffered, defer: false); w.isReleasedWhenClosed = false
+        w.contentView = NSHostingView(rootView: RuangBacaPage(rak: rak)); w.orderFrontRegardless(); w.level = .floating
+        func potret(_ n: String) { if let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) } }
+        tunggu(4); potret("buku0"); let id = rak.buku[0].id
+        RuangBacaPage.aktif?.buka(id); tunggu(3); potret("buku1")
+        RuangBacaPage.aktif?.jalankan(.balik(1)); tunggu(3); potret("buku2")
+        for q in ["halaman berikutnya", "halaman 12", "halaman sebelumnya"] { print("BUKU", q, "→", AppCommand.jalankan(q)?.say ?? "-"); tunggu(2.5); print("BUKU ke", rak.buku[0].ke) }
+        print("BUKU lanjut →", AppCommand.jalankan("tutup buku")?.say ?? "-"); tunggu(2); print("BUKU terbuka", RuangBacaPage.membaca, "halaman berikutnya →", AppCommand.jalankan("halaman berikutnya")?.say ?? "-")
+        let lain = RakBuku(folder: f); print("BUKU dibaca ulang", lain.buku.map { "\($0.judul) \($0.ke)/\($0.halaman)" }, lain.cari("lentera pulau")?.judul ?? "-"); potret("buku3"); w.orderOut(nil); w.contentView = nil
+    }
     // gelas air, misi, dan notifikasi kristal
     do {
         func R(_ h: Int, _ m: Int, _ t: String, _ p: String = "") -> Reminder { Reminder(hour: h, minute: m, emoji: t.hasPrefix("Minum") ? "💧" : "🍽️", title: t, message: p) }

@@ -48,7 +48,7 @@ extension View {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case web, home, schedule, gym, todo, school, prayer, tasbih, focus, notif, voice, account, settings, sunnah, quran, rekam
+    case web, home, schedule, gym, todo, school, prayer, tasbih, focus, notif, voice, account, settings, sunnah, quran, rekam, buku
     var id: String { rawValue }
 
     var title: String {
@@ -69,6 +69,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .sunnah: return "Sunnah"
         case .quran: return "Quran"
         case .rekam: return "Rekam Bacaan"
+        case .buku: return "Ruang Baca"
         }
     }
 
@@ -84,6 +85,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .sunnah: return "Amalan sunnah harian"
         case .quran: return "Baca Al-Quran"
         case .rekam: return "Rekam dan simak hafalan"
+        case .buku: return "Rak buku dan novelmu"
         case .tasbih: return "Hitungan dzikir"
         case .voice: return "Hai Jaga, perintah suara"
         case .focus: return "Sesi fokus dan istirahat"
@@ -111,6 +113,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .sunnah: return "sparkles"
         case .quran: return "book"
         case .rekam: return "waveform"
+        case .buku: return "books.vertical"
         }
     }
 }

@@ -223,7 +223,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     /// Setiap kali Jaga dipanggil, layar Jarvis dibuka dan dibawa ke depan.
     private func bukaLayar() {
         guard LayarJarvis.aktif, !layarTampil() else { return }
-        // sedang di aplikasi lain: cukup bola melayang, jawabannya nanti muncul sebagai hologram
+        // sedang di aplikasi lain atau membaca buku: cukup bola melayang, jawabannya nanti muncul sebagai hologram
         if HologramLuar.perlu { HologramLuar.shared.siapkan() } else { AppCommand.bukaHalaman?("utama") }
     }
     private func bukaJawaban() { if HologramLuar.perlu { HologramLuar.shared.tampil() } else { AppCommand.bukaHalaman?("utama") } }

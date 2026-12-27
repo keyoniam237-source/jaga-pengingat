@@ -7,8 +7,8 @@ final class HologramLuar {
     static let shared = HologramLuar()
     static let kunci = "jagaku.hologramLuar"
     static var nyala: Bool { UserDefaults.standard.object(forKey: kunci) as? Bool ?? true }
-    /// Aplikasi lain sedang dipakai, jadi jawabannya muncul di atasnya
-    static var perlu: Bool { nyala && LayarJarvis.aktif && JagaTheme.jarvis && shared.actions != nil && !NSApp.isActive }
+    /// Aplikasi lain sedang dipakai, atau sedang membaca buku, jadi jawabannya muncul di atasnya
+    static var perlu: Bool { nyala && LayarJarvis.aktif && JagaTheme.jarvis && shared.actions != nil && (!NSApp.isActive || RuangBacaPage.membaca) }
 
     var actions: AppActions?
     private var panel: NSPanel?, web: WKWebView?, otak: JarvisHome.Otak?

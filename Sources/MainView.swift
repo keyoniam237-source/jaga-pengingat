@@ -23,7 +23,7 @@ struct MainView: View {
                         Button("Muat ulang") { WebCenter.shared.muat() }
                             .keyboardShortcut("r", modifiers: .command)
                             .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
-                    } else {
+                    } else if p != .buku {   // ruang baca punya tombolnya sendiri
                     HStack(spacing: 10) {
                         TombolBalik(teks: jarvis && !router.semua ? "Layar utama" : p == .web ? "Menu Mac" : "Semua menu") { pindah { router.page = nil } }
                         if !JagaTheme.jarvis { GlassIcon(symbol: p.icon, size: 24); Text(p.title).font(Font.j(.headline)) }
@@ -113,6 +113,7 @@ struct MainView: View {
         case .sunnah: IbadahPage(tab: "sunnah").id("sunnah")
         case .quran: IbadahPage(tab: "quran").id("quran")
         case .rekam: IbadahPage(tab: "rekam").id("rekam")
+        case .buku: RuangBacaPage(kembali: { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } })
         }
     }
 }
@@ -150,7 +151,7 @@ struct MenuLauncher: View {
     static var groups: [Group] { [
         Group(title: "Harian", note: "Rutinitas dan pengingat", tint: JagaTheme.jarvis ? .cahaya : Color(red: 0.20, green: 0.45, blue: 0.86), pages: [.web, .home, .schedule, .gym, .todo, .school]),
         Group(title: "Ibadah", note: "Sholat, sunnah, dan Al-Quran", tint: JagaTheme.jarvis ? .cahaya : Color(red: 0.05, green: 0.55, blue: 0.47), pages: [.prayer, .sunnah, .quran, .rekam, .tasbih]),
-        Group(title: "Produktif", note: "Fokus dan bantuan", tint: JagaTheme.jarvis ? .cahaya : Color(red: 0.49, green: 0.33, blue: 0.85), pages: [.voice, .focus, .notif]),
+        Group(title: "Produktif", note: "Fokus dan bantuan", tint: JagaTheme.jarvis ? .cahaya : Color(red: 0.49, green: 0.33, blue: 0.85), pages: [.buku, .voice, .focus, .notif]),
         Group(title: "Akun", note: "Data dan pengaturan", tint: JagaTheme.jarvis ? .cahaya : Color(red: 0.40, green: 0.45, blue: 0.53), pages: [.account, .settings]),
     ] }
 

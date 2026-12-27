@@ -35,7 +35,7 @@ function lembar(c,depan,blk,q,o){const {cx,cy,w,h}=o,b=bentuk(q),px=(i)=>{const 
   c.drawImage(T,sx,0,Math.max(1,iw),T.height,x,y,l,H);
   // cahaya dari kiri atas: miring ke kanan lebih gelap, ke kiri lebih terang
   const a=b.A[i],n=Math.cos(a-(muka?0:Math.PI)),kanan=Math.sin(a)*(muka?1:-1),s=(i+.5)/N,g=cl((1-n)*.42+(muka?-.10:.16)*kanan*(q>0&&q<1?1:.7)+.30*Math.exp(-s*17),0,.72);if(g>.004){c.fillStyle=`rgba(${o.gelap},${g})`;c.fillRect(x,y,l,H)}
-  const kl=q>0&&q<1?cl(.20*Math.pow(cl(muka?1-Math.abs(a-1.0)*1.7:1-Math.abs(a-2.2)*1.7),2)):0;if(kl>.01){c.fillStyle=`rgba(255,246,224,${kl})`;c.fillRect(x,y,l,H)}}
+  const kl=q>0&&q<1?cl(.20*Math.pow(cl(muka?1-Math.abs(a-1.0)*1.7:1-Math.abs(a-2.2)*1.7),2)):0;if(kl>.01){c.fillStyle=`rgba(${o.holo?'96,205,250':'255,246,224'},${kl})`;c.fillRect(x,y,l,H)}}
  if(o.holo){c.save();c.lineJoin='round';c.strokeStyle='rgba(140,226,255,.9)';c.shadowColor='rgba(111,211,245,1)';c.shadowBlur=12;c.lineWidth=1.5;c.beginPath();for(const sd of [-1,1]){for(let j=0;j<=N;j+=3){const i=sd<0?j:N-j,[x,k,z]=px(i);c.lineTo(x,cy+sd*h*k/2-z*h*.035)}}c.stroke();c.restore()}
  return b}
 function buku(c,o){const {cx,cy,w,h,maju,tema,sampul,q,T}=o,W=KERTAS[tema];if(W.holo)return bukuHolo(c,o,W);const kn=4+15*(1-maju),kr=4+15*maju;c.save();

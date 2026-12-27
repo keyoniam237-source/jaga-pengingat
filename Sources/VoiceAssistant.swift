@@ -597,7 +597,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private func ucapkan(_ s: String?, tunda: Double) {
         guard let s = s else { return }
         listenAfterSpeech = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + tunda) { [weak self] in guard let self = self, self.phase == .idle else { return }; self.speak(s, force: true, batas: 2400) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + tunda) { [weak self] in guard let self = self, self.phase == .idle else { return }; self.speak(s, force: true, batas: 2400, suara: Self.suaraInggris()) }
     }
 
     func send(_ text: String, lanjutan: Bool = false, ketikan: Bool = false) {
@@ -827,13 +827,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
         if listenAfterSpeech { listenAfterSpeech = false; isFollowUp = true; startListening() }
     }
 
-    private func speak(_ text: String, force: Bool = false, batas: Int = 700) {
+    private func speak(_ text: String, force: Bool = false, batas: Int = 700, suara: AVSpeechSynthesisVoice? = nil) {
         guard (speakReplies && !silent) || force else { selesaiDiam(); return }
         let clean = text.replacingOccurrences(of: "`", with: "")
             .replacingOccurrences(of: "*", with: "")
             .replacingOccurrences(of: "#", with: "")
         let u = AVSpeechUtterance(string: String(clean.prefix(batas)))
-        u.voice = currentVoice
+        u.voice = suara ?? currentVoice
         u.rate = Float(voiceRate)
         u.pitchMultiplier = Float(voicePitch)
         u.preUtteranceDelay = 0.05
@@ -857,6 +857,12 @@ final class VoiceAssistant: NSObject, ObservableObject {
             }
         daftarSuara = d
         return d
+    }
+
+    /// Laporan pagi berbahasa Inggris: aksen Inggris (Daniel) kalau ada, kualitas terbaik yang terpasang.
+    static func suaraInggris() -> AVSpeechSynthesisVoice? {
+        func nilai(_ v: AVSpeechSynthesisVoice) -> Int { (v.name.hasPrefix("Daniel") ? 100 : v.language == "en-GB" ? 20 : v.language == "en-US" ? 10 : 0) + (v.gender == .male ? 5 : 0) + v.quality.rawValue }
+        return AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }.max { nilai($0) < nilai($1) } ?? AVSpeechSynthesisVoice(language: "en-GB")
     }
 
     var currentVoice: AVSpeechSynthesisVoice? {

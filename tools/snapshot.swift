@@ -285,9 +285,9 @@ func semuaHalaman() {
     func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }
     guard let w = cari(hv) else { print("LAPORAN: web tidak ada"); return }
     func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(8); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
-    VoiceAssistant.shared.sampaikan(lap, ulang: true); tunggu(2.5); print("LAPORAN suara:", VoiceAssistant.shared.phase, VoiceAssistant.shared.currentVoice?.name ?? "-", lap.ucap ?? "-")
-    var urut: [String] = []; let batas = Date().addingTimeInterval(55)
-    while Date() < batas { let j = js("kartu?kartu.judul+' ['+(kartu.pakai||[]).join('+')+'] sisa '+antre.length:'-'"); if urut.last != j { urut.append(j); print("LAPORAN tampil:", j) }; tunggu(1) }
+    VoiceAssistant.shared.sampaikan(lap); tunggu(2.5); print("LAPORAN suara:", VoiceAssistant.shared.phase, VoiceAssistant.suaraInggris()?.name ?? "-", VoiceAssistant.suaraInggris()?.language ?? "-", lap.ucap ?? "-")
+    var urut: [String] = []; let batas = Date().addingTimeInterval(170), t0 = Date(); var bicara = true
+    while Date() < batas { let j = js("kartu?kartu.judul+' ['+(kartu.pakai||[]).join('+')+'] sisa '+antre.length:'-'"); if urut.last != j { urut.append(j); print("LAPORAN tampil:", Int(Date().timeIntervalSince(t0)), j) }; let b = VoiceAssistant.shared.phase == .speaking; if b != bicara { bicara = b; print("LAPORAN bicara:", b, Int(Date().timeIntervalSince(t0))) }; if urut.count > 2, urut.suffix(1) == ["-"], Date().timeIntervalSince(t0) > 150 { break }; tunggu(1) }
     _ = js("document.body.click();1"); tunggu(1); print("LAPORAN ditutup:", js("(kartu?kartu.judul:'-')+' '+antre.length+' '+urut.length"))
 }
 

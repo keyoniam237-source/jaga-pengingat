@@ -174,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Kendali untuk tes otomatis; mati total kecuali variabel lingkungan JAGAKU_UJI diset.
+    private var penutupUji: NSWindow?
     private func mulaiUji() {
         guard let dir = ProcessInfo.processInfo.environment["JAGAKU_UJI"] else { return }
         let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
@@ -185,6 +186,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "klik": va.toggle()
             case "batal": va.cancelWork()
             case "laporan": PenjagaLaporan.shared.tampil()
+            case "tutupi":   // jendela putih menutupi Jagaku, seperti aplikasi lain
+                let w = NSWindow(contentRect: NSScreen.main?.visibleFrame ?? .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+                w.isReleasedWhenClosed = false; w.backgroundColor = .white; w.orderFrontRegardless(); self.penutupUji = w
+            case "bukatutup": self.penutupUji?.orderOut(nil); self.penutupUji = nil
             case "luar": Diagnosa.catat("LUAR " + HologramLuar.shared.keadaan)
             case "banner":
                 self.screen.show(Banner(kind: .alarm, title: "Baca Quran 1 halaman", detail: "Setelah Isya, lanjut dari surah 1 Al-Fatihah", duration: 20), onClose: { self.screen.hide() }, onOpen: {}, onSudah: {})

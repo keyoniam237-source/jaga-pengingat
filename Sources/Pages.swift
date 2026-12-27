@@ -310,6 +310,7 @@ struct AlarmRow: View {
                         .background(Kapsul().fill(AlarmStyle.blue.opacity(0.12)))
                 }.buttonStyle(.plain).help("Buka daftar belanja, centang barang satu per satu")
             }
+            TombolMisi(r: r)
             if hover {
                 HStack(spacing: 6) {
                     iconBtn("play.fill", "Tes bunyi dan banner", onTest)

@@ -25,6 +25,6 @@ jobs:
       - name: Kirim gambar ke cabang sementara
         if: always()
         run: |
-          rm -rf /tmp/kirim && mkdir /tmp/kirim && cp build/snapshots/h-*.jpg /tmp/kirim/ 2>/dev/null || true
+          rm -rf /tmp/kirim && mkdir /tmp/kirim && cp build/snapshots/h-*.jpg build/snapshots/h-*.png /tmp/kirim/ 2>/dev/null || true
           cd /tmp/kirim && git init -q -b pratinjau-sementara && git add -A && git -c user.name=uji -c user.email=uji@example.com commit -qm "pratinjau" 
           git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} pratinjau-sementara

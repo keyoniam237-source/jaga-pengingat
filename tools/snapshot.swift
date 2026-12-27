@@ -269,6 +269,24 @@ func semuaHalaman() {
     router.page = nil; router.semua = false; tunggu(9)
     if let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-utama.jpg")); print("ok utama", g.width) }
     router.page = .web; tunggu(4); foto("web"); router.page = .todo; foto("todo2")
+    // gelas air, misi, dan notifikasi kristal
+    do {
+        func R(_ h: Int, _ m: Int, _ t: String, _ p: String = "") -> Reminder { Reminder(hour: h, minute: m, emoji: t.hasPrefix("Minum") ? "💧" : "🍽️", title: t, message: p) }
+        store.config.reminders = [R(6, 30, "Sarapan"), R(7, 15, "Minum air", "500 ml, persiapan gym"), R(11, 0, "Minum air", "300 ml"), R(12, 15, "Makan siang"), R(13, 30, "Minum air", "400 ml"), R(15, 30, "Minum air", "300 ml"), R(19, 30, "Minum air", "300 ml"), R(21, 0, "Tidur")]
+        let c = store.config, now = Date(); Misi.isiPenuh(c.reminders[1], now); Misi.tandai(c.reminders[0].id.uuidString.lowercased(), true, now); Misi.minum(c, 150, now)
+        print("MISI:", Misi.gelas(c, now).map { "\($0.isi)/\($0.target)" }, Misi.hitung(Misi.daftar(c, now)))
+        router.page = .schedule; foto("misi")
+        router.page = nil; router.semua = false; tunggu(4)
+        func layar(_ n: String) { if let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) } }
+        layar("bola")
+        for (q, n) in [("jadwal minum", "gelas"), ("misi hari ini", "papan"), ("sudah makan siang", "selesai")] { if let h = AppCommand.jalankan(q) { VoiceAssistant.shared.sampaikan(h) }; tunggu(4.5); layar(n) }
+        let kr = KristalBanner(); var hasil: [String] = []
+        kr.tampil(Banner(kind: .alarm, title: "Minum air", detail: "300 ml", duration: 10), onClose: { hasil.append("oke") }, onOpen: nil, onSudah: { hasil.append("sudah") }, gagal: { hasil.append("GAGAL") }); tunggu(4)
+        print("KRISTAL", kr.keadaan, hasil)
+        if let w = NSApp.windows.first(where: { $0.frame.size == KristalBanner.ukuran }), let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
+            let r = NSBitmapImageRep(cgImage: g); if let d = r.representation(using: .png, properties: [:]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-kristal.png")); print("ok kristal", g.width) } }
+        kr.tutup(); tunggu(1.5); print("KRISTAL ditutup", kr.keadaan)
+    }
     // peragaan gerakan: lembar di halaman Gym dan kartu di layar bola
     do { let sv = NSHostingView(rootView: PeragaanSheet(judul: "Push", isi: ex, tutup: {}).gayaJaga().preferredColorScheme(.dark)); sv.frame = NSRect(origin: .zero, size: sv.fittingSize)
         let w2 = NSWindow(contentRect: sv.frame, styleMask: [.titled], backing: .buffered, defer: false); w2.contentView = sv; w2.orderFrontRegardless(); tunggu(2)

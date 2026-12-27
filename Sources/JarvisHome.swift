@@ -72,6 +72,7 @@ struct JarvisHome: NSViewRepresentable {
                 .debounce(for: .milliseconds(200), scheduler: RunLoop.main)
                 .sink { [weak self] _ in self?.kirimData() }
                 .store(in: &pantau)
+            NotificationCenter.default.publisher(for: Misi.perubahan).receive(on: RunLoop.main).sink { [weak self] _ in self?.kirimData() }.store(in: &pantau)
             NotificationCenter.default.publisher(for: Cuaca.perubahan).receive(on: RunLoop.main).sink { [weak self] _ in self?.kirimData() }.store(in: &pantau)
             NotificationCenter.default.publisher(for: .jagaWaktu).receive(on: RunLoop.main).sink { [weak self] _ in self?.kirimWaktu() }.store(in: &pantau)
             let t = Timer(timeInterval: 20, repeats: true) { [weak self] _ in self?.kirimData() }
@@ -94,6 +95,16 @@ struct JarvisHome: NSViewRepresentable {
             case "bola": if AppCommand.sedangBunyi() { AppCommand.diamkan() } else { va.toggle() }
             case let b where b.hasPrefix("waktu:"): aksiWaktu(b.split(separator: ":").map(String.init))
             case let b where b.hasPrefix("bunyi:"): Bunyi(rawValue: String(b.dropFirst(6)))?.main()
+            case let b where b.hasPrefix("air:"):
+                let n = String(b.dropFirst(4)), c = induk.store.config
+                if n == "batal" { Bunyi.klik.main(); Misi.batalMinum(Date()) } else { Misi.minum(c, Int(n), Date()) }
+            case let b where b.hasPrefix("misi:"):
+                let k = String(b.dropFirst(5)), c = induk.store.config, now = Date()
+                guard let x = Misi.daftar(c, now).first(where: { $0.kunci == k }) else { break }
+                (x.selesai ? Bunyi.klik : .selesai).main()
+                if k.hasPrefix("tugas-"), let i = c.todos.firstIndex(where: { "tugas-" + $0.id.uuidString.lowercased() == k }) { induk.store.config.todos[i].toggle(today: Store.todayKey) }
+                else if x.jenis == "minum", let r = c.reminders.first(where: { $0.id.uuidString.lowercased() == k }) { Misi.isiPenuh(r, now) }
+                else { Misi.tandai(k, !x.selesai, now) }
             case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": va.batalDengar()
             case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)), ketikan: true)
@@ -225,6 +236,7 @@ struct JarvisHome: NSViewRepresentable {
             for (n, d) in PrayerCalculator(settings: cfg.prayer).times(for: now) { langit["\(n)"] = d.timeIntervalSince1970 * 1000 }
             out["langit"] = langit
             if let c = Cuaca.layar(cfg.prayer, now) { out["cuaca"] = c }
+            out["misi"] = Misi.layar(cfg, now)
             out["item"] = [jadwal, belanja, n == 0 ? "Sudah beres" : "\(n) belum selesai", sholat, gym]
             return out
         }

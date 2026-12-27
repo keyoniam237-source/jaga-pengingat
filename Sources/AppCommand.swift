@@ -354,6 +354,7 @@ enum AppCommand {
     static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if let h = waktu(&c, t, raw, now) { return h }
         if let h = perintahLaporan(c, t, now) { return h }
+        if let h = perintahMisi(c, t, now) { return h }
         if let h = perintahCuaca(c, t, now) { return h }
         if let h = perintahGerakan(c, t, now) { return h }
         if cocokPola(t, #"^((ya )?(sudah selesai|udah selesai|sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {
@@ -759,7 +760,8 @@ enum AppCommand {
         if hapus { c.todos.remove(at: i); return Hasil("Oke, tugas \(f.title) aku hapus.", lengkap: true) }
         if gantiPenting { c.todos[i].important = true; return Hasil("Oke, \(f.title) ditandai penting.", lengkap: true) }
         c.todos[i].toggle(today: k)
-        return Hasil(belum ? "Oke, \(f.title) aku tandai belum selesai." : "Mantap, \(f.title) selesai.", lengkap: true)
+        if !belum { return Hasil("Misi selesai, \(f.title).", lengkap: true, jawab: true, kartu: kartuSelesai(f.title, c, now, tambah: 0)) }
+        return Hasil("Oke, \(f.title) aku tandai belum selesai.", lengkap: true)
     }
 
     // MARK: Ubah, geser, hapus, matikan jadwal

@@ -184,6 +184,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "klik": va.toggle()
             case "batal": va.cancelWork()
             case "laporan": PenjagaLaporan.shared.tampil()
+            case "banner":
+                self.screen.show(Banner(kind: .alarm, title: "Baca Quran 1 halaman", detail: "Setelah Isya, lanjut dari surah 1 Al-Fatihah", duration: 20), onClose: { self.screen.hide() }, onOpen: {}, onSudah: {})
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Diagnosa.catat("KRISTAL " + self.screen.keadaanKristal); self.screen.hide() }
             case "ketik": va.batalDengar(); va.send(k.dropFirst().joined(separator: " "), ketikan: true)
             default: break
             }
@@ -247,7 +250,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             self.screen.show(b,
                              onClose: { [weak self] in self?.touchBar.dismissTapped() },
-                             onOpen: openAction)
+                             onOpen: openAction,
+                             onSudah: b.misi.map { k in { [weak self] in if let c = self?.store.config { Misi.beres(k, c, Date()) } } })
         }
         touchBar.onBannerHide = { [weak self] in
             self?.screen.hide()
@@ -335,7 +339,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              loopSound: item.kind == .reminder,
                              symbol: item.symbol,
                              mascot: item.mascot,
-                             tujuan: sunnah.map { "sunnah:" + $0 }))
+                             tujuan: sunnah.map { "sunnah:" + $0 },
+                             misi: item.kind == .reminder ? Misi.kunciAlarm(item.id, store.config, Date()) : nil))
     }
 
     func showAgendaDetail(_ item: AgendaItem) {

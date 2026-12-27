@@ -54,7 +54,7 @@ enum Misi {
         }
         guard !catat.isEmpty else { return }
         for (k, v) in catat { x.air[k, default: 0] += v }
-        x.riwayat = Array((x.riwayat + [catat]).suffix(20)); simpan(x)
+        x.riwayat = Array((x.riwayat + [catat]).suffix(20)); simpan(x); Bunyi.air.main()
     }
     static func batalMinum(_ now: Date) {
         var x = catatan(now); guard let a = x.riwayat.popLast() else { return }
@@ -64,6 +64,7 @@ enum Misi {
     static func isiPenuh(_ r: Reminder, _ now: Date) {
         var x = catatan(now); let id = r.id.uuidString.lowercased(), t = max(50, ml(r.message) ?? ml(r.title) ?? 250), a = x.air[id] ?? 0
         x.air[id] = a >= t ? 0 : t; x.riwayat = a >= t ? x.riwayat.filter { $0[id] == nil } : x.riwayat + [[id: t - a]]; simpan(x)
+        (a >= t ? Bunyi.klik : .air).main()
     }
 
     // MARK: Misi hari ini

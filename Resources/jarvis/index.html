@@ -136,7 +136,7 @@ function detikW(){for(const d of $('W').children){const t=d._t,s=t.t?sisaT(t.t):
 function pasangKartu(k){if(!k){antre=[];urut=[]}kartu=k||null;if(!k)return;tc=now();Panggung.pasang(k);const c=$('C'),[h,p]=c.children,u=c.querySelector('ul');h.textContent=k.judul;p.textContent=k.sub||'';u.textContent='';for(const [a,b] of k.baris){const l=document.createElement('li');l.textContent=a+' '+b;u.append(l)}}
 // Dipanggil aplikasi
 window.jarvis={
- data(a){if(a.misi){Misi.data(a.misi,now());if(kartu&&(kartu.jenis==='gelas'||kartu.jenis==='misi')){[kartu.judul,kartu.sub]=Misi.kepala(kartu.jenis)}}D.item=a.item;D.next=a.next;D.agenda=a.agenda||[];D.besok=!!a.besok;if(LANGIT){Langit.data(a.langit,a.cuaca?a.cuaca.kini:null);pasangCuaca(a.cuaca&&a.cuaca.besok)}tulis();$('Z').hidden=!a.izin;$('Z').textContent=a.izin||''},
+ data(a){if(a.misi){const naik=Misi.data(a.misi,now());if(naik&&!MINI&&!kartu&&D.fasa==='idle'&&!$('W').childElementCount){Misi.tampil('gelas');tahan=now()+8}if(kartu&&(kartu.jenis==='gelas'||kartu.jenis==='misi')){[kartu.judul,kartu.sub]=Misi.kepala(kartu.jenis)}}D.item=a.item;D.next=a.next;D.agenda=a.agenda||[];D.besok=!!a.besok;if(LANGIT){Langit.data(a.langit,a.cuaca?a.cuaca.kini:null);pasangCuaca(a.cuaca&&a.cuaca.besok)}tulis();$('Z').hidden=!a.izin;$('Z').textContent=a.izin||''},
  suara(a){const f0=D.fasa,n0=D.n,g0=D.galat;Object.assign(D,a);const f=D.fasa;if(a.awal&&f==='idle')return;
   if(f==='listening'||f==='working'||f==='speaking'){bukaMenu(true);tahan=Math.max(tahan,now()+9)}
   if(f==='listening'&&f0!=='listening'){if(!D.teks&&now()>psn)pesan=''}

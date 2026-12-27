@@ -100,7 +100,7 @@ final class KristalBanner: NSObject, WKScriptMessageHandler {
     }
     static let ukuran = NSSize(width: 760, height: 190)
     private var panel: NSPanel?, web: WKWebView?
-    private var siap = false, terbuka = false, merayakan = false, giliran = 0
+    private var siap = false, terbuka = false, merayakan = false, air = false, giliran = 0
     private var isi: [String: Any]?
     private var tutupnya: (() -> Void)?, bukanya: (() -> Void)?, sudahnya: (() -> Void)?
 
@@ -132,7 +132,7 @@ final class KristalBanner: NSObject, WKScriptMessageHandler {
 
     func tampil(_ b: Banner, onClose: @escaping () -> Void, onOpen: (() -> Void)?, onSudah: (() -> Void)?, gagal: @escaping () -> Void) {
         siapkan(); guard let p = panel else { return gagal() }
-        giliran += 1; let g = giliran; terbuka = true; merayakan = false
+        giliran += 1; let g = giliran; terbuka = true; merayakan = false; air = Self.ikon(b) == "air"
         tutupnya = onClose; bukanya = onOpen; sudahnya = onSudah
         var t: [[Any]] = []
         if onOpen != nil { t.append(["Buka", "buka", 0]) }
@@ -156,7 +156,7 @@ final class KristalBanner: NSObject, WKScriptMessageHandler {
     }
     func tutup() {
         guard terbuka else { return }
-        terbuka = false; isi = nil; let g = giliran, lama = merayakan ? 2.3 : 0
+        terbuka = false; isi = nil; let g = giliran, lama = merayakan ? (air ? 3.2 : 2.3) : 0
         DispatchQueue.main.asyncAfter(deadline: .now() + lama) { [weak self] in
             guard let self = self, g == self.giliran else { return }
             self.web?.evaluateJavaScript("kristal.tutup()", completionHandler: nil)
@@ -168,7 +168,7 @@ final class KristalBanner: NSObject, WKScriptMessageHandler {
         case "siap": siap = true; kirim()
         case "buka": bukanya?()
         case "oke": tutupnya?()
-        case "sudah": merayakan = true; Bunyi.selesai.main(); sudahnya?(); tutupnya?()   // alarmnya berhenti, kristalnya merayakan sebentar
+        case "sudah": merayakan = true; if !air { Bunyi.selesai.main() }; sudahnya?(); tutupnya?()   // alarmnya berhenti, kristalnya merayakan sebentar
         default: break
         }
     }

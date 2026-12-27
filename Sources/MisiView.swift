@@ -10,7 +10,7 @@ struct TombolMisi: View {
         Group {
             if let b = Misi.daftar(c, now).first(where: { $0.kunci == id }) {
                 if b.jenis == "minum", let g = Misi.gelas(c, now).first(where: { $0.id == id }) {
-                    Button { bunyi(!g.penuh); Misi.isiPenuh(r, now) } label: {
+                    Button { Misi.isiPenuh(r, now) } label: {
                         HStack(spacing: 9) {
                             Text("\(g.isi) / \(g.target) ml").font(.jaga(size: 12.5)).foregroundColor(g.penuh ? .emasJ : .redup)
                             GelasMini(isi: Double(g.isi) / Double(g.target)).frame(width: 30, height: 40)

@@ -283,6 +283,13 @@ func semuaHalaman() {
         RuangBacaPage.aktif?.jalankan(.balik(1)); tunggu(3); potret("buku2")
         for q in ["halaman berikutnya", "halaman 12", "halaman sebelumnya"] { print("BUKU", q, "→", AppCommand.jalankan(q)?.say ?? "-"); tunggu(2.5); print("BUKU ke", rak.buku[0].ke) }
         print("BUKU lanjut →", AppCommand.jalankan("tutup buku")?.say ?? "-"); tunggu(2); print("BUKU terbuka", RuangBacaPage.membaca, "halaman berikutnya →", AppCommand.jalankan("halaman berikutnya")?.say ?? "-")
+        let simpanan = ["ibadah.quran", "ibadah.lanjut", "ibadah.beres"].map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        UserDefaults.standard.set("{\"pos\":18,\"dayFrom\":1,\"day\":\"2026-1-1\",\"log\":[]}", forKey: "ibadah.quran")
+        for (q, n) in [("lanjut baca quran", "mushaf1"), ("halaman berikutnya", ""), ("tandai sampai sini", ""), ("surat yasin", "mushaf2"), ("juz 30", ""), ("buka surah al mulk", ""), ("surat arrahman", ""), ("halaman 1", "mushaf3"), ("tutup mushaf", "")] {
+            print("QURAN", q, "→", AppCommand.jalankan(q)?.say ?? "-"); tunggu(3); if !n.isEmpty { potret(n) }
+            print("QURAN catatan", Mushaf.posisi, UserDefaults.standard.string(forKey: "ibadah.lanjut") ?? "-", RuangBacaPage.membaca)
+        }
+        for (k, v) in simpanan { UserDefaults.standard.set(v, forKey: k) }
         let lain = RakBuku(folder: f); print("BUKU dibaca ulang", lain.buku.map { "\($0.judul) \($0.ke)/\($0.halaman)" }, lain.cari("lentera pulau")?.judul ?? "-"); potret("buku3"); w.orderOut(nil); w.contentView = nil
     }
     // gelas air, misi, dan notifikasi kristal

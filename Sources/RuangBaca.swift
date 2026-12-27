@@ -60,7 +60,7 @@ final class RakBuku {
 }
 
 /// Perintah untuk ruang baca, dari suara maupun ketikan
-enum PerintahBuku: Equatable { case buka(String), lompat(Int), balik(Int), rak }
+enum PerintahBuku: Equatable { case buka(String), lompat(Int), balik(Int), ayat(Int), tandai, rak }
 
 struct RuangBacaPage: NSViewRepresentable {
     static let perintah = Notification.Name("jagaku.perintahBuku")
@@ -69,9 +69,11 @@ struct RuangBacaPage: NSViewRepresentable {
     static weak var aktif: Otak?
     static var membaca: Bool { aktif?.terbuka != nil }
     var rak: RakBuku = .shared
+    /// "quran" = langsung buka mushaf
+    var mulai: String? = nil
     var kembali: () -> Void = {}
 
-    func makeCoordinator() -> Otak { Otak(rak, kembali) }
+    func makeCoordinator() -> Otak { Otak(rak, kembali, mulai) }
     func makeNSView(context: Context) -> WKWebView {
         let k = WKWebViewConfiguration(); k.userContentController.add(Lemah(context.coordinator), name: "jarvis")
         let w = Web(frame: NSRect(x: 0, y: 0, width: 1060, height: 700), configuration: k); w.setValue(false, forKey: "drawsBackground")
@@ -104,7 +106,8 @@ struct RuangBacaPage: NSViewRepresentable {
         private(set) var terbuka: String?
         private var siap = false, pantau: [NSObjectProtocol] = []
         private let antrean = DispatchQueue(label: "jagaku.buku", qos: .userInitiated)
-        init(_ r: RakBuku, _ k: @escaping () -> Void) { rak = r; kembali = k }
+        private let mulai: String?
+        init(_ r: RakBuku, _ k: @escaping () -> Void, _ m: String? = nil) { rak = r; kembali = k; mulai = m }
 
         func pasang(_ w: WKWebView) {
             web = w; RuangBacaPage.aktif = self
@@ -118,27 +121,40 @@ struct RuangBacaPage: NSViewRepresentable {
             web?.evaluateJavaScript("buku.\(f)(...\(s))", completionHandler: nil)
         }
         private func kirimRak() {
-            js("rak", [rak.buku.sorted { ($0.dibuka, $0.warna) > ($1.dibuka, $1.warna) }.map { ["id": $0.id, "j": $0.judul, "n": $0.halaman, "ke": $0.ke, "warna": $0.warna, "m": $0.dibuka == 0 ? 0 : $0.ke + 2 >= $0.halaman ? 1 : max(0.02, Double($0.ke) / Double($0.halaman - 1))] as [String: Any] }, terbuka == nil])
+            let quran: [String: Any] = ["id": "quran", "j": "Al-Quran", "n": 604, "ke": 0, "warna": 2, "m": Double(Mushaf.posisi) / 6236]
+            js("rak", [[quran] + rak.buku.sorted { ($0.dibuka, $0.warna) > ($1.dibuka, $1.warna) }.map { ["id": $0.id, "j": $0.judul, "n": $0.halaman, "ke": $0.ke, "warna": $0.warna, "m": $0.dibuka == 0 ? 0 : $0.ke + 2 >= $0.halaman ? 1 : max(0.02, Double($0.ke) / Double($0.halaman - 1))] as [String: Any] }, terbuka == nil])
         }
         func buka(_ id: String) {
             guard siap else { RuangBacaPage.antre = id; return }
+            if id == "quran" || id.hasPrefix("ayat:") { bukaQuran(id.hasPrefix("ayat:") ? Int(id.dropFirst(5)) : nil); return }
             guard let b = rak.buku.first(where: { $0.id == id }) else { return }
             guard let d = PDFDocument(url: rak.berkas(id)), let h = d.page(at: min(1, d.pageCount - 1)) else { js("kabar", ["\(b.judul) tidak bisa dibuka. Hapus dari rak, lalu tambahkan lagi."]); return }
             pdf = d; terbuka = id; let u = Self.ukuran(h)
             js("bukaPdf", [["id": id, "j": b.judul, "n": d.pageCount, "ke": b.ke, "warna": b.warna, "rasio": Double(u.width / max(1, u.height))] as [String: Any]])
             rak.catat(id, b.ke)
         }
+        private func bukaQuran(_ ayat: Int?) {
+            if terbuka == "quran" { js("ayat", [ayat ?? min(6236, Mushaf.posisi + 1)]); return }
+            guard let isi = Mushaf.data else { js("kabar", ["Data Al-Quran tidak bisa dibuka. Pasang ulang Jagaku."]); return }
+            pdf = nil; terbuka = "quran"
+            let q = Mushaf.catatan ?? "null"
+            web?.evaluateJavaScript("buku.mushaf(\(isi),\(q),\(IbadahCenter.shared.pengingatQuran),\(ayat ?? 0))", completionHandler: nil)
+        }
         func jalankan(_ p: PerintahBuku) {
             switch p {
             case .buka(let id): buka(id)
             case .lompat(let n): js("lompat", [n - 1])
-            case .balik(let a): js("balik", [a])
+            case .balik(let a): js("maju", [a])
+            case .ayat(let v): js("ayat", [v])
+            case .tandai: js("tandai", [])
             case .rak: terbuka = nil; pdf = nil; kirimRak()
             }
         }
         func pesan(_ k: String) {
             let a = k.split(separator: ":", maxSplits: 3).map(String.init)
-            if a[0] == "siap" { siap = true; kirimRak(); if let i = RuangBacaPage.antre { RuangBacaPage.antre = nil; buka(i) }; return }
+            if a[0] == "siap" { siap = true; kirimRak(); if let i = RuangBacaPage.antre ?? mulai { RuangBacaPage.antre = nil; buka(i) }; return }
+            if k.hasPrefix("buku:quran:") { Mushaf.simpan(String(k.dropFirst(11))); return }
+            if k.hasPrefix("buku:ingat:") { IbadahCenter.shared.pengingatQuran = k.hasSuffix("1"); return }
             if a[0] == "bunyi", a.count > 1 { Bunyi(rawValue: a[1])?.main(); return }
             guard a[0] == "buku", a.count > 1 else { return }
             let id = a.count > 2 ? a[2] : ""
@@ -195,6 +211,46 @@ struct RuangBacaPage: NSViewRepresentable {
     }
 }
 
+/// Data dan tanda bacaan Al-Quran, tersimpan di tempat yang sama dengan sebelumnya
+enum Mushaf {
+    static let data: String? = try? String(contentsOf: IbadahCenter.folder.appendingPathComponent("quran.json"), encoding: .utf8)
+    static let surah: [(nama: String, ayat: Int)] = {
+        guard let d = data?.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let s = o["S"] as? [[Any]] else { return [] }
+        return s.compactMap { r in guard r.count > 3, let n = r[1] as? String, let a = r[3] as? Int else { return nil }; return (n, a) }
+    }()
+    static let juz: [Int] = {
+        guard let d = data?.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [] }
+        return o["J"] as? [Int] ?? []
+    }()
+    /// JSON yang sudah diperiksa, aman ditempel ke halaman
+    static var catatan: String? {
+        guard let s = UserDefaults.standard.string(forKey: "ibadah.quran"), let d = s.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let r = try? JSONSerialization.data(withJSONObject: o) else { return nil }
+        return String(data: r, encoding: .utf8)
+    }
+    static var posisi: Int {
+        guard let d = catatan?.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return 0 }
+        return max(0, min(6236, o["pos"] as? Int ?? 0))
+    }
+    static func simpan(_ s: String) {
+        guard let d = s.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: String], let q = o["data"] else { return }
+        let ud = UserDefaults.standard; ud.set(q, forKey: "ibadah.quran"); ud.set(o["lanjut"] ?? "", forKey: "ibadah.lanjut"); ud.set(o["beres"] ?? "", forKey: "ibadah.beres")
+        IbadahCenter.shared.muatCatatanQuran()
+    }
+    /// Nama surah dari ucapan; ejaan yang mirip tetap ketemu ("yasin", "al mulk", "arrahman")
+    static func cari(_ q: String) -> (nama: String, ayat: Int)? {
+        func rapi(_ s: String) -> String { var r = ""; for c in s.lowercased().replacingOccurrences(of: "sy", with: "s").replacingOccurrences(of: "sh", with: "s").replacingOccurrences(of: "dz", with: "z") where c.isLetter && c.isASCII { if r.last != c { r.append(c) } }; return r }
+        func inti(_ s: String) -> String { let k = s.lowercased().split(whereSeparator: { $0 == "-" || $0 == " " }).map(String.init); return rapi(k.count > 1 && k[0].count <= 3 && k[0].hasPrefix("a") ? k.dropFirst().joined() : k.joined()) }
+        func jarak(_ a: [Character], _ b: [Character]) -> Int {
+            var p = Array(0...b.count); for i in 0..<a.count { var c = [i + 1]; for j in 0..<b.count { c.append(min(p[j] + (a[i] == b[j] ? 0 : 1), p[j + 1] + 1, c[j] + 1)) }; p = c }; return p[b.count]
+        }
+        let a = rapi(q), b = inti(q); guard a.count > 1 else { return nil }
+        if let s = surah.first(where: { rapi($0.nama) == a || inti($0.nama) == b }) { return s }
+        let n = surah.map { ($0, min(jarak(Array(rapi($0.nama)), Array(a)), jarak(Array(inti($0.nama)), Array(b)))) }.min { $0.1 < $1.1 }
+        return n.flatMap { $0.1 <= (b.count < 5 ? 1 : 2) ? $0.0 : nil }
+    }
+}
+
 extension AppCommand {
     static func perintahBuku(_ t: String) -> Hasil? {
         func kirim(_ p: PerintahBuku) { DispatchQueue.main.async { NotificationCenter.default.post(name: RuangBacaPage.perintah, object: p) } }
@@ -202,6 +258,13 @@ extension AppCommand {
             Hasil("Membuka \(b.judul), halaman \(b.ke + 1).", lengkap: true, buka: Page.buku.rawValue, efek: { if let a = RuangBacaPage.aktif { a.buka(b.id) } else { RuangBacaPage.antre = b.id } })
         }
         let kosong = Hasil("Rak bukunya masih kosong. Klik Tambah buku, lalu pilih file PDF.", lengkap: true, jawab: true, buka: Page.buku.rawValue)
+        func quran(_ say: String, _ v: Int?) -> Hasil {
+            let id = v.map { "ayat:\($0)" } ?? "quran"
+            return Hasil(say, lengkap: true, buka: RuangBacaPage.aktif == nil ? Page.quran.rawValue : nil, efek: { if let a = RuangBacaPage.aktif { a.buka(id) } else { RuangBacaPage.antre = id } })
+        }
+        if cocokPola(t, #"^(aku |saya )?(mau |ingin )?(lanjut|lanjutkan|lanjutin|terusin|teruskan|buka|baca)( aku| saya)?( baca| membaca| ngaji)? (quran|qur'an|al quran|mushaf|ngaji)( tadi| kemarin| terakhir)?$"#) { return quran("Membuka Al-Quran.", nil) }
+        if let g = grup(t, #"^(?:aku |saya )?(?:mau |ingin )?(?:buka |baca |ke |lanjut )?(?:quran )?(?:surah|surat) (.+)$"#), let q = g[1], let s = Mushaf.cari(q) { return quran("Surah \(s.nama).", s.ayat) }
+        if let g = grup(t, #"^(?:buka |baca |ke )?(?:quran )?juz (?:ke )?(\d{1,2})$"#), let n = g[1].flatMap({ Int($0) }), (1...30).contains(n), Mushaf.juz.count == 30 { return quran("Juz \(n).", Mushaf.juz[n - 1]) }
         if cocokPola(t, #"^(aku |saya )?(mau |ingin )?(lanjut|lanjutkan|lanjutin|terusin|teruskan)( aku| saya)? (baca|membaca|bacaan)( buku| novel)?( tadi| ku| kemarin| terakhir)?$"#) {
             guard let b = RakBuku.shared.terakhir else { return kosong }; return buka(b)
         }
@@ -213,7 +276,8 @@ extension AppCommand {
         if cocokPola(t, #"^((ke )?(halaman|lembar) (berikutnya|selanjutnya|depan)|(balik|buka)( ke)? halaman( berikutnya| selanjutnya)?|lanjut halaman|berikutnya|selanjutnya)$"#) { return Hasil("Oke.", lengkap: true, efek: { kirim(.balik(1)) }) }
         if cocokPola(t, #"^(((balik |kembali )?ke )?(halaman|lembar) (sebelumnya|sebelum|tadi)|mundur( satu| 1)?( halaman)?|sebelumnya)$"#) { return Hasil("Oke.", lengkap: true, efek: { kirim(.balik(-1)) }) }
         if let g = grup(t, #"^(?:buka |ke |lompat ke |pindah ke )?halaman (?:ke )?(\d{1,4})$"#), let n = g[1].flatMap({ Int($0) }) { return Hasil("Halaman \(n).", lengkap: true, efek: { kirim(.lompat(n)) }) }
-        if cocokPola(t, #"^(tutup|simpan) (buku|bukunya|novel|novelnya)$"#) { return Hasil("Halamannya sudah aku tandai.", lengkap: true, efek: { kirim(.rak) }) }
+        if a.terbuka == "quran", cocokPola(t, #"^(tandai|tandain|tandakan)( sampai| sampe)?( sini| di sini| halaman ini| ayat ini)?$"#) { return Hasil("Bacaanmu sudah aku tandai.", lengkap: true, efek: { kirim(.tandai) }) }
+        if cocokPola(t, #"^(tutup|simpan) (quran|mushaf|buku|bukunya|novel|novelnya)$"#) { return Hasil("Halamannya sudah aku tandai.", lengkap: true, efek: { kirim(.rak) }) }
         return nil
     }
 }

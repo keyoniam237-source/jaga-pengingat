@@ -174,6 +174,12 @@ final class IbadahCenter: NSObject {
         ud.set(d, forKey: Kunci.bel)
     }
     private var ingatQuran: Bool { ud.object(forKey: Kunci.ingatQuran) as? Bool ?? true }
+    var pengingatQuran: Bool { get { ingatQuran } set { ud.set(newValue, forKey: Kunci.ingatQuran) } }
+    /// Mushaf di Ruang Baca baru menandai bacaan: samakan catatan di halaman lama
+    func muatCatatanQuran() {
+        guard siap, let s = Mushaf.catatan else { return }
+        js("try { Object.assign(q, \(s)) } catch (e) {}")
+    }
 
     struct Ingatan { let date: Date; let title: String; let detail: String; let symbol: String; let tujuan: String }
 

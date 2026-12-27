@@ -23,7 +23,7 @@ struct MainView: View {
                         Button("Muat ulang") { WebCenter.shared.muat() }
                             .keyboardShortcut("r", modifiers: .command)
                             .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
-                    } else if p != .buku {   // ruang baca punya tombolnya sendiri
+                    } else if p != .buku && p != .quran {   // ruang baca punya tombolnya sendiri
                     HStack(spacing: 10) {
                         TombolBalik(teks: jarvis && !router.semua ? "Layar utama" : p == .web ? "Menu Mac" : "Semua menu") { pindah { router.page = nil } }
                         if !JagaTheme.jarvis { GlassIcon(symbol: p.icon, size: 24); Text(p.title).font(Font.j(.headline)) }
@@ -111,7 +111,7 @@ struct MainView: View {
         case .settings: SettingsPage(store: store)
         case .voice: VoicePage()
         case .sunnah: IbadahPage(tab: "sunnah").id("sunnah")
-        case .quran: IbadahPage(tab: "quran").id("quran")
+        case .quran: RuangBacaPage(mulai: "quran", kembali: { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } })
         case .rekam: IbadahPage(tab: "rekam").id("rekam")
         case .buku: RuangBacaPage(kembali: { withAnimation(.easeOut(duration: 0.2)) { router.page = nil } })
         }

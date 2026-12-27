@@ -13,7 +13,8 @@ function susun(isi,o){const c=document.createElement('canvas').getContext('2d'),
    const sp=c.measureText(' ').width;let br=[],lb=0,ind=dc?0:u*1.5;const tulis=akhir=>{if(y>h-mB-u*.2){baru(bab.judul)}const geser=sisaDC>0?hurufBesar:ind,ls=L-geser,tot=br.reduce((a,k)=>a+k.w,0),ga=br.length>1?(ls-tot)/(br.length-1):sp;P.baris.push({x:mL+geser,y,k:br.map(k=>k.t),w:br.map(k=>k.w),sp:akhir?Math.min(ga,sp):ga});y+=lh;ind=0;if(sisaDC>0)sisaDC--;br=[];lb=0};
    for(const t of kata){const wt=c.measureText(t).width,ls=L-(sisaDC>0?hurufBesar:ind);if(br.length&&lb+wt+sp*.86*br.length>ls)tulis(false);br.push({t,w:wt});lb+=wt}if(br.length)tulis(true);while(sisaDC>0){y+=lh;sisaDC--}})});
  return hal}
-function halaman(p,i,o){const {w,h,u,tema,judul,dpr}=o,W=KERTAS[tema],e=document.createElement('canvas');e.width=w*dpr;e.height=h*dpr;const c=e.getContext('2d');c.scale(dpr,dpr);const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,W.k);g.addColorStop(1,W.k2);c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle=c.createPattern(tekstur(tema),'repeat');c.fillRect(0,0,w,h);
+function kertas(c,w,h,tema){const W=KERTAS[tema],g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,W.k);g.addColorStop(1,W.k2);c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle=c.createPattern(tekstur(tema),'repeat');c.fillRect(0,0,w,h)}
+function halaman(p,i,o){const {w,h,u,tema,judul,dpr}=o,W=KERTAS[tema];if(p&&p.m)return Mushaf.halaman(p.m,o,W);const e=document.createElement('canvas');e.width=w*dpr;e.height=h*dpr;const c=e.getContext('2d');c.scale(dpr,dpr);const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,W.k);g.addColorStop(1,W.k2);c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle=c.createPattern(tekstur(tema),'repeat');c.fillRect(0,0,w,h);
  if(W.holo)kisi(c,w,h,u);if(!p||p.kosong)return e;
  if(p.pdf!==undefined){const G=p.gambar;if(!G){c.fillStyle=W.r;c.globalAlpha=.5;c.fillRect(w*.44,h/2-1,w*.12,2);return e}const r=G.width/G.height,s=Math.min(w,h*r),t=s/r,X=(w-s)/2,Y=(h-t)/2;
   if(tema!=='malam'&&!W.holo){c.globalCompositeOperation=p.warna?'source-over':'multiply';c.drawImage(G,X,Y,s,t);return e}
@@ -56,7 +57,7 @@ function buku(c,o){const {cx,cy,w,h,maju,tema,sampul,q,T}=o,W=KERTAS[tema];if(W.
 function bukuHolo(c,o,W){const {cx,cy,w,h,maju,q,T}=o,kr=5+13*maju,kn=5+13*(1-maju),x0=cx-w-kr-14,x1=cx+w+kn+14,y0=cy-h/2-14,y1=cy+h/2+18,b=26;c.save();
  const P=new Path2D();P.moveTo(x0+b,y0);P.lineTo(x1,y0);P.lineTo(x1,y1-b);P.lineTo(x1-b,y1);P.lineTo(x0,y1);P.lineTo(x0,y0+b);P.closePath();c.shadowColor='rgba(60,180,235,.55)';c.shadowBlur=60;c.fillStyle='rgba(5,17,27,.92)';c.fill(P);c.shadowBlur=14;c.strokeStyle='rgba(111,211,245,.65)';c.lineWidth=1.3;c.stroke(P);
  c.strokeStyle='rgba(200,243,255,.95)';c.lineWidth=2.6;const l=w*.13;c.beginPath();c.moveTo(x0,y0+b+l*.6);c.lineTo(x0,y0+b);c.lineTo(x0+b,y0);c.lineTo(x0+b+l,y0);c.moveTo(x1,y1-b-l*.6);c.lineTo(x1,y1-b);c.lineTo(x1-b,y1);c.lineTo(x1-b-l,y1);c.stroke();c.shadowBlur=0;
- for(const [sd,n] of [[-1,kr],[1,kn]])for(let i=Math.round(n/2);i>0;i--){const x=cx+sd*(w*.985+i*2);c.strokeStyle=sd<0?`rgba(242,193,78,${.75-.05*i})`:`rgba(111,211,245,${.6-.05*i})`;c.lineWidth=1;c.beginPath();c.moveTo(x,cy-h/2+i*.6);c.lineTo(x,cy+h/2+i*.6);c.stroke()}
+ for(const [sd,n] of [[-1,kr],[1,kn]])for(let i=Math.round(n/2);i>0;i--){const x=cx+sd*(w*.985+i*2);c.strokeStyle=(sd<0)!==!!o.rtl?`rgba(242,193,78,${.75-.05*i})`:`rgba(111,211,245,${.6-.05*i})`;c.lineWidth=1;c.beginPath();c.moveTo(x,cy-h/2+i*.6);c.lineTo(x,cy+h/2+i*.6);c.stroke()}
  const u={cx,cy,w,h,gelap:W.g,dp:o.dp,holo:true};lembar(c,o.kananBawah,null,0,u);lembar(c,null,o.kiriBawah,1,u);
  // cahaya di lipatan tengah
  let g=c.createLinearGradient(cx-w*.05,0,cx+w*.05,0);g.addColorStop(0,'rgba(111,211,245,0)');g.addColorStop(.5,'rgba(150,230,255,.38)');g.addColorStop(1,'rgba(111,211,245,0)');c.fillStyle=g;c.fillRect(cx-w*.05,cy-h/2,w*.1,h);
@@ -96,4 +97,6 @@ function ruangHolo(c,W,H,T,buka){let g=c.createRadialGradient(W/2,H*.5,0,W/2,H*.
  for(let i=0;i<46;i++){const u=(T*.010*(1+i%3)+i*.381)%1,X=W*((i*.618)%1)+16*Math.sin(T*.3+i),Y=H*(1-u);c.beginPath();c.arc(X,Y,.8+(i%3)*.5,0,7);c.fillStyle=`rgba(${i%7?'150,228,255':'242,193,78'},${.42*Math.sin(u*3.14)})`;c.fill()}}
 function ruang(c,W,H,T,m,buka){if(m==='jarvis')return ruangHolo(c,W,H,T,buka);let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0f15');g.addColorStop(1,'#06090d');c.fillStyle=g;c.fillRect(0,0,W,H);g=c.createRadialGradient(W*.5,H*.42,0,W*.5,H*.46,W*.62);const a=m==='malam'?.16:.34;g.addColorStop(0,`rgba(255,196,120,${a})`);g.addColorStop(.45,`rgba(168,104,52,${a*.42})`);g.addColorStop(1,'rgba(20,16,14,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
  for(let i=0;i<36;i++){const u=(T*.008*(1+i%3)+i*.381)%1,X=W*((i*.618)%1)+20*Math.sin(T*.3+i),Y=H*(1-u);c.beginPath();c.arc(X,Y,.8+(i%3)*.5,0,7);c.fillStyle=`rgba(255,220,160,${.22*Math.sin(u*3.14)})`;c.fill()}}
-return{KERTAS,susun,halaman,buku,sampulRak,ruang,ha}})();
+// titik di layar → posisi di halaman (0..w, 0..h); sisi -1 kiri, 1 kanan
+function letak(X,Y,o){const {cx,cy,w,h}=o,sd=X<cx?-1:1,b=bentuk(sd<0?1:0);let m=null,d=1e9;for(let i=0;i<=N;i++){const k=1/(1-b.Z[i]*.17),x=cx+b.X[i]*w*k,e=Math.abs(x-X);if(e<d){d=e;m={i,k,z:b.Z[i]}}}if(d>w*.02)return null;return{sd,x:(sd<0?1-m.i/N:m.i/N)*w,y:(Y-(cy-h*m.k/2-m.z*h*.035))/m.k}}
+return{kertas,letak,KERTAS,susun,halaman,buku,sampulRak,ruang,ha}})();

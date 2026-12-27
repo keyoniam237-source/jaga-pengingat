@@ -83,6 +83,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func openIbadah(_ tujuan: String) {
+        if tujuan.hasPrefix("quran") {   // mushaf ada di Ruang Baca
+            if let a = RuangBacaPage.aktif { a.buka("quran") } else { RuangBacaPage.antre = "quran"; router.page = .quran }
+            showMainWindow(); return
+        }
         IbadahCenter.shared.request(tujuan)
         let p: Page = tujuan.hasPrefix("quran") ? .quran : .sunnah
         if router.page == p { IbadahCenter.shared.show(p.rawValue) } else { router.page = p }

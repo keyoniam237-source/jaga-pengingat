@@ -125,7 +125,8 @@ extension AppCommand {
     }
     private static func kartuGelas(_ c: AppConfig, _ now: Date) -> Kartu {
         let g = Misi.gelas(c, now), a = g.reduce(0) { $0 + min($1.isi, $1.target) }, b = g.reduce(0) { $0 + $1.target }
-        return Kartu(judul: "Minum air", sub: "\(a) dari \(b) ml hari ini", jenis: "gelas", baris: g.map { [pukul($0.menit / 60, $0.menit % 60), "\($0.isi) dari \($0.target) ml", ""] })
+        func ribuan(_ n: Int) -> String { n < 1000 ? "\(n)" : "\(n / 1000)." + String(format: "%03d", n % 1000) }
+        return Kartu(judul: "Minum air", sub: "\(ribuan(a)) dari \(ribuan(b)) ml hari ini", jenis: "gelas", baris: g.map { [pukul($0.menit / 60, $0.menit % 60), "\($0.isi) dari \($0.target) ml", ""] })
     }
 
     /// "sudah minum", "minum 150 ml", "jadwal minum", "sudah sholat isya", "gym selesai", "misi hari ini"

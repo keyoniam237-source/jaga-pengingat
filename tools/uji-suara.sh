@@ -39,6 +39,7 @@ bicara "Hai Jaga, mulai stopwatch"; sleep 6; hidup; perintah "ketik stop stopwat
 bicara "Hai Jaga, analisis keuanganku"; sleep 7; hidup; perintah "batal" 1
 perintah "ketik cuaca besok" 6; hidup; perintah "batal" 1; bicara "Hai Jaga, cuaca besok"; sleep 7; hidup; perintah "batal" 1
 perintah "banner" 5; hidup; bicara "Hai Jaga, sudah sholat subuh"; sleep 8; hidup; perintah "batal" 1; perintah "ketik misi hari ini" 5; hidup; perintah "batal" 1
+open -a TextEdit; sleep 5; perintah "luar" 1; bicara "Hai Jaga, jadwal hari ini"; sleep 7; perintah "luar" 1; perintah "batal" 1; perintah "ketik jadwal sholat" 5; perintah "luar" 1; sleep 25; perintah "luar" 1; bicara "Hai Jaga, sudah minum"; sleep 6; perintah "luar" 1; perintah "batal" 1; pkill TextEdit; perintah "halaman schedule" 2; perintah "ketik jadwal hari ini" 4; perintah "luar" 1; perintah "batal" 1
 perintah "ketik contoh gerakan push" 8; hidup; perintah "batal" 1; bicara "Hai Jaga, contoh gerakan pull"; sleep 8; hidup; perintah "batal" 1; bicara "Hai Jaga, contoh gerakan bench press"; sleep 8; hidup; perintah "batal" 1
 perintah "ketik timer 3 detik" 12; perintah "batal" 1; perintah "klik" 1
 perintah "halaman schedule" 2; perintah "laporan" 6; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 5; hidup; done; perintah "batal" 2; bicara "Hai Jaga, tugas"; sleep 6; hidup; perintah "batal" 1

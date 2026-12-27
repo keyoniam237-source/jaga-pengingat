@@ -285,6 +285,18 @@ func semuaHalaman() {
         print("KRISTAL", kr.keadaan, hasil)
         if let w = NSApp.windows.first(where: { $0.frame.size == KristalBanner.ukuran }), let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
             let r = NSBitmapImageRep(cgImage: g); if let d = r.representation(using: .png, properties: [:]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-kristal.png")); print("ok kristal", g.width) } }
+        // hologram di luar aplikasi: di atas jendela putih
+        do {
+            let latar = NSWindow(contentRect: NSScreen.main!.frame, styleMask: [.borderless], backing: .buffered, defer: false); latar.isReleasedWhenClosed = false
+            let t = NSTextView(frame: latar.contentView!.bounds); t.string = String(repeating: "Laporan penjualan minggu ini. Total pesanan naik dibanding minggu lalu, terutama di hari Sabtu. ", count: 60); t.font = .systemFont(ofSize: 18); latar.contentView = t; latar.level = .floating; latar.orderFrontRegardless()
+            HologramLuar.shared.actions = actions; HologramLuar.shared.siapkan(); tunggu(3)
+            for (q, n) in [("jadwal hari ini", "luar"), ("sholat maghrib jam berapa", "luar2")] {
+                if let h = AppCommand.jalankan(q) { VoiceAssistant.shared.sampaikan(h) }; HologramLuar.shared.tampil(); tunggu(3.5)
+                print("LUAR", HologramLuar.shared.keadaan)
+                if let g = CGWindowListCreateImage(NSScreen.main!.frame, .optionOnScreenOnly, kCGNullWindowID, [.bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) }
+            }
+            tunggu(14); print("LUAR akhir", HologramLuar.shared.keadaan); latar.orderOut(nil)
+        }
         kr.tutup(); tunggu(1.5); print("KRISTAL ditutup", kr.keadaan)
     }
     // peragaan gerakan: lembar di halaman Gym dan kartu di layar bola

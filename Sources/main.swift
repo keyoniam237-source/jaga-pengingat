@@ -167,6 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             self.showMainWindow()
         }
+        HologramLuar.shared.actions = actions
         VoiceAssistant.shared.checkClaude()
         PenjagaLaporan.shared.mulai()
         VoiceAssistant.shared.startClapIfAllowed()
@@ -184,6 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "klik": va.toggle()
             case "batal": va.cancelWork()
             case "laporan": PenjagaLaporan.shared.tampil()
+            case "luar": Diagnosa.catat("LUAR " + HologramLuar.shared.keadaan)
             case "banner":
                 self.screen.show(Banner(kind: .alarm, title: "Baca Quran 1 halaman", detail: "Setelah Isya, lanjut dari surah 1 Al-Fatihah", duration: 20), onClose: { self.screen.hide() }, onOpen: {}, onSudah: {})
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Diagnosa.catat("KRISTAL " + self.screen.keadaanKristal); self.screen.hide() }

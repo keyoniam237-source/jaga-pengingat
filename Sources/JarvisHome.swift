@@ -37,7 +37,7 @@ struct JarvisHome: NSViewRepresentable {
     }
 
     /// WKUserContentController menahan penerimanya; perantara ini mencegah layar lama menumpuk di memori.
-    private final class PenerimaLemah: NSObject, WKScriptMessageHandler {
+    final class PenerimaLemah: NSObject, WKScriptMessageHandler {
         weak var tujuan: Otak?
         init(_ t: Otak) { tujuan = t }
         func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
@@ -54,13 +54,14 @@ struct JarvisHome: NSViewRepresentable {
         private var siap = false
         private var suaraLama = ""
 
-        init(_ i: JarvisHome) { induk = i }
+        /// true = hologram di luar aplikasi, bukan layar utama
+        private let luar: Bool
+        init(_ i: JarvisHome, luar: Bool = false) { induk = i; self.luar = luar }
 
         func pasang(_ w: WKWebView) {
             web = w
             let va = VoiceAssistant.shared
-            va.layarUtama = w
-            va.daftarBola(w, true)
+            if !luar { va.layarUtama = w; va.daftarBola(w, true) }
             va.objectWillChange
                 .throttle(for: .milliseconds(60), scheduler: RunLoop.main, latest: true)
                 .sink { [weak self] _ in DispatchQueue.main.async { self?.kirimSuara() } }
@@ -94,7 +95,10 @@ struct JarvisHome: NSViewRepresentable {
             case "siap": siap = true; suaraLama = ""; kirimData(); kirimWaktu(); kirimSuara()
             case "bola": if AppCommand.sedangBunyi() { AppCommand.diamkan() } else { va.toggle() }
             case let b where b.hasPrefix("waktu:"): aksiWaktu(b.split(separator: ":").map(String.init))
-            case let b where b.hasPrefix("bunyi:"): Bunyi(rawValue: String(b.dropFirst(6)))?.main()
+            case "luar:selesai": HologramLuar.shared.tutup()
+            case let b where b.hasPrefix("bunyi:"):
+                guard luar == HologramLuar.shared.terbuka else { break }   // hanya satu layar yang bersuara
+                Bunyi(rawValue: String(b.dropFirst(6)))?.main()
             case let b where b.hasPrefix("air:"):
                 let n = String(b.dropFirst(4)), c = induk.store.config
                 if n == "batal" { Bunyi.klik.main(); Misi.batalMinum(Date()) } else { Misi.minum(c, Int(n), Date()) }
@@ -106,7 +110,7 @@ struct JarvisHome: NSViewRepresentable {
                 else if x.jenis == "minum", let r = c.reminders.first(where: { $0.id.uuidString.lowercased() == k }) { Misi.isiPenuh(r, now) }
                 else { Misi.tandai(k, !x.selesai, now) }
             case "izin": va.mintaIzin(bukaPengaturan: true)
-            case "tutup": va.batalDengar()
+            case "tutup": if !luar { va.batalDengar() }
             case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)), ketikan: true)
             case "menu": va.batalDengar(); induk.menu()
             case "belanja": va.batalDengar(); NotificationCenter.default.post(name: .jagaBukaBelanja, object: nil)

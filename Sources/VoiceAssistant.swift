@@ -74,7 +74,18 @@ final class VoiceAssistant: NSObject, ObservableObject {
     weak var layarUtama: NSView?
     private static func terlihat(_ v: NSView?) -> Bool {
         guard let v = v, let j = v.window, !v.isHiddenOrHasHiddenAncestor else { return false }
-        return j.isVisible && !j.isMiniaturized && j.occlusionState.contains(.visible)
+        return j.isVisible && !j.isMiniaturized && j.occlusionState.contains(.visible) && !tengahTertutup(j)
+    }
+    /// Jendela yang cuma kelihatan pinggirnya dianggap tidak terlihat: yang dihitung bagian tengahnya.
+    private static func tengahTertutup(_ j: NSWindow) -> Bool {
+        guard !(j is NSPanel), !j.isKeyWindow, let atas = NSScreen.screens.first?.frame.maxY,
+              let l = CGWindowListCopyWindowInfo([.optionOnScreenAboveWindow, .excludeDesktopElements], CGWindowID(j.windowNumber)) as? [[String: Any]] else { return false }
+        let f = j.frame, t = CGRect(x: f.midX - f.width * 0.18, y: atas - f.midY - f.height * 0.18, width: f.width * 0.36, height: f.height * 0.36)
+        return l.contains { d in
+            guard (d[kCGWindowLayer as String] as? Int) == 0, (d[kCGWindowAlpha as String] as? Double ?? 1) > 0.1,
+                  let b = d[kCGWindowBounds as String] as? NSDictionary, let k = CGRect(dictionaryRepresentation: b) else { return false }
+            let i = k.intersection(t); return !i.isNull && i.width * i.height > t.width * t.height * 0.5
+        }
     }
     func daftarBola(_ v: NSView, _ on: Bool) {
         if on { bolaDalam.add(v) } else { bolaDalam.remove(v) }
@@ -211,8 +222,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     /// Setiap kali Jaga dipanggil, layar Jarvis dibuka dan dibawa ke depan.
     private func bukaLayar() {
-        if LayarJarvis.aktif, !layarTampil() { AppCommand.bukaHalaman?("utama") }
+        guard LayarJarvis.aktif, !layarTampil() else { return }
+        // sedang di aplikasi lain: cukup bola melayang, jawabannya nanti muncul sebagai hologram
+        if HologramLuar.perlu { HologramLuar.shared.siapkan() } else { AppCommand.bukaHalaman?("utama") }
     }
+    private func bukaJawaban() { if HologramLuar.perlu { HologramLuar.shared.tampil() } else { AppCommand.bukaHalaman?("utama") } }
 
     /// Dipanggil begitu "Hai Jaga" terdengar. `sisa` = kata-kata yang sudah menyusul setelahnya.
     private func dipanggil(_ sisa: String) -> Bool {
@@ -623,8 +637,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
             perpanjang()
             if h.tutup { Bunyi.tutup.main() } else if h.kartu != nil { Bunyi.slide.main() } else if h.jawab { Bunyi.klik.main() } else { Bunyi.selesai.main() }
             // Jawaban ditampilkan sebagai tulisan, tidak dibacakan. Kalau layar utama tidak terlihat, dibuka dulu.
-            if h.jawab, !layarTampil() {
-                if LayarJarvis.aktif { AppCommand.bukaHalaman?("utama") } else { onStatus?("Jagaku", h.say, "text.bubble") }
+            if h.jawab || (h.kartu != nil && HologramLuar.perlu), !layarTampil() {
+                if LayarJarvis.aktif { bukaJawaban() } else { onStatus?("Jagaku", h.say, "text.bubble") }
             } else { notify("Asisten", h.say, "checkmark.circle") }
             if h.ucap != nil { selesaiUcap(h.ucap!) } else if h.jawab { selesaiDiam() } else { speak(h.say) }
             return
@@ -764,7 +778,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         (status != 0 ? Bunyi.galat : kartu != nil ? .slide : .selesai).main()
         if kartu != nil {   // jawaban berupa slide: ditampilkan, tidak dibacakan
             listenAfterSpeech = followUp
-            if !layarTampil(), LayarJarvis.aktif { AppCommand.bukaHalaman?("utama") }
+            if !layarTampil(), LayarJarvis.aktif { bukaJawaban() }
             selesaiDiam()
             return
         }
@@ -1064,6 +1078,7 @@ struct EfekSuaraRow: View {
 }
 
 struct VoicePage: View {
+    @AppStorage(HologramLuar.kunci) private var luar = true
     @ObservedObject var va = VoiceAssistant.shared
 
     var body: some View {
@@ -1134,6 +1149,7 @@ struct VoicePage: View {
                 }
                 Text(va.suaraOffline ? "Suara tanpa internet: bisa di Mac ini." : "Suara tanpa internet: belum bisa di Mac ini, pengenal bahasa Indonesia dari macOS butuh internet. Tanpa internet, ketik perintahnya di layar utama lalu tekan Enter; hasilnya sama.")
                     .font(Font.j(.caption)).foregroundColor(.redup)
+                Toggle("Jawaban muncul melayang di atas aplikasi lain (tanpa membuka jendela Jagaku)", isOn: $luar)
                 Toggle("Tetap mendengarkan setelah menjawab (lanjut bicara tanpa panggil “Hai Jaga” lagi)", isOn: va.$followUp)
                 if va.followUp {
                     Picker("Lama mendengarkan setelah tugas selesai", selection: va.$tetapDetik) {

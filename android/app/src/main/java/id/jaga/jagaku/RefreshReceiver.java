@@ -11,5 +11,6 @@ public class RefreshReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         Widgets.updateAll(c);
         Notify.scheduleNext(c);
+        BolaService.perbarui(c);
     }
 }

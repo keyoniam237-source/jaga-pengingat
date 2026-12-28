@@ -10,4 +10,14 @@
             android:targetPackage="id.jaga.jagaku"
             android:targetClass="id.jaga.jagaku.AzanActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="bola"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/bola_label">
+        <intent
+            android:action="id.jaga.jagaku.SETEL"
+            android:targetPackage="id.jaga.jagaku"
+            android:targetClass="id.jaga.jagaku.HoloActivity" />
+    </shortcut>
 </shortcuts>

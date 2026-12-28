@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
         Notify.channel(this);
         Widgets.updateAll(this);
         Notify.scheduleNext(this);
+        BolaService.perbarui(this);
     }
 
     @Override

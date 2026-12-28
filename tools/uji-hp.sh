@@ -9,11 +9,11 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell am start -a android.settings.SETTINGS; sleep 5
 adb shell am start -a id.jaga.jagaku.SETEL -n $P/.HoloActivity; sleep 9; foto 1-setelan
-U=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null | tr '>' '\n' | grep -m1 "Bola kecil" | grep -oP 'bounds="\K[^"]+'); echo "tombol bola: $U"
-XY=$(echo "$U" | sed 's/\]\[/,/;s/[][]//g' | awk -F, '{print int(($1+$3)/2), int(($2+$4)/2)}'); [ -n "$XY" ] && adb shell input tap $XY; sleep 2; foto 2-bola-dinyalakan
+S=$(adb shell wm size | grep -oP '\d+x\d+' | tail -1); W=${S%x*}; H=${S#*x}; echo "layar $W x $H"
+adb shell input tap $((W/2)) $((H*685/1000)); sleep 3; foto 2-bola-dinyalakan
+adb shell run-as $P cat shared_prefs/jagaku.xml | grep bola
 adb shell input keyevent BACK; sleep 3; foto 3-bola-kecil
 adb shell dumpsys activity services $P | grep -E "BolaService|isForeground|types=" | head -5
-S=$(adb shell wm size | grep -oP '\d+x\d+' | tail -1); W=${S%x*}; H=${S#*x}
 adb shell input tap $((W-45)) $((H*65/100)); sleep 5; foto 4-diketuk
 adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -2
 sleep 8; foto 5-setelah-diam

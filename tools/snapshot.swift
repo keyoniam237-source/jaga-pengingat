@@ -288,7 +288,10 @@ func semuaHalaman() {
         func tiru(_ n: String, _ isi: String) { let u = hp.dir.appendingPathComponent(n); try? FileManager.default.removeItem(at: u); try? ("#!/bin/bash\n" + isi).write(to: u, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path) }
         tiru("adb", #"""
         C='@@'
+        [ -f "$C.mati" ] && case "$*" in *shell*|*exec-out*) exec sleep 60;; "connect "*) echo "adb $* (gagal)" >> "$C"; echo "failed to connect to $2"; exit 1;; esac
         case "$*" in
+        *"echo jaga"*) echo jaga;;
+        "disconnect "*) echo "adb $*" >> "$C"; rm -f "$C.ip";;
         devices) echo 'List of devices attached'; if [ -f "$C.cabut" ]; then [ -f "$C.ip" ] && printf "$(cat "$C.ip")\tdevice\n"; else printf 'TIRU1\tdevice\n'; fi;;
         *serialno*) echo SERI9;;
         *getprop*) printf 'vivo Tiruan\n|\n\n|\nV1\n|\n14\n';;
@@ -307,9 +310,16 @@ func semuaHalaman() {
         hp.kamera(depan: true); tunggu(3); lapor("kamera depan tidak ada"); hp.rekam(); tunggu(6); lapor("rekam gagal"); hp.kameraDepan = false; hp.galeri(); tunggu(3); hp.tutupJendela(); tunggu(2); lapor("ditutup")
         // dari luar rumah: siapkan, cabut kabel, lalu tersambung sendiri lewat alamat Tailscale
         print("HP alamat", PusatHP.alamatTailscale("100.101.2.3:5555"), PusatHP.alamatTailscale("192.168.1.7:5555"), PusatHP.alamatTailscale("100.20.1.1"), "mac", PusatHP.tailscaleDiMac())
-        hp.siapkanLuar(); tunggu(1); lapor("luar tanpa Tailscale Mac"); hp.tailscaleMac = true; hp.siapkanLuar(); tunggu(6); lapor("luar disiapkan"); print("HP luar", hp.alamatLuar ?? "-"); foto("hp5")
+        hp.siapkanLuar(); tunggu(1); lapor("luar tanpa Tailscale Mac"); hp.paksaLuar = true; hp.tailscaleMac = true; hp.siapkanLuar(); tunggu(6); lapor("luar disiapkan"); print("HP luar", hp.alamatLuar ?? "-"); foto("hp5")
         try? "x".write(toFile: catat + ".cabut", atomically: true, encoding: .utf8); try? FileManager.default.removeItem(atPath: catat + ".ip"); tunggu(20); print("HP setelah kabel dicabut", hp.alat as Any, hp.alat?.luar ?? false)
         foto("hp6"); hp.layar(); tunggu(3); hp.tutupJendela(); tunggu(2); hp.rekam(); tunggu(8); lapor("rekam dari luar"); hp.berhenti(); tunggu(3); hp.tutupJendela(); tunggu(2)
+        // jaringan hilang tanpa kabar saat layar terbuka, lalu kembali
+        hp.layar(); tunggu(4); lapor("layar sebelum putus"); try? "x".write(toFile: catat + ".mati", atomically: true, encoding: .utf8)
+        let m1 = Date(); while !hp.mencari, Date().timeIntervalSince(m1) < 70 { tunggu(1) }; print("HP putus ketahuan", Int(Date().timeIntervalSince(m1)), "detik"); lapor("putus"); foto("hp8")
+        try? FileManager.default.removeItem(atPath: catat + ".mati"); let m2 = Date(); while hp.sesi == nil, Date().timeIntervalSince(m2) < 60 { tunggu(1) }; print("HP pulih", Int(Date().timeIntervalSince(m2)), "detik"); tunggu(3); lapor("pulih"); hp.tutupJendela(); tunggu(3)
+        // mati saat tidak ada jendela terbuka, lalu tombol ditekan
+        try? "x".write(toFile: catat + ".mati", atomically: true, encoding: .utf8); tunggu(25); lapor("mati, tanpa jendela"); print("HP alat saat mati", hp.alat?.seri ?? "tidak ada"); try? FileManager.default.removeItem(atPath: catat + ".mati")
+        let m3 = Date(); hp.kamera(); while hp.sesi == nil, Date().timeIntervalSince(m3) < 60 { tunggu(0.5) }; print("HP kamera terbuka setelah", Int(Date().timeIntervalSince(m3)), "detik"); hp.tutupJendela(); tunggu(3)
         try? FileManager.default.removeItem(atPath: catat + ".ip"); try? FileManager.default.removeItem(at: hp.dir.appendingPathComponent("adb")); tiru("adb", "case \"$*\" in devices) echo 'List of devices attached';; esac\n"); tunggu(8); foto("hp7")
         for k in ["hp.wifi", "hp.luar", "hp.seri"] { UserDefaults.standard.removeObject(forKey: k) }; hp.alamatLuar = nil
         print("HP catatan:\n" + ((try? String(contentsOfFile: catat, encoding: .utf8)) ?? "-").split(separator: "\n").map { "HP   " + $0.prefix(330) }.joined(separator: "\n"))

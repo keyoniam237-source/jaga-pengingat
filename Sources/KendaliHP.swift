@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import CryptoKit
+import Network
 
 /// Mengendalikan HP Android milik pemakai dari Mac: layar, kunci, galeri, kamera, dan rekaman.
 /// Mesinnya scrcpy (Apache 2.0) yang diunduh sekali dari rilis resminya. HP harus mengizinkan Mac ini lewat "USB debugging".
@@ -35,6 +36,9 @@ final class PusatHP: ObservableObject {
     var contoh = false
     var merekam: Bool { rekamSejak != nil }
     @Published var menyiapkanLuar = false
+    @Published var mencari = false
+    private let jaringan = NWPathMonitor()
+    private var jalurLama = ""
     @Published var alamatLuar = UserDefaults.standard.string(forKey: "hp.luar")
     @Published var tailscaleMac = PusatHP.tailscaleDiMac()
     var siap: Bool { mesin == .siap && alat?.status == .siap }
@@ -56,6 +60,16 @@ final class PusatHP: ObservableObject {
     private var proses: Process?, pantau: Timer?, dilihat = false, sibuk = false, info: [String: Alat] = [:], hitungan: Timer?
 
     init() {
+        jaringan.pathUpdateHandler = { [weak self] p in
+            let k = "\(p.status) " + p.availableInterfaces.map(\.name).joined(separator: ",") + p.gateways.map { "\($0)" }.joined()
+            DispatchQueue.main.async {
+                guard let s = self, s.jalurLama != k else { return }
+                let awal = s.jalurLama.isEmpty; s.jalurLama = k
+                if !awal, p.status == .satisfied { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { s.jaringanBerubah() } }
+            }
+        }
+        jaringan.start(queue: DispatchQueue(label: "jagaku.hp.jaringan"))
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self?.jaringanBerubah() } }
         if FileManager.default.isExecutableFile(atPath: adb.path) { mesin = .siap }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             guard let s = self else { return }
@@ -73,26 +87,36 @@ final class PusatHP: ObservableObject {
     static func cariTailscale(_ s: String) -> String? {
         s.components(separatedBy: "inet ").dropFirst().compactMap { $0.split(whereSeparator: { $0 == "/" || $0 == " " }).first.map(String.init) }.first(where: alamatTailscale)
     }
-    static func tailscaleDiMac() -> Bool {
-        var a: UnsafeMutablePointer<ifaddrs>?; guard getifaddrs(&a) == 0 else { return false }; defer { freeifaddrs(a) }
-        var p = a
+    /// Tes tampilan tidak punya Tailscale sungguhan
+    var paksaLuar = false
+    static func tailscaleDiMac() -> Bool { alamatMac().contains(where: alamatTailscale) }
+    /// Mac berada di jaringan yang sama dengan alamat WiFi HP yang tersimpan
+    static func sejaringan(_ ip: String) -> Bool {
+        func awal(_ s: String) -> String { (s.split(separator: ":").first ?? "").split(separator: ".").prefix(3).joined(separator: ".") }
+        return alamatMac().contains { awal($0) == awal(ip) }
+    }
+    private static func alamatMac() -> [String] {
+        var a: UnsafeMutablePointer<ifaddrs>?; guard getifaddrs(&a) == 0 else { return [] }; defer { freeifaddrs(a) }
+        var p = a, n: [String] = []
         while let x = p {
             if let s = x.pointee.ifa_addr, s.pointee.sa_family == UInt8(AF_INET) {
                 var h = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-                if getnameinfo(s, socklen_t(s.pointee.sa_len), &h, socklen_t(h.count), nil, 0, NI_NUMERICHOST) == 0, alamatTailscale(String(cString: h)) { return true }
+                if getnameinfo(s, socklen_t(s.pointee.sa_len), &h, socklen_t(h.count), nil, 0, NI_NUMERICHOST) == 0 { n.append(String(cString: h)) }
             }
             p = x.pointee.ifa_next
         }
-        return false
+        return n
     }
     /// Menyambung ke alamat yang tersimpan: WiFi rumah dulu, lalu Tailscale. Nomor seri HP dicocokkan supaya tidak salah perangkat di jaringan lain.
     private func sambungUlang() {
         let ud = UserDefaults.standard
-        for (k, batas) in [("hp.wifi", 3.0), ("hp.luar", 9.0)] {
-            guard let ip = ud.string(forKey: k) else { continue }
+        for (k, batas) in [("hp.wifi", 3.0), ("hp.luar", 12.0)] {
+            guard let ip = ud.string(forKey: k), paksaLuar || (k == "hp.luar" ? Self.tailscaleDiMac() : Self.sejaringan(ip)) else { continue }
             jalan(["disconnect", ip], 3)
             guard teks(["connect", ip], batas).contains("connected to") else { continue }
-            if let asli = ud.string(forKey: "hp.seri"), !asli.isEmpty, teks(["-s", ip, "shell", "getprop ro.serialno"], 9) != asli { jalan(["disconnect", ip], 3); continue }
+            let seri = teks(["-s", ip, "shell", "getprop ro.serialno"], 10)
+            if seri.isEmpty { jalan(["disconnect", ip], 3); continue }   // tersambung tapi tidak menjawab: coba jalur berikutnya
+            if let asli = ud.string(forKey: "hp.seri"), !asli.isEmpty, seri != asli { jalan(["disconnect", ip], 3); continue }
             return
         }
     }
@@ -128,10 +152,17 @@ final class PusatHP: ObservableObject {
 
     func tampil(_ ya: Bool) {
         dilihat = ya; guard !contoh else { return }
-        pantau?.invalidate(); pantau = nil
         guard ya else { potret = nil; return }
-        muatRekaman(); periksa(sambung: true)
-        let t = Timer(timeInterval: 3, repeats: true) { [weak self] _ in self?.periksa() }; RunLoop.main.add(t, forMode: .common); pantau = t
+        muatRekaman(); periksa(sambung: true); awasi()
+    }
+    /// Berdenyut selama halaman dilihat atau ada jendela HP yang terbuka
+    private func awasi() {
+        guard pantau == nil else { return }
+        let t = Timer(timeInterval: 3, repeats: true) { [weak self] x in
+            guard let s = self, s.dilihat || s.sesi != nil else { x.invalidate(); self?.pantau = nil; return }
+            if !s.mencari { s.periksa() }
+        }
+        RunLoop.main.add(t, forMode: .common); pantau = t
     }
 
     /// Membaca keluaran `adb devices`: [(seri, keadaan)]
@@ -148,45 +179,90 @@ final class PusatHP: ObservableObject {
         return d.map { Alat(seri: $0.0, status: s($0.1)) }.min { a, b in (a.status == .siap ? 0 : a.status == .izin ? 1 : 2, a.wifi ? 1 : 0) < (b.status == .siap ? 0 : b.status == .izin ? 1 : 2, b.wifi ? 1 : 0) }
     }
 
-    func periksa(sambung: Bool = false, _ lalu: ((Bool) -> Void)? = nil) {
+    /// Sambungan WiFi atau internet bisa tampak hidup padahal sudah mati (Mac pindah WiFi atau habis tidur), jadi HP selalu ditanya langsung.
+    private func hidup(_ seri: String, _ batas: Double = 6) -> Bool { teks(["-s", seri, "shell", "echo jaga"], batas) == "jaga" }
+
+    /// ringan = tanpa baterai dan cuplikan layar, supaya tombol cepat ditanggapi
+    func periksa(sambung: Bool = false, ringan: Bool = false, _ lalu: ((Bool) -> Void)? = nil) {
         guard !contoh, mesin == .siap else { lalu?(contoh); return }
         if sibuk && lalu == nil { return }
         sibuk = true; dipakai = true; denyut += 1
-        // putus di tengah jalan: dicoba lagi sekitar tiap 15 detik
-        let sambung = sambung || (denyut % 5 == 0 && sesi == nil), denyut = self.denyut, lama = potret
-        tailscaleMac = Self.tailscaleDiMac()
+        let ke = denyut, sedang = sesi != nil
+        if !paksaLuar { tailscaleMac = Self.tailscaleDiMac() }
         antrean.async { [weak self] in
             guard let s = self else { return }
-            var a = Self.pilih(Self.baca(s.teks(["devices"], 12)))
-            if a?.status != .siap, a?.status != .izin || a?.wifi == true, sambung { s.sambungUlang(); a = Self.pilih(Self.baca(s.teks(["devices"]))) }
+            var a = Self.pilih(Self.baca(s.teks(["devices"], 12))), putus = false
+            if let x = a, x.status == .siap, x.wifi, !sedang || ke % 5 == 0 || ringan, !s.hidup(x.seri, sedang ? 9 : 6) { putus = true; if !sedang { s.jalan(["disconnect", x.seri], 3); a = nil } }
+            if !sedang, a?.status != .siap, a?.status != .izin || a?.wifi == true, sambung || putus || a != nil || ke % 3 == 0 { s.sambungUlang(); a = Self.pilih(Self.baca(s.teks(["devices"]))) }
             var g: NSImage?
             if var x = a, x.status == .siap {
-                if let k = s.info[x.seri] { x = k } else {
+                let dulu = s.info[x.seri]
+                if let k = dulu { x = k } else {
                     let p = s.teks(["-s", x.seri, "shell", "getprop ro.vivo.market.name; echo '|'; getprop ro.product.marketname; echo '|'; getprop ro.product.model; echo '|'; getprop ro.build.version.release"])
                         .components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    if p.count == 4 { x.nama = p[0...2].first { !$0.isEmpty } ?? x.nama; x.versi = p[3]; s.info[x.seri] = x }
+                    if p.count == 4 { x.nama = p[0...2].first { !$0.isEmpty } ?? x.nama; x.versi = p[3] }
                 }
-                let b = s.teks(["-s", x.seri, "shell", "dumpsys battery"]); x.baterai = b.range(of: #"level: (\d+)"#, options: .regularExpression).flatMap { Int(b[$0].dropFirst(7)) } ?? 0
-                if s.dilihat, s.sesi == nil, x.luar, denyut % 5 != 1, lama != nil { g = lama }   // hemat kuota
-                else if s.dilihat, s.sesi == nil { let d = s.jalan(["-s", x.seri, "exec-out", "screencap", "-p"]).0; if d.count > 1000 { g = NSImage(data: d) } }
+                if dulu == nil || (!ringan && !sedang && (!x.wifi || ke % 10 == 0)) {
+                    let b = s.teks(["-s", x.seri, "shell", "dumpsys battery"]); if let n = b.range(of: #"level: (\d+)"#, options: .regularExpression).flatMap({ Int(b[$0].dropFirst(7)) }) { x.baterai = n }
+                }
+                if !x.versi.isEmpty { s.info[x.seri] = x }
+                // cuplikan layar tidak diambil lewat internet: berat dan membuat tombol menunggu
+                if s.dilihat, !sedang, !ringan, !x.luar { let d = s.jalan(["-s", x.seri, "exec-out", "screencap", "-p"]).0; if d.count > 1000 { g = NSImage(data: d) } }
                 a = x
             }
             DispatchQueue.main.async {
                 s.sibuk = false; if s.alat != a { s.alat = a }
-                if s.sesi == nil { s.potret = s.dilihat ? g : nil }
-                lalu?(s.siap)
+                if s.sesi == nil, !ringan || a?.status != .siap { s.potret = s.dilihat ? g : nil }
+                if sedang, s.sesi != nil {
+                    if putus { s.gagalDenyut += 1 } else if ke % 5 == 0 || ringan { s.gagalDenyut = 0 }
+                    if s.gagalDenyut >= 2 { s.bekukan() }
+                }
+                lalu?(s.siap && !(sedang && putus))
             }
         }
     }
+
+    // MARK: Pulih sendiri
+
+    private var gagalDenyut = 0, pulihKe = 0
+    /// Gambarnya macet karena jaringan hilang: tutup jendelanya, lalu sambungkan lagi
+    private func bekukan() {
+        guard let s = sesi, let p = proses, setelahTutup == nil else { return }
+        gagalDenyut = 0; let seri = alat?.seri
+        setelahTutup = { self.antrean.async { if let x = seri { self.jalan(["disconnect", x], 3) } }; self.pulihkan(s) }
+        p.terminate(); DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if p.isRunning { kill(p.processIdentifier, SIGKILL) } }
+    }
+    /// Mencoba menyambung lagi sampai dua menit, lalu membuka jendela yang tadi
+    private func pulihkan(_ s: Sesi) {
+        pulihKe += 1; let ini = pulihKe, batas = Date().addingTimeInterval(120); mencari = true; pesan = "Sambungan terputus. Jagaku sedang menyambungkan lagi…"
+        func coba() {
+            guard ini == pulihKe else { return }
+            periksa(sambung: true, ringan: true) { ok in
+                guard ini == self.pulihKe else { return }
+                if ok, let a = self.alat { self.mencari = false; self.pesan = nil; self.mulai(s, a.seri) }
+                else if Date() < batas { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { coba() } }
+                else { self.mencari = false; self.pesan = "HP belum bisa dihubungi. Periksa internet dan Tailscale di HP dan Mac."; Bunyi.galat.main() }
+            }
+        }
+        coba()
+    }
+    func batalPulih() { pulihKe += 1; if mencari { mencari = false; pesan = nil } }
+
+    /// Mac bangun dari tidur atau pindah jaringan
+    private func jaringanBerubah() { guard !contoh, mesin == .siap, !mencari, dilihat || sesi != nil else { return }; periksa(sambung: true, ringan: true) { _ in } }
 
     /// Pastikan mesin dan HP siap sebelum menjalankan sesuatu; kalau belum, jelaskan yang kurang
     private func pastikan(_ f: @escaping (String) -> Void) {
         guard !contoh else { return }
         guard mesin == .siap else { pesan = "Pasang mesin kendali dulu, cukup sekali."; return }
-        periksa(sambung: true) { [weak self] ok in
+        batalPulih(); let tunggu = "Menghubungi HP…"; if alat?.wifi != false { pesan = tunggu }
+        periksa(sambung: true, ringan: true) { [weak self] ok in
             guard let s = self else { return }
-            guard ok, let a = s.alat else { s.pesan = s.alat?.status == .izin ? "Buka HP kamu, lalu ketuk Izinkan." : "HP belum tersambung. Pasang kabel datanya, lalu coba lagi."; Bunyi.galat.main(); return }
-            s.pesan = nil; f(a.seri)
+            guard ok, let a = s.alat else {
+                s.pesan = s.alat?.status == .izin ? "Buka HP kamu, lalu ketuk Izinkan." : s.alamatLuar != nil ? (s.tailscaleMac ? "HP belum bisa dihubungi. Pastikan HP menyala, tersambung internet, dan Tailscale-nya aktif." : "Tailscale di Mac belum aktif. Nyalakan dulu, lalu coba lagi.") : "HP belum tersambung. Pasang kabel datanya, lalu coba lagi."
+                Bunyi.galat.main(); return
+            }
+            if s.pesan == tunggu { s.pesan = nil }; f(a.seri)
         }
     }
 
@@ -289,11 +365,13 @@ final class PusatHP: ObservableObject {
                     self.muatRekaman()
                 }
                 else if x.terminationStatus != 0, sengaja == nil { self.pesan = Self.sebab(catatan, s); Bunyi.galat.main() }
-                if let f = sengaja { f() } else if s == .layar { self.antrean.async { self.jalan(["-s", seri, "shell", "input keyevent KEYCODE_SLEEP"]) } }   // jendelanya ditutup: HP dikunci lagi
+                if let f = sengaja { f() }
+                else if x.terminationStatus == 2, seri.contains(":") { self.pulihkan(s) }   // sambungan putus di tengah jalan
+                else if s == .layar { self.antrean.async { self.jalan(["-s", seri, "shell", "input keyevent KEYCODE_SLEEP"]) } }   // jendelanya ditutup: HP dikunci lagi
             }
         }
         do { try p.run() } catch { pesan = "Mesin kendali tidak bisa dijalankan. Pasang ulang mesinnya."; mesin = .belum; return }
-        proses = p; sesi = s; membuka = true; potret = nil
+        proses = p; sesi = s; membuka = true; potret = nil; gagalDenyut = 0; awasi()
     }
     private var setelahTutup: (() -> Void)?
     /// Menutup dengan sopan (SIGTERM), supaya file rekaman selesai ditulis
@@ -302,7 +380,7 @@ final class PusatHP: ObservableObject {
         setelahTutup = lalu; p.terminate()
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { if p.isRunning { kill(p.processIdentifier, SIGKILL) } }
     }
-    func tutupJendela() { hitungan?.invalidate(); hitung = 0; let layar = sesi == .layar; tutup { if layar { self.tekan(.kunci) } } }
+    func tutupJendela() { batalPulih(); hitungan?.invalidate(); hitung = 0; let layar = sesi == .layar; tutup { if layar { self.tekan(.kunci) } } }
 
     static func sebab(_ c: String, _ s: Sesi) -> String {
         let k = c.lowercased()
@@ -513,7 +591,8 @@ private struct BingkaiHP: View {
             IkonHologram(symbol: hp.sesi == .kamera ? "camera" : "iphone", size: 92, warna: hp.merekam ? .neonPink : .neonCyan, nyala: hp.sesi != nil)
             if hp.hitung > 0 { Text("\(hp.hitung)").font(.jaga(size: 76)) }
             else if let m = hp.rekamSejak { TimelineView(.periodic(from: m, by: 1)) { c in Text(lama(c.date.timeIntervalSince(m))).font(.jaga(size: 44)).monospacedDigit() }; Text("Sedang merekam").foregroundColor(.neonPink) }
-            else { Text(hp.membuka ? "Membuka…" : hp.sesi == .layar ? "Layar HP sedang terbuka" : hp.sesi == .kamera ? "Kamera sedang terbuka" : hp.siap ? "Klik untuk membuka" : "Belum tersambung").font(.j(.headline)).multilineTextAlignment(.center) }
+            else { Text(hp.mencari ? "Menyambungkan lagi…" : hp.membuka ? "Membuka…" : hp.sesi == .layar ? "Layar HP sedang terbuka" : hp.sesi == .kamera ? "Kamera sedang terbuka" : hp.siap ? "Klik untuk membuka" : "Belum tersambung").font(.j(.headline)).multilineTextAlignment(.center) }
+            if hp.mencari { Button("Berhenti mencoba") { hp.batalPulih() } }
             if hp.sesi != nil, !hp.merekam, !hp.membuka { Button("Tutup jendela") { hp.tutupJendela() } }
         }
     }

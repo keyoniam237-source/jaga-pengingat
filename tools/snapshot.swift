@@ -269,6 +269,22 @@ func semuaHalaman() {
     router.page = nil; router.semua = false; tunggu(9)
     if let g = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: g).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-utama.jpg")); print("ok utama", g.width) }
     router.page = .web; tunggu(4); foto("web"); router.page = .todo; foto("todo2")
+    // kendali HP: tampilan dengan isi contoh, lalu mesin sungguhan diunduh dan dijalankan
+    do {
+        let hp = PusatHP.shared; hp.contoh = true
+        print("HP pilih", PusatHP.pilih(PusatHP.baca("List of devices attached\n10.0.0.5:5555\tdevice\nR58\tunauthorized\nABC123\tdevice\n\n"))?.seri ?? "-", PusatHP.pilih(PusatHP.baca("List of devices attached\n")) == nil, PusatHP.pilih(PusatHP.baca("x1 unauthorized\n"))?.status ?? .kosong)
+        router.page = .hp; hp.mesin = .belum; foto("hp0"); hp.mesin = .siap; hp.alat = nil; foto("hp1")
+        hp.alat = .init(seri: "ABC", status: .siap, nama: "vivo V30", versi: "14", baterai: 82)
+        let g = NSImage(size: NSSize(width: 540, height: 1200)); g.lockFocus(); NSGradient(colors: [NSColor(red: 0.10, green: 0.16, blue: 0.32, alpha: 1), NSColor(red: 0.55, green: 0.33, blue: 0.36, alpha: 1)])!.draw(in: NSRect(x: 0, y: 0, width: 540, height: 1200), angle: -80)
+        ("13.46" as NSString).draw(at: NSPoint(x: 150, y: 860), withAttributes: [.font: NSFont.systemFont(ofSize: 92, weight: .thin), .foregroundColor: NSColor.white]); ("Selasa, 29 Desember" as NSString).draw(at: NSPoint(x: 140, y: 820), withAttributes: [.font: NSFont.systemFont(ofSize: 27), .foregroundColor: NSColor.white]); g.unlockFocus()
+        hp.potret = g; hp.rekaman = ["Kamera HP 2026-12-29 13.20.11", "Kamera HP 2026-12-28 16.42.05"].map { PusatHP.folderRekaman.appendingPathComponent($0 + ".mp4") }; foto("hp2")
+        hp.sesi = .kamera; hp.rekamSejak = Date().addingTimeInterval(-83); foto("hp3")
+        for q in ["berhenti merekam", "buka hp", "kendalikan hp ku", "buka kunci hp", "kunci hp", "buka galeri hp", "lihat foto di hp", "buka kamera hp", "buka kamera depan hp", "rekam pakai hp", "mulai rekam video hp", "rekam layar hp", "tutup hp", "ganti kamera", "buka quran", "rekam bacaan"] { var c = store.config; print("HP suara", q, "→", AppCommand.satu(&c, q, q, Date())?.say ?? "-") }
+        hp.sesi = nil; hp.rekamSejak = nil; hp.alat = nil; hp.potret = nil; hp.rekaman = []; hp.pesan = nil; hp.contoh = false; hp.mesin = .belum
+        hp.pasangMesin(); for _ in 0..<90 where hp.mesin == .unduh { tunggu(1) }; print("HP mesin", hp.mesin); tunggu(8); print("HP alat", hp.alat?.seri ?? "tidak ada", hp.pesan ?? "-")
+        hp.layar(); tunggu(6); print("HP tanpa alat →", hp.pesan ?? "-")
+        router.page = .todo; tunggu(1)
+    }
     // ruang baca: buku PDF contoh di folder sementara
     do {
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("rak-uji"); try? FileManager.default.removeItem(at: f)

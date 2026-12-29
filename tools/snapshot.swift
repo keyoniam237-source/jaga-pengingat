@@ -286,13 +286,32 @@ func semuaHalaman() {
         // urutan buka, rekam, berhenti, dan tutup, dengan mesin tiruan yang berperilaku seperti aslinya
         let catat = hp.dir.appendingPathComponent("catat.txt").path; try? FileManager.default.removeItem(atPath: catat)
         func tiru(_ n: String, _ isi: String) { let u = hp.dir.appendingPathComponent(n); try? FileManager.default.removeItem(at: u); try? ("#!/bin/bash\n" + isi).write(to: u, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path) }
-        tiru("adb", "case \"$*\" in devices) printf 'List of devices attached\\nTIRU1\\tdevice\\n';; *getprop*) printf 'vivo Tiruan\\n|\\n\\n|\\nV1\\n|\\n14\\n';; *battery*) echo '  level: 77';; *) echo \"adb $*\" >> '\(catat)';; esac\n")
+        tiru("adb", #"""
+        C='@@'
+        case "$*" in
+        devices) echo 'List of devices attached'; if [ -f "$C.cabut" ]; then [ -f "$C.ip" ] && printf "$(cat "$C.ip")\tdevice\n"; else printf 'TIRU1\tdevice\n'; fi;;
+        *serialno*) echo SERI9;;
+        *getprop*) printf 'vivo Tiruan\n|\n\n|\nV1\n|\n14\n';;
+        *battery*) echo '  level: 77';;
+        *"inet addr"*) printf '2: wlan0\n    inet 192.168.1.7/24 brd x\n9: tun0\n    inet 100.101.2.3/32 scope global tun0\n';;
+        "connect "*) echo "adb $*" >> "$C"; echo "connected to $2"; echo "$2" > "$C.ip";;
+        *) echo "adb $*" >> "$C";;
+        esac
+
+        """#.replacingOccurrences(of: "@@", with: catat))
         tiru("scrcpy", "echo \"mesin $*\" >> '\(catat)'\nfor a in \"$@\"; do case $a in --record=*) f=${a#--record=}; echo isi > \"$f\"; echo 'INFO: Recording started';; --camera-facing=front) echo 'ERROR: No matching camera found' >&2; exit 1;; esac; done\nsleep 1; echo 'INFO: Texture: 720x1280'\ntrap 'exit 0' TERM; while :; do sleep 0.2; done\n")
         func lapor(_ n: String) { print("HP alur", n, "|", hp.sesi?.rawValue ?? "-", "membuka", hp.membuka, "rekam", hp.merekam, "file", hp.rekaman.count, "|", hp.pesan ?? "-") }
         hp.kameraDepan = false; hp.tegak = true; hp.tajam = false; hp.tampil(true); tunggu(2); print("HP alat", hp.alat as Any)
         hp.bukaKunci(); tunggu(3.5); lapor("buka kunci"); hp.kamera(); tunggu(3.5); lapor("ganti ke kamera"); hp.rekam(); tunggu(1.5); print("HP hitung", hp.hitung); tunggu(5); lapor("merekam")
         foto("hp4"); hp.berhenti(); tunggu(4); lapor("berhenti, kamera terbuka lagi"); hp.rekam(.layar); tunggu(4); lapor("rekam layar"); hp.berhenti(); tunggu(2); lapor("berhenti rekam layar")
         hp.kamera(depan: true); tunggu(3); lapor("kamera depan tidak ada"); hp.rekam(); tunggu(6); lapor("rekam gagal"); hp.kameraDepan = false; hp.galeri(); tunggu(3); hp.tutupJendela(); tunggu(2); lapor("ditutup")
+        // dari luar rumah: siapkan, cabut kabel, lalu tersambung sendiri lewat alamat Tailscale
+        print("HP alamat", PusatHP.alamatTailscale("100.101.2.3:5555"), PusatHP.alamatTailscale("192.168.1.7:5555"), PusatHP.alamatTailscale("100.20.1.1"), "mac", PusatHP.tailscaleDiMac())
+        hp.siapkanLuar(); tunggu(1); lapor("luar tanpa Tailscale Mac"); hp.tailscaleMac = true; hp.siapkanLuar(); tunggu(6); lapor("luar disiapkan"); print("HP luar", hp.alamatLuar ?? "-"); foto("hp5")
+        try? "x".write(toFile: catat + ".cabut", atomically: true, encoding: .utf8); try? FileManager.default.removeItem(atPath: catat + ".ip"); tunggu(20); print("HP setelah kabel dicabut", hp.alat as Any, hp.alat?.luar ?? false)
+        foto("hp6"); hp.layar(); tunggu(3); hp.tutupJendela(); tunggu(2); hp.rekam(); tunggu(8); lapor("rekam dari luar"); hp.berhenti(); tunggu(3); hp.tutupJendela(); tunggu(2)
+        try? FileManager.default.removeItem(atPath: catat + ".ip"); try? FileManager.default.removeItem(at: hp.dir.appendingPathComponent("adb")); tiru("adb", "case \"$*\" in devices) echo 'List of devices attached';; esac\n"); tunggu(8); foto("hp7")
+        for k in ["hp.wifi", "hp.luar", "hp.seri"] { UserDefaults.standard.removeObject(forKey: k) }; hp.alamatLuar = nil
         print("HP catatan:\n" + ((try? String(contentsOfFile: catat, encoding: .utf8)) ?? "-").split(separator: "\n").map { "HP   " + $0.prefix(330) }.joined(separator: "\n"))
         router.page = .todo; tunggu(1); hp.tampil(false)
     }

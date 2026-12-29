@@ -11,7 +11,11 @@ final class PusatHP: ObservableObject {
     enum Mesin: Equatable { case belum, unduh, siap, gagal(String) }
     enum Sesi: String { case layar, kamera }
     enum Status: Equatable { case kosong, izin, terputus, siap }
-    struct Alat: Equatable { var seri: String; var status: Status; var nama = "HP Android"; var versi = ""; var baterai = 0; var wifi: Bool { seri.contains(":") } }
+    struct Alat: Equatable { var seri: String; var status: Status; var nama = "HP Android"; var versi = ""; var baterai = 0
+        var wifi: Bool { seri.contains(":") }
+        /// tersambung lewat Tailscale, jadi HP dan Mac boleh beda jaringan
+        var luar: Bool { wifi && PusatHP.alamatTailscale(seri) }
+    }
 
     @Published var mesin: Mesin = .belum
     @Published var alat: Alat?
@@ -30,6 +34,9 @@ final class PusatHP: ObservableObject {
     /// Dipakai tes tampilan: isi contoh, tanpa memeriksa HP sungguhan
     var contoh = false
     var merekam: Bool { rekamSejak != nil }
+    @Published var menyiapkanLuar = false
+    @Published var alamatLuar = UserDefaults.standard.string(forKey: "hp.luar")
+    @Published var tailscaleMac = PusatHP.tailscaleDiMac()
     var siap: Bool { mesin == .siap && alat?.status == .siap }
 
     // MARK: Mesin
@@ -56,7 +63,39 @@ final class PusatHP: ObservableObject {
             if s.dipakai { _ = s.jalan(["kill-server"], 2) }
         }
     }
-    private var dipakai = false
+    private var dipakai = false, denyut = 0
+
+    /// Alamat Tailscale selalu di rentang 100.64.0.0/10
+    static func alamatTailscale(_ s: String) -> Bool {
+        let k = (s.split(separator: ":").first ?? "").split(separator: ".").compactMap { Int($0) }
+        return k.count == 4 && k[0] == 100 && (64...127).contains(k[1])
+    }
+    static func cariTailscale(_ s: String) -> String? {
+        s.components(separatedBy: "inet ").dropFirst().compactMap { $0.split(whereSeparator: { $0 == "/" || $0 == " " }).first.map(String.init) }.first(where: alamatTailscale)
+    }
+    static func tailscaleDiMac() -> Bool {
+        var a: UnsafeMutablePointer<ifaddrs>?; guard getifaddrs(&a) == 0 else { return false }; defer { freeifaddrs(a) }
+        var p = a
+        while let x = p {
+            if let s = x.pointee.ifa_addr, s.pointee.sa_family == UInt8(AF_INET) {
+                var h = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                if getnameinfo(s, socklen_t(s.pointee.sa_len), &h, socklen_t(h.count), nil, 0, NI_NUMERICHOST) == 0, alamatTailscale(String(cString: h)) { return true }
+            }
+            p = x.pointee.ifa_next
+        }
+        return false
+    }
+    /// Menyambung ke alamat yang tersimpan: WiFi rumah dulu, lalu Tailscale. Nomor seri HP dicocokkan supaya tidak salah perangkat di jaringan lain.
+    private func sambungUlang() {
+        let ud = UserDefaults.standard
+        for (k, batas) in [("hp.wifi", 3.0), ("hp.luar", 9.0)] {
+            guard let ip = ud.string(forKey: k) else { continue }
+            jalan(["disconnect", ip], 3)
+            guard teks(["connect", ip], batas).contains("connected to") else { continue }
+            if let asli = ud.string(forKey: "hp.seri"), !asli.isEmpty, teks(["-s", ip, "shell", "getprop ro.serialno"], 9) != asli { jalan(["disconnect", ip], 3); continue }
+            return
+        }
+    }
 
     func pasangMesin(_ selesai: (() -> Void)? = nil) {
         guard mesin != .unduh else { return }
@@ -112,11 +151,14 @@ final class PusatHP: ObservableObject {
     func periksa(sambung: Bool = false, _ lalu: ((Bool) -> Void)? = nil) {
         guard !contoh, mesin == .siap else { lalu?(contoh); return }
         if sibuk && lalu == nil { return }
-        sibuk = true; dipakai = true
+        sibuk = true; dipakai = true; denyut += 1
+        // putus di tengah jalan: dicoba lagi sekitar tiap 15 detik
+        let sambung = sambung || (denyut % 5 == 0 && sesi == nil), denyut = self.denyut, lama = potret
+        tailscaleMac = Self.tailscaleDiMac()
         antrean.async { [weak self] in
             guard let s = self else { return }
             var a = Self.pilih(Self.baca(s.teks(["devices"], 12)))
-            if a?.status != .siap, sambung, let ip = UserDefaults.standard.string(forKey: "hp.wifi") { s.jalan(["connect", ip], 5); a = Self.pilih(Self.baca(s.teks(["devices"]))) }
+            if a?.status != .siap, a?.status != .izin || a?.wifi == true, sambung { s.sambungUlang(); a = Self.pilih(Self.baca(s.teks(["devices"]))) }
             var g: NSImage?
             if var x = a, x.status == .siap {
                 if let k = s.info[x.seri] { x = k } else {
@@ -125,7 +167,8 @@ final class PusatHP: ObservableObject {
                     if p.count == 4 { x.nama = p[0...2].first { !$0.isEmpty } ?? x.nama; x.versi = p[3]; s.info[x.seri] = x }
                 }
                 let b = s.teks(["-s", x.seri, "shell", "dumpsys battery"]); x.baterai = b.range(of: #"level: (\d+)"#, options: .regularExpression).flatMap { Int(b[$0].dropFirst(7)) } ?? 0
-                if s.dilihat, s.sesi == nil { let d = s.jalan(["-s", x.seri, "exec-out", "screencap", "-p"]).0; if d.count > 1000 { g = NSImage(data: d) } }
+                if s.dilihat, s.sesi == nil, x.luar, denyut % 5 != 1, lama != nil { g = lama }   // hemat kuota
+                else if s.dilihat, s.sesi == nil { let d = s.jalan(["-s", x.seri, "exec-out", "screencap", "-p"]).0; if d.count > 1000 { g = NSImage(data: d) } }
                 a = x
             }
             DispatchQueue.main.async {
@@ -195,17 +238,19 @@ final class PusatHP: ObservableObject {
         tutup { if s == .kamera, let x = seri { self.mulai(.kamera, x) } }   // kamera tetap terbuka untuk rekaman berikutnya
     }
 
-    static func argumen(_ s: Sesi, seri: String, berkas: String?, depan: Bool, tajam: Bool, lampu: Bool, tegak: Bool, tinggi: Int) -> [String] {
+    static func argumen(_ s: Sesi, seri: String, berkas: String?, depan: Bool, tajam: Bool, lampu: Bool, tegak: Bool, tinggi: Int, luar: Bool = false) -> [String] {
         var a = ["-s", seri, "--no-terminal-title", "--window-height=\(tinggi)"]
         switch s {
-        case .layar: a += ["--window-title=Layar HP", "--keep-active", "--max-size=1920"]
+        case .layar: a += ["--window-title=Layar HP", "--keep-active", "--max-size=\(luar ? 1024 : 1920)"] + (luar ? ["--max-fps=30", "--no-audio"] : [])
         case .kamera:
             // sensor kamera HP selalu rebah, jadi gambarnya diputar kalau HP berdiri
-            a += ["--window-title=Kamera HP", "--video-source=camera", "--camera-facing=\(depan ? "front" : "back")", "--max-size=\(tajam ? 3840 : 1920)", "--camera-ar=16:9", "--orientation=\(tegak ? (depan ? 270 : 90) : 0)", "--no-audio-playback"]
+            a += ["--window-title=Kamera HP", "--video-source=camera", "--camera-facing=\(depan ? "front" : "back")", "--max-size=\(luar ? (tajam ? 1920 : 1280) : tajam ? 3840 : 1920)", "--camera-ar=16:9", "--orientation=\(tegak ? (depan ? 270 : 90) : 0)", "--no-audio-playback"]
             if berkas == nil { a += ["--no-audio"] }
             if lampu && !depan { a += ["--camera-torch"] }
         }
-        if let b = berkas { a += ["--record=\(b)", "--video-bit-rate=\(tajam && s == .kamera ? "45M" : "20M")", "--audio-codec=aac"] }
+        if let b = berkas { a += ["--record=\(b)"] + (a.contains("--no-audio") ? [] : ["--audio-codec=aac"]) }
+        if luar { a += ["--video-bit-rate=\(s == .layar ? "2M" : tajam ? "8M" : "3M")"] }   // muat di internet biasa
+        else if berkas != nil { a += ["--video-bit-rate=\(tajam && s == .kamera ? "45M" : "20M")"] }
         return a
     }
 
@@ -219,7 +264,7 @@ final class PusatHP: ObservableObject {
         }
         let t = Int((NSScreen.main?.visibleFrame.height ?? 900) * (s == .kamera && !tegak ? 0.6 : 0.86))
         let p = Process(), o = Pipe(); p.executableURL = dir.appendingPathComponent("scrcpy"); p.currentDirectoryURL = dir
-        p.arguments = Self.argumen(s, seri: seri, berkas: berkas?.path, depan: kameraDepan, tajam: tajam, lampu: lampu, tegak: tegak, tinggi: t)
+        p.arguments = Self.argumen(s, seri: seri, berkas: berkas?.path, depan: kameraDepan, tajam: tajam, lampu: lampu, tegak: tegak, tinggi: t, luar: seri.contains(":") && Self.alamatTailscale(seri))
         var env = ProcessInfo.processInfo.environment; env["ADB"] = adb.path; env["SCRCPY_SERVER_PATH"] = dir.appendingPathComponent("scrcpy-server").path; p.environment = env
         p.standardOutput = o; p.standardError = o; p.standardInput = FileHandle.nullDevice
         var catatan = ""
@@ -282,15 +327,39 @@ final class PusatHP: ObservableObject {
                 if let ip = ip {
                     self.jalan(["-s", s, "tcpip", "5555"]); Thread.sleep(forTimeInterval: 2)
                     for _ in 0..<4 where !ok { ok = self.teks(["connect", ip + ":5555"], 5).contains("connected to"); if !ok { Thread.sleep(forTimeInterval: 1) } }
-                    if ok { UserDefaults.standard.set(ip + ":5555", forKey: "hp.wifi") }
+                    if ok { self.catatSeri(ip + ":5555"); UserDefaults.standard.set(ip + ":5555", forKey: "hp.wifi") }
                 }
                 DispatchQueue.main.async { self.menyambung = false; self.pesan = ip == nil ? "HP belum tersambung ke WiFi." : ok ? "Sudah tersambung lewat WiFi. Kabelnya boleh dicabut." : "WiFi belum tersambung. Pastikan HP dan Mac memakai WiFi yang sama."; self.periksa() }
             }
         }
     }
+    private func catatSeri(_ s: String) { let n = teks(["-s", s, "shell", "getprop ro.serialno"]); if !n.isEmpty { UserDefaults.standard.set(n, forKey: "hp.seri") } }
+
+    /// Disiapkan sekali di rumah: HP bisa dibuka dari jaringan mana pun lewat Tailscale
+    func siapkanLuar() {
+        tailscaleMac = tailscaleMac || Self.tailscaleDiMac()
+        guard tailscaleMac else { pesan = "Tailscale di Mac belum aktif. Pasang, masuk, lalu nyalakan dulu."; return }
+        pastikan { s in
+            guard self.sesi == nil else { self.pesan = "Tutup dulu jendela HP, lalu coba lagi."; return }
+            self.menyiapkanLuar = true; let sudahWifi = self.alat?.wifi == true
+            self.antrean.async {
+                let ip = Self.cariTailscale(self.teks(["-s", s, "shell", "ip -f inet addr"])); var ok = false
+                if let ip = ip {
+                    if !sudahWifi { self.jalan(["-s", s, "tcpip", "5555"]); Thread.sleep(forTimeInterval: 2) }
+                    for _ in 0..<4 where !ok { ok = self.teks(["connect", ip + ":5555"], 9).contains("connected to"); if !ok { Thread.sleep(forTimeInterval: 1) } }
+                    if ok { self.catatSeri(ip + ":5555"); UserDefaults.standard.set(ip + ":5555", forKey: "hp.luar") }
+                }
+                DispatchQueue.main.async {
+                    self.menyiapkanLuar = false; if ok { self.alamatLuar = ip.map { $0 + ":5555" } }
+                    self.pesan = ip == nil ? "Tailscale di HP belum aktif. Buka aplikasinya, masuk dengan akun yang sama, lalu nyalakan." : ok ? "Siap. HP bisa dibuka dari WiFi mana pun selama HP tidak restart." : "Belum tersambung. Pastikan Tailscale di HP dan Mac memakai akun yang sama."
+                    self.periksa()
+                }
+            }
+        }
+    }
     func matikanWifi() {
-        guard let a = alat, a.wifi, sesi == nil else { return }
-        UserDefaults.standard.removeObject(forKey: "hp.wifi")
+        guard let a = alat, a.wifi, !a.luar, sesi == nil else { return }
+        for k in ["hp.wifi", "hp.luar"] { UserDefaults.standard.removeObject(forKey: k) }; alamatLuar = nil
         antrean.async { self.jalan(["-s", a.seri, "usb"]); self.jalan(["disconnect", a.seri]); DispatchQueue.main.async { self.periksa() } }
     }
 
@@ -332,7 +401,7 @@ struct KendaliHPPage: View {
     }
     private var keterangan: String {
         guard let a = hp.alat, hp.siap else { return "Lihat dan pakai HP Android kamu dari Mac ini" }
-        return ["Android \(a.versi)", a.wifi ? "tersambung lewat WiFi" : "tersambung lewat kabel", a.baterai > 0 ? "baterai \(a.baterai)%" : nil].compactMap { $0 }.joined(separator: ", ")
+        return ["Android \(a.versi)", a.luar ? "tersambung lewat internet" : a.wifi ? "tersambung lewat WiFi" : "tersambung lewat kabel", a.baterai > 0 ? "baterai \(a.baterai)%" : nil].compactMap { $0 }.joined(separator: ", ")
     }
 
     private var pasang: some View {
@@ -350,12 +419,15 @@ struct KendaliHPPage: View {
             if hp.alat?.status == .izin {
                 Text("HP sudah terdeteksi").font(.j(.title3))
                 Text("Buka kunci HP kamu. Akan muncul pertanyaan “Izinkan debugging USB?”. Centang “Selalu izinkan dari komputer ini”, lalu ketuk Izinkan.").font(.j(.body)).fixedSize(horizontal: false, vertical: true)
+            } else if hp.alamatLuar != nil {
+                Text("Mencari HP kamu…").font(.j(.title3))
+                Text(hp.tailscaleMac ? "Pastikan HP di rumah menyala, tersambung internet, dan Tailscale-nya aktif. Kalau HP habis restart, sambungkan lagi pakai kabel." : "Tailscale di Mac ini belum aktif. Nyalakan dulu, lalu Jagaku menyambung sendiri.").font(.j(.body)).foregroundColor(.redup).fixedSize(horizontal: false, vertical: true)
+                Button("Coba lagi sekarang") { hp.periksa(sambung: true) }
             } else {
                 Text("Sambungkan HP vivo kamu").font(.j(.title3))
                 langkah(1, "Aktifkan Opsi pengembang", "Buka Pengaturan, lalu Tentang ponsel. Cari Versi perangkat lunak atau Nomor build, dan ketuk 7 kali.")
                 langkah(2, "Nyalakan USB debugging", "Buka Pengaturan, lalu Sistem atau Pengaturan lainnya, lalu Opsi pengembang. Kalau ada pilihan tentang simulasi sentuhan atau setelan keamanan USB, nyalakan juga.")
                 langkah(3, "Pasang kabel data ke Mac ini", "Kalau HP bertanya kegunaan kabel, pilih Transfer file. Setelah itu ketuk Izinkan.")
-                if UserDefaults.standard.string(forKey: "hp.wifi") != nil { Button("Coba sambung lewat WiFi") { hp.periksa(sambung: true) } }
             }
         }.padding(22).frame(maxWidth: .infinity, alignment: .leading).background(PanelBG())
     }
@@ -386,18 +458,26 @@ struct KendaliHPPage: View {
                 HStack(spacing: 26) {
                     Pilih("Kamera", ["Belakang", "Depan"], $hp.kameraDepan) { hp.terapkan() }
                     Pilih("Posisi HP", ["Rebah", "Tegak"], $hp.tegak) { hp.terapkan() }
-                    Pilih("Kualitas", ["Full HD", "4K"], $hp.tajam) { hp.terapkan() }
+                    Pilih("Kualitas", hp.alat?.luar == true ? ["Hemat", "Full HD"] : ["Full HD", "4K"], $hp.tajam) { hp.terapkan() }
                     Pilih("Lampu", ["Mati", "Nyala"], $hp.lampu) { hp.terapkan() }.disabled(hp.kameraDepan).opacity(hp.kameraDepan ? 0.4 : 1)
                 }.disabled(hp.merekam || hp.hitung > 0)
                 Text("Di jendela kamera, tekan ⌘↑ dan ⌘↓ untuk zoom.").font(.j(.caption)).foregroundColor(.redup)
             }
             bagian("Sambungan dan rekaman layar") {
                 HStack(spacing: 10) {
-                    if hp.alat?.wifi == true { Button("Matikan sambungan WiFi") { hp.matikanWifi() }.disabled(hp.sesi != nil) }
+                    if hp.alat?.luar == true { EmptyView() }
+                    else if hp.alat?.wifi == true { Button("Matikan sambungan WiFi") { hp.matikanWifi() }.disabled(hp.sesi != nil) }
                     else { Button(hp.menyambung ? "Menyambungkan…" : "Pakai tanpa kabel") { hp.pakaiWifi() }.disabled(hp.menyambung || hp.sesi != nil) }
                     Button("Rekam layar HP") { hp.rekam(.layar) }.disabled(hp.merekam || hp.hitung > 0)
                 }
             }
+            if hp.alat?.luar != true { bagian("Dari luar rumah") {
+                Text(hp.alamatLuar != nil ? "Sudah siap. HP ditinggal di rumah, lalu buka halaman ini dari WiFi mana pun. Siapkan ulang kalau HP habis restart." : "Pasang Tailscale di HP dan Mac, lalu masuk dengan akun yang sama. Setelah itu klik Siapkan selagi HP masih tersambung di sini.").font(.j(.body)).foregroundColor(.redup).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button(hp.menyiapkanLuar ? "Menyiapkan…" : hp.alamatLuar != nil ? "Siapkan ulang" : "Siapkan") { hp.siapkanLuar() }.disabled(hp.menyiapkanLuar || hp.sesi != nil)
+                    if !hp.tailscaleMac { Button("Unduh Tailscale untuk Mac") { if let u = URL(string: "https://tailscale.com/download/mac") { NSWorkspace.shared.open(u) } } }
+                }
+            } }
             bagian("Rekaman") {
                 if hp.rekaman.isEmpty { Text("Belum ada rekaman. Hasilnya nanti tersimpan di folder Film, Jagaku.").font(.j(.body)).foregroundColor(.redup) }
                 ForEach(hp.rekaman, id: \.self) { u in

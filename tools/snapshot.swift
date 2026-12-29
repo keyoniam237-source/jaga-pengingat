@@ -283,7 +283,18 @@ func semuaHalaman() {
         hp.sesi = nil; hp.rekamSejak = nil; hp.alat = nil; hp.potret = nil; hp.rekaman = []; hp.pesan = nil; hp.contoh = false; hp.mesin = .belum
         hp.pasangMesin(); for _ in 0..<90 where hp.mesin == .unduh { tunggu(1) }; print("HP mesin", hp.mesin); tunggu(8); print("HP alat", hp.alat?.seri ?? "tidak ada", hp.pesan ?? "-")
         hp.layar(); tunggu(6); print("HP tanpa alat →", hp.pesan ?? "-")
-        router.page = .todo; tunggu(1)
+        // urutan buka, rekam, berhenti, dan tutup, dengan mesin tiruan yang berperilaku seperti aslinya
+        let catat = hp.dir.appendingPathComponent("catat.txt").path; try? FileManager.default.removeItem(atPath: catat)
+        func tiru(_ n: String, _ isi: String) { let u = hp.dir.appendingPathComponent(n); try? FileManager.default.removeItem(at: u); try? ("#!/bin/bash\n" + isi).write(to: u, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path) }
+        tiru("adb", "case \"$*\" in devices) printf 'List of devices attached\\nTIRU1\\tdevice\\n';; *getprop*) printf 'vivo Tiruan\\n|\\n\\n|\\nV1\\n|\\n14\\n';; *battery*) echo '  level: 77';; *) echo \"adb $*\" >> '\(catat)';; esac\n")
+        tiru("scrcpy", "echo \"mesin $*\" >> '\(catat)'\nfor a in \"$@\"; do case $a in --record=*) f=${a#--record=}; echo isi > \"$f\"; echo 'INFO: Recording started';; --camera-facing=front) echo 'ERROR: No matching camera found' >&2; exit 1;; esac; done\nsleep 1; echo 'INFO: Texture: 720x1280'\ntrap 'exit 0' TERM; while :; do sleep 0.2; done\n")
+        func lapor(_ n: String) { print("HP alur", n, "|", hp.sesi?.rawValue ?? "-", "membuka", hp.membuka, "rekam", hp.merekam, "file", hp.rekaman.count, "|", hp.pesan ?? "-") }
+        hp.kameraDepan = false; hp.tegak = true; hp.tajam = false; hp.tampil(true); tunggu(2); print("HP alat", hp.alat as Any)
+        hp.bukaKunci(); tunggu(3.5); lapor("buka kunci"); hp.kamera(); tunggu(3.5); lapor("ganti ke kamera"); hp.rekam(); tunggu(1.5); print("HP hitung", hp.hitung); tunggu(5); lapor("merekam")
+        foto("hp4"); hp.berhenti(); tunggu(4); lapor("berhenti, kamera terbuka lagi"); hp.rekam(.layar); tunggu(4); lapor("rekam layar"); hp.berhenti(); tunggu(2); lapor("berhenti rekam layar")
+        hp.kamera(depan: true); tunggu(3); lapor("kamera depan tidak ada"); hp.rekam(); tunggu(6); lapor("rekam gagal"); hp.kameraDepan = false; hp.galeri(); tunggu(3); hp.tutupJendela(); tunggu(2); lapor("ditutup")
+        print("HP catatan:\n" + ((try? String(contentsOfFile: catat, encoding: .utf8)) ?? "-").split(separator: "\n").map { "HP   " + $0.prefix(330) }.joined(separator: "\n"))
+        router.page = .todo; tunggu(1); hp.tampil(false)
     }
     // ruang baca: buku PDF contoh di folder sementara
     do {

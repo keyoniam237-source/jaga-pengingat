@@ -41,7 +41,7 @@ final class PusatHP: ObservableObject {
     static let paket = "scrcpy-macos-x86_64-v5.2", sidik = "52abe47b42f851d0514c123fee6973e7973603a4f9fa61edadc77aac710daecc"
     #endif
     private let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Jagaku/HP")
-    private var dir: URL { folder.appendingPathComponent(Self.paket) }
+    var dir: URL { folder.appendingPathComponent(Self.paket) }
     private var adb: URL { dir.appendingPathComponent("adb") }
     static let folderRekaman = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("Jagaku")
 
@@ -229,22 +229,26 @@ final class PusatHP: ObservableObject {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 catatan = String((catatan + x).suffix(6000))
-                if self.proses === p, self.membuka, catatan.contains("Texture:") || catatan.contains("Recording started") { self.membuka = false; self.kedepan() }
-                if self.proses === p, rekam, self.rekamSejak == nil, catatan.contains("Recording started") { self.rekamSejak = Date(); self.membuka = false; Bunyi.selesai.main() }
+                if self.proses === p, self.membuka, catatan.contains("Texture:") { self.membuka = false; self.kedepan() }
+                if self.proses === p, rekam, self.rekamSejak == nil, catatan.contains("Texture:") {   // gambar pertama sudah masuk self.rekamSejak = Date(); self.membuka = false; Bunyi.selesai.main() }
             }
         }
         p.terminationHandler = { [weak self] x in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 guard let self = self, self.proses === x else { return }
-                let sengaja = self.setelahTutup, merekam = rekam
+                let sengaja = self.setelahTutup, sempat = self.rekamSejak != nil
                 self.proses = nil; self.sesi = nil; self.membuka = false; self.rekamSejak = nil; self.setelahTutup = nil
-                if merekam { self.muatRekaman(); if let b = berkas, sengaja == nil || !FileManager.default.fileExists(atPath: b.path) { self.pesan = FileManager.default.fileExists(atPath: b.path) ? "Rekaman berhenti dan sudah tersimpan." : Self.sebab(catatan, s) } }
+                if let b = berkas {
+                    let jadi = sempat && FileManager.default.fileExists(atPath: b.path) && !catatan.contains("Recording failed")
+                    if !jadi { try? FileManager.default.removeItem(at: b); self.pesan = Self.sebab(catatan, s); Bunyi.galat.main() } else { self.pesan = "Rekaman tersimpan di folder Film, Jagaku." }
+                    self.muatRekaman()
+                }
                 else if x.terminationStatus != 0, sengaja == nil { self.pesan = Self.sebab(catatan, s); Bunyi.galat.main() }
                 if let f = sengaja { f() } else if s == .layar { self.antrean.async { self.jalan(["-s", seri, "shell", "input keyevent KEYCODE_SLEEP"]) } }   // jendelanya ditutup: HP dikunci lagi
             }
         }
         do { try p.run() } catch { pesan = "Mesin kendali tidak bisa dijalankan. Pasang ulang mesinnya."; mesin = .belum; return }
-        proses = p; sesi = s; membuka = true; potret = nil; pesan = nil
+        proses = p; sesi = s; membuka = true; potret = nil
     }
     private var setelahTutup: (() -> Void)?
     /// Menutup dengan sopan (SIGTERM), supaya file rekaman selesai ditulis
@@ -257,7 +261,8 @@ final class PusatHP: ObservableObject {
 
     static func sebab(_ c: String, _ s: Sesi) -> String {
         let k = c.lowercased()
-        if k.contains("not found") && k.contains("device") || k.contains("disconnected") { return "Sambungan ke HP terputus." }
+        if k.contains("no matching camera") { return "Kamera yang dipilih tidak ada di HP ini." }
+        if k.contains("not find any adb device") || k.contains("not find adb device") || k.contains("disconnected") { return "Sambungan ke HP terputus." }
         if k.contains("android 12") || k.contains("not supported before") { return "Kamera dari Mac butuh Android 12 ke atas." }
         if s == .kamera, k.contains("size") || k.contains("encoder") || k.contains("codec") { return "Kamera HP ini tidak mendukung setelan itu. Coba Full HD." }
         if s == .kamera, k.contains("camera") { return "Kamera HP tidak bisa dibuka. Tutup dulu aplikasi lain yang memakai kamera." }
@@ -386,16 +391,18 @@ struct KendaliHPPage: View {
                 }.disabled(hp.merekam || hp.hitung > 0)
                 Text("Di jendela kamera, tekan ⌘↑ dan ⌘↓ untuk zoom.").font(.j(.caption)).foregroundColor(.redup)
             }
+            bagian("Sambungan dan rekaman layar") {
+                HStack(spacing: 10) {
+                    if hp.alat?.wifi == true { Button("Matikan sambungan WiFi") { hp.matikanWifi() }.disabled(hp.sesi != nil) }
+                    else { Button(hp.menyambung ? "Menyambungkan…" : "Pakai tanpa kabel") { hp.pakaiWifi() }.disabled(hp.menyambung || hp.sesi != nil) }
+                    Button("Rekam layar HP") { hp.rekam(.layar) }.disabled(hp.merekam || hp.hitung > 0)
+                }
+            }
             bagian("Rekaman") {
                 if hp.rekaman.isEmpty { Text("Belum ada rekaman. Hasilnya nanti tersimpan di folder Film, Jagaku.").font(.j(.body)).foregroundColor(.redup) }
                 ForEach(hp.rekaman, id: \.self) { u in
                     HStack { Text(u.deletingPathExtension().lastPathComponent).font(.j(.body)).lineLimit(1); Spacer(); Button("Putar") { NSWorkspace.shared.open(u) }; Button("Lihat di Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) } }
                 }
-                HStack(spacing: 10) {
-                    Button("Rekam layar HP") { hp.rekam(.layar) }.disabled(hp.merekam || hp.hitung > 0)
-                    if hp.alat?.wifi == true { Button("Matikan sambungan WiFi") { hp.matikanWifi() }.disabled(hp.sesi != nil) }
-                    else { Button(hp.menyambung ? "Menyambungkan…" : "Pakai tanpa kabel") { hp.pakaiWifi() }.disabled(hp.menyambung || hp.sesi != nil) }
-                }.padding(.top, 4)
             }
         }
     }

@@ -187,12 +187,12 @@ final class PusatHP: ObservableObject {
         guard !contoh, mesin == .siap else { lalu?(contoh); return }
         if sibuk && lalu == nil { return }
         sibuk = true; dipakai = true; denyut += 1
-        let ke = denyut, sedang = sesi != nil
+        let ke = denyut, sedang = sesi != nil, tanya = ke % 3 == 0 || ringan || gagalDenyut > 0
         if !paksaLuar { tailscaleMac = Self.tailscaleDiMac() }
         antrean.async { [weak self] in
             guard let s = self else { return }
             var a = Self.pilih(Self.baca(s.teks(["devices"], 12))), putus = false
-            if let x = a, x.status == .siap, x.wifi, !sedang || ke % 5 == 0 || ringan, !s.hidup(x.seri, sedang ? 9 : 6) { putus = true; if !sedang { s.jalan(["disconnect", x.seri], 3); a = nil } }
+            if let x = a, x.status == .siap, x.wifi, !sedang || tanya, !s.hidup(x.seri, sedang ? 9 : 6) { putus = true; if !sedang { s.jalan(["disconnect", x.seri], 3); a = nil } }
             if !sedang, a?.status != .siap, a?.status != .izin || a?.wifi == true, sambung || putus || a != nil || ke % 3 == 0 { s.sambungUlang(); a = Self.pilih(Self.baca(s.teks(["devices"]))) }
             var g: NSImage?
             if var x = a, x.status == .siap {
@@ -214,7 +214,7 @@ final class PusatHP: ObservableObject {
                 s.sibuk = false; if s.alat != a { s.alat = a }
                 if s.sesi == nil, !ringan || a?.status != .siap { s.potret = s.dilihat ? g : nil }
                 if sedang, s.sesi != nil {
-                    if putus { s.gagalDenyut += 1 } else if ke % 5 == 0 || ringan { s.gagalDenyut = 0 }
+                    if putus { s.gagalDenyut += 1 } else if tanya { s.gagalDenyut = 0 }
                     if s.gagalDenyut >= 2 { s.bekukan() }
                 }
                 lalu?(s.siap && !(sedang && putus))
@@ -262,7 +262,7 @@ final class PusatHP: ObservableObject {
                 s.pesan = s.alat?.status == .izin ? "Buka HP kamu, lalu ketuk Izinkan." : s.alamatLuar != nil ? (s.tailscaleMac ? "HP belum bisa dihubungi. Pastikan HP menyala, tersambung internet, dan Tailscale-nya aktif." : "Tailscale di Mac belum aktif. Nyalakan dulu, lalu coba lagi.") : "HP belum tersambung. Pasang kabel datanya, lalu coba lagi."
                 Bunyi.galat.main(); return
             }
-            if s.pesan == tunggu { s.pesan = nil }; f(a.seri)
+            s.pesan = nil; f(a.seri)
         }
     }
 

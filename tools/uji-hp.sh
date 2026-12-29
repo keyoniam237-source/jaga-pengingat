@@ -19,7 +19,7 @@ Q
 )"; sleep 8; adb shell dumpsys activity activities | grep -m1 topResumedActivity; import -window root hasil/c-galeri.png
 kill -TERM $P; sleep 3; kill -0 $P 2>/dev/null && echo "layar GAGAL tutup" || echo "layar tertutup rapi"; grep -E "ERROR|Texture|WARN" l1.txt
 adb shell input keyevent KEYCODE_SLEEP; sleep 2; echo "layar sesudah kunci"; kunci
-$S -s $D --list-cameras 2>&1 | tail -4
-kam() { rm -f v.mp4; $S -s $D --no-terminal-title --window-height=1000 "--window-title=Kamera HP" --video-source=camera --camera-facing=$1 --max-size=$2 --camera-ar=16:9 --orientation=$3 --no-audio-playback --record=v.mp4 --video-bit-rate=20M --audio-codec=aac > l2.txt 2>&1 & P=$!; sleep 16; import -window root hasil/$4.png; kill -TERM $P; for i in 1 2 3 4 5 6 7 8; do kill -0 $P 2>/dev/null || break; sleep 1; done; echo "layar kamera $1 $2:"; grep -E "ERROR|WARN|Texture|Recording" l2.txt; ffprobe -v error -show_entries stream=codec_name,width,height,duration:stream_side_data=rotation -of compact v.mp4; }
-adb shell "$B"; kam back 1920 90 d-kamera; kam front 1920 270 e-kamera-depan; kam back 3840 90 f-kamera-4k
-echo selesai
+$S -s $D --list-cameras 2>&1 | grep camera-id
+kam() { adb shell input keyevent KEYCODE_WAKEUP; rm -f v.mp4; $S -s $D --no-terminal-title --window-height=1000 "--window-title=Kamera HP" --video-source=camera --camera-facing=$1 --max-size=$2 --camera-ar=16:9 --orientation=$3 --no-audio-playback --record=v.mp4 --video-bit-rate=20M --audio-codec=aac > l2.txt 2>&1 & P=$!; sleep 16; import -window root hasil/$4.png; kill -TERM $P; for i in 1 2 3 4 5 6 7 8; do kill -0 $P 2>/dev/null || break; sleep 1; done; echo "layar kamera $1 $2:"; grep -E "ERROR|WARN|Texture|Recording" l2.txt; ffprobe -v error -show_entries stream=codec_name,width,height,duration:stream_side_data=rotation -of compact v.mp4; }
+adb shell "$B"; kam back 1920 90 d-kamera; kam back 3840 90 f-kamera-4k; kam front 1920 270 e-kamera-depan
+grep -vE "^$" l2.txt | tail -15; echo selesai

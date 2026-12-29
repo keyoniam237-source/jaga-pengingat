@@ -1,0 +1,34 @@
+layar seri emulator-5554
+layar == --window-title=Layar HP --keep-active --max-size=1024 --max-fps=30 --no-audio --video-bit-rate=2M
+INFO: Texture: 460x1024
+layar == --window-title=Layar HP --keep-active --max-size=1024 --max-fps=30 --no-audio --record=v.mp4 --video-bit-rate=2M
+INFO: Texture: 460x1024
+INFO: Recording complete to mp4 file: v.mp4
+245986 byte
+stream|codec_name=h264|width=460|height=1024|duration=12.638956
+layar == --window-title=Kamera HP --video-source=camera --camera-facing=back --max-size=1280 --camera-ar=16:9 --orientation=90 --no-audio-playback --record=v.mp4 --audio-codec=aac --video-bit-rate=3M
+WARN: [FFmpeg] track 0: codec frame size is not set
+INFO: Texture: 1280x720
+INFO: Recording complete to mp4 file: v.mp4
+504413 byte
+stream|codec_name=aac|duration=13.143812
+stream|codec_name=h264|width=1280|height=720|duration=12.723344|
+layar == --window-title=Kamera HP --video-source=camera --camera-facing=back --max-size=1920 --camera-ar=16:9 --orientation=90 --no-audio-playback --record=v.mp4 --audio-codec=aac --video-bit-rate=8M
+WARN: [FFmpeg] track 0: codec frame size is not set
+INFO: Texture: 1280x720
+INFO: Recording complete to mp4 file: v.mp4
+691744 byte
+stream|codec_name=aac|duration=13.626042
+stream|codec_name=h264|width=1280|height=720|duration=13.438889|
+foto z
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+15: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+    inet 10.0.2.15/8 brd 10.255.255.255 scope global eth0
+       valid_lft forever preferred_lft forever
+16: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 1000
+    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0
+       valid_lft forever preferred_lft forever
+EMULATOR37X3X10X0
+selesai

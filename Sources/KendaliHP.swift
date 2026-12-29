@@ -230,7 +230,7 @@ final class PusatHP: ObservableObject {
                 guard let self = self else { return }
                 catatan = String((catatan + x).suffix(6000))
                 if self.proses === p, self.membuka, catatan.contains("Texture:") { self.membuka = false; self.kedepan() }
-                if self.proses === p, rekam, self.rekamSejak == nil, catatan.contains("Texture:") {   // gambar pertama sudah masuk self.rekamSejak = Date(); self.membuka = false; Bunyi.selesai.main() }
+                if self.proses === p, rekam, self.rekamSejak == nil, catatan.contains("Texture:") { self.rekamSejak = Date(); self.membuka = false; Bunyi.selesai.main() }
             }
         }
         p.terminationHandler = { [weak self] x in

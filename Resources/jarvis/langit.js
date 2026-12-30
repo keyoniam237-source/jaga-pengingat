@@ -22,10 +22,13 @@ const GUN=[[.20,.115,.10],[.29,.15,.13],[.55,.055,.2],[.78,.10,.16],[.90,.07,.12
 const gn=(x,l)=>{let h=.022;for(const [c,t,w] of GUN){const d=Math.abs(x-c-(l?.06:0))/w;h=Math.max(h,t*(l?.5:1)*Math.pow(Math.max(0,1-d),1.35))}return h+.0035*Math.sin(x*61+l*3)+.0022*Math.sin(x*143+l)};
 function ukur(w,h,s){W=w;H=h;S=s;r=Math.min(devicePixelRatio||1,2);A.width=W*r;A.height=H*r;a.setTransform(r,0,0,r,0,0);q_=Math.min(r,q_);const q=q_;B.width=W*q;B.height=H*q;b.setTransform(q,0,0,q,0,0);kunci=''}
 const bulat=(c,x,y,R,w,o,e=.0)=>{const g=c.createRadialGradient(x,y,R*e,x,y,R);g.addColorStop(0,ca(w,o));g.addColorStop(.35,ca(w,o*.42));g.addColorStop(.7,ca(w,o*.1));g.addColorStop(1,ca(w,0));c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2)};
-function bulan(x,y,R,t,o){const f=(((t/864e5-10962.76)%29.530589)+29.530589)%29.530589/29.530589,k=Math.cos(f*6.2832),n=f<.5;   // bentuk bulan mengikuti fase sebenarnya
- bulat(a,x,y,R*5.5,[150,195,235],.20*o*(1.1-Math.abs(k)*.3));a.save();a.translate(x,y);a.rotate(.35);a.globalAlpha=o;a.fillStyle='rgba(120,160,195,.10)';a.beginPath();a.arc(0,0,R,0,7);a.fill();
- a.beginPath();a.arc(0,0,R,-1.5708,1.5708,!n);a.ellipse(0,0,Math.abs(k)*R,R,0,1.5708,-1.5708,n?k>0:k<0);const g=a.createRadialGradient(-R*.3,-R*.3,R*.1,0,0,R*1.1);g.addColorStop(0,'#eef6fb');g.addColorStop(1,'#a9c3d6');a.fillStyle=g;a.fill();a.clip();
- a.fillStyle='rgba(90,120,150,.22)';for(const [p,q,z] of [[-.3,-.25,.24],[.25,.1,.3],[-.15,.45,.17],[.45,-.4,.13]]){a.beginPath();a.arc(p*R,q*R,z*R,0,7);a.fill()}a.restore()}
+// Bulan sesuai langit sebenarnya: hanya ada saat memang di atas kaki langit, setinggi dan semiring aslinya (bulan.js)
+let lb=null;
+function bulan(t,bi,tb,kaki){lb=null;const h=Bulan.hitung(t,J&&J.lat!=null?J.lat:-6.2,J&&J.lon!=null?J.lon:-new Date(t).getTimezoneOffset()/4);if(h.tinggi<-2||h.terang<.012)return;
+ const siang=bi<.12,o=(siang?.34*cl((h.terang-.12)*4):Math.max(.45,cl(bi*1.5)))*(1-tb*.72);if(o<.02)return;const n=cl(h.jalan),q=Math.pow(Math.max(0,Math.sin(h.tinggi*Math.PI/180)),.52),x=W*(.40+.42*n),y=kaki-H*.03-H*.795*q,R=Math.max(18,33*S)*385000/h.jarak;
+ if(!siang){const e=h.terang*o,w=cm([150,195,235],[255,186,120],cl(1-h.tinggi/14));bulat(a,x,y,R*(4+4.5*h.terang),w,.05*o+.25*e);if(h.terang>.9)bulat(a,x,y,W*.30,w,.10*e)}
+ Bulan.gambar(a,x,y,R,h,o,siang);lb=siang?null:{x,y,R:R*1.15,h,o}}
+const diBulan=(x,y)=>lb&&Math.hypot(x-lb.x,y-lb.y)<lb.R;
 function diam(t){const s=saat(t),[at,tg,kk,pd,ku,bi]=s.w,tb=tebal(),ab=c=>cm(c,[c.reduce((x,y)=>x+y)/3*.92,c.reduce((x,y)=>x+y)/3*.98,c.reduce((x,y)=>x+y)/3*1.08],tb*.55).map(v=>v*(1-.28*tb));
  const kaki=H*.955,g=a.createLinearGradient(0,0,0,kaki);g.addColorStop(0,ca(ab(at),1));g.addColorStop(.5,ca(ab(tg),1));g.addColorStop(.86,ca(ab(cm(tg,kk,.72)),1));g.addColorStop(1,ca(ab(kk),1));a.globalCompositeOperation='source-over';a.globalAlpha=1;a.fillStyle=g;a.fillRect(0,0,W,H);
  // bagian tengah dan kiri tetap teduh supaya tulisan dan bola selalu terbaca
@@ -38,7 +41,8 @@ function diam(t){const s=saat(t),[at,tg,kk,pd,ku,bi]=s.w,tb=tebal(),ab=c=>cm(c,[
   if(f>-.03&&f<1.03&&tb<.7){const R=Math.max(16,(26+50*rendah)*S);a.globalAlpha=nyala*nyala*(.5+.5*rendah);const m=a.createRadialGradient(x,y,0,x,y,R);m.addColorStop(0,ca(cm(pd,[255,250,235],.75),1));m.addColorStop(.82,ca(cm(pd,[255,240,210],.35),.95));m.addColorStop(1,ca(pd,0));a.fillStyle=m;a.beginPath();a.arc(x,y,R,0,7);a.fill();
    // pita pemindai pada matahari rendah
    a.globalCompositeOperation='source-over';for(let i=0;i<5;i++){a.fillStyle=ca(ab(cm(kk,pd,.35)),.62*rendah);a.fillRect(x-R*.98,y+R*(-.05+i*.2),R*1.96,R*(.03+.018*i))}a.globalCompositeOperation='lighter';a.globalAlpha=1}}
- else{bulat(a,W*.6,kaki,W*.5,pd,ku*.7*nyala);const n=((t-s.mg+864e5)%864e5)/((s.tb-s.mg+2*864e5)%864e5);if(n>.04&&n<.97&&bi>.1)bulan(W*(.40+.42*n),H*(.30-.17*Math.sin(Math.PI*n)),Math.max(18,31*S),t,bi*(1-tb*.7))}
+ else{bulat(a,W*.6,kaki,W*.5,pd,ku*.7*nyala);}
+ bulan(t,bi,tb,kaki);
  a.globalCompositeOperation='source-over';
  for(const [u,o,tp] of [[1,.62,.55],[0,.9,.3]]){a.beginPath();a.moveTo(0,H);for(let x=0;x<=W;x+=4)a.lineTo(x,kaki-gn(x/W,u)*H*(u?1.55:.8));a.lineTo(W,H);a.closePath();const w=cm([3,8,13],ab(kk),tp*.5),m=a.createLinearGradient(0,H*.8,0,H);m.addColorStop(0,ca(w,o));m.addColorStop(1,'rgba(3,7,12,.96)');a.fillStyle=m;a.fill();a.strokeStyle=ca(cm([111,211,245],pd,.55),u?.20:.34);a.lineWidth=1;a.stroke()}
  // garis kontur hologram di badan gunung
@@ -48,7 +52,7 @@ const SP=[0,1,2].map(()=>{const c=document.createElement('canvas');c.width=360;c
 function awanBaru(s){const tb=tebal(),w=cm(cm(s.w[2],[150,175,195],.35),s.w[3],.18*s.w[4]);SP.forEach((c,i)=>{const y=c.getContext('2d');y.clearRect(0,0,360,216);for(const [p,q,R] of AW[i].n)bulat(y,180+p*88,108+q*88,R*132,w,.11*tb)})}
 let lama=0,q_=1.25,akhirB=0;
 function gerak(T,dt,t){b.clearRect(0,0,W,H);const s=saat(t),[, ,kk,pd,ku,bi]=s.w,tb=tebal(),h=hujan();
- if(bi>.05){b.globalCompositeOperation='lighter';for(let i=0;i<BIN.length;i+=3){const q=BIN[i],o=Math.pow(.5+.5*Math.sin(T*q.k+q.f),4)*bi*(1-tb*.9)*(1-q.y);if(o<.06)continue;const x=q.x*W,y=q.y*H,R=(2+5*q.s)*Math.max(.7,S);b.strokeStyle=ca(q.w,.5*o);b.lineWidth=.8;b.beginPath();b.moveTo(x-R,y);b.lineTo(x+R,y);b.moveTo(x,y-R);b.lineTo(x,y+R);b.stroke()}
+ if(bi>.05){b.globalCompositeOperation='lighter';for(let i=0;i<BIN.length;i+=3){const q=BIN[i],o=Math.pow(.5+.5*Math.sin(T*q.k+q.f),4)*bi*(1-tb*.9)*(1-q.y);if(o<.06)continue;const x=q.x*W,y=q.y*H;if(diBulan(x,y))continue;const R=(2+5*q.s)*Math.max(.7,S);b.strokeStyle=ca(q.w,.5*o);b.lineWidth=.8;b.beginPath();b.moveTo(x-R,y);b.lineTo(x+R,y);b.moveTo(x,y-R);b.lineTo(x,y+R);b.stroke()}
   meteorLagi-=dt;if(meteorLagi<0&&tb<.6){meteor={x:W*(.35+.55*Math.random()),y:H*(.03+.16*Math.random()),p:0};meteorLagi=14+22*Math.random()}
   if(meteor){const m=meteor;m.p+=dt/1.05;if(m.p>=1)meteor=null;else{const o=Math.sin(Math.PI*m.p)*bi,x=m.x-m.p*W*.24,y=m.y+m.p*H*.15,n=W*.10,g=b.createLinearGradient(x,y,x+n,y-n*.35);g.addColorStop(0,`rgba(235,248,255,${.9*o})`);g.addColorStop(1,'rgba(111,211,245,0)');b.strokeStyle=g;b.lineWidth=1.8;b.beginPath();b.moveTo(x,y);b.lineTo(x+n,y-n*.35);b.stroke()}}}
  b.globalCompositeOperation='source-over';

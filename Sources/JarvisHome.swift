@@ -238,6 +238,7 @@ struct JarvisHome: NSViewRepresentable {
             Cuaca.segarkan(cfg.prayer, now: now)
             var langit: [String: Any] = [:]
             for (n, d) in PrayerCalculator(settings: cfg.prayer).times(for: now) { langit["\(n)"] = d.timeIntervalSince1970 * 1000 }
+            langit["lat"] = cfg.prayer.latitude; langit["lon"] = cfg.prayer.longitude   // untuk letak dan bentuk bulan
             out["langit"] = langit
             if let c = Cuaca.layar(cfg.prayer, now) { out["cuaca"] = c }
             out["misi"] = Misi.layar(cfg, now)

@@ -257,7 +257,7 @@ struct JarvisHome: NSViewRepresentable {
 
         // MARK: Peta cuaca
 
-        private var petaTerbuka = false, kotaTerkirim = "", petaMinta = Date.distantPast, petaLengkap = false
+        private var petaTerbuka = false, kotaSiap = false, kotaTerkirim = "", petaMinta = Date.distantPast, petaLengkap = false
         /// Dipanggil tiap 20 detik; mengunduh hanya kalau layarnya kelihatan dan radar yang baru sudah waktunya terbit
         private func kirimPeta() {
             guard !luar, siap, let w = web?.window, w.isVisible, w.occlusionState.contains(.visible) else { return }
@@ -269,6 +269,7 @@ struct JarvisHome: NSViewRepresentable {
                     if let j = j { s.web?.evaluateJavaScript("jarvis.petaKota(\(j));1") { _, e in if let e = e { PetaCuaca.catatan += " js:\(e)" } } } else { s.kotaTerkirim = "" }
                 }
             }
+            if !kotaSiap, !petaTerbuka, let k = PetaCuaca.pusat(p) { kotaSiap = true; PetaCuaca.kota(k) { _ in } }   // supaya petanya langsung ada saat pertama dibuka
             guard now.timeIntervalSince(petaMinta) > 300 || petaTerbuka && !petaLengkap, let k = PetaCuaca.pusat(p) else { return }
             petaMinta = now; petaLengkap = petaTerbuka
             PetaCuaca.langsung(k, lengkap: petaTerbuka) { [weak self] d in if !d.isEmpty { self?.panggil("petaLangsung", d) } }

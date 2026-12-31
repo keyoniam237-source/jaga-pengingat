@@ -1,16 +1,4 @@
-O=$1; UA="Jagaku/1.0 (personal weather map; github.com/keyoniam237-source/jaga-pengingat)"; g() { curl -sS -m 60 -A "$UA" -w "  [%{http_code} %{size_download}B %{time_total}s]\n" "$@"; }
-date -u
-echo "== METAR"; g "https://aviationweather.gov/api/data/metar?bbox=-8.3,110.0,-6.8,111.7&format=json&hours=3" | head -c 6000
-g "https://aviationweather.gov/api/data/metar?ids=WAHQ,WARQ,WAHI,WAHS,WARS&format=raw&hours=6" | head -40
-echo "== BMKG"; g "https://www.bmkg.go.id/publik/cuaca/33.72.01.1001" -o $O/bmkg.json; head -c 1500 $O/bmkg.json; echo; g "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=33.72.01.1001" -o $O/bmkg2.json; head -c 1200 $O/bmkg2.json; echo
-echo "== RainViewer"; g "https://api.rainviewer.com/public/weather-maps.json" -o $O/rv.json; head -c 900 $O/rv.json; echo
-P=$(python3 -c "import json;d=json.load(open('$O/rv.json'));print(d['host']+d['radar']['past'][-1]['path'])"); for z in "5/25/16" "6/51/33" "7/103/66"; do n=${z//\//-}; g "$P/512/$z/2/1_1.png" -o $O/radar-$n.png; g "https://tilecache.rainviewer.com/v2/coverage/0/512/$z/0/0_0.png" -o $O/cover-$n.png; done
-echo "== GIBS"; for m in 30 60 90 120; do T=$(date -u -d "-$m min" +%Y-%m-%dT%H:%M:00Z); T=$(python3 -c "t='$T';print(t[:15]+'0:00Z')"); for L in Himawari_AHI_Band13_Clean_Infrared Himawari_AHI_Air_Mass; do g "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=$L&CRS=EPSG:4326&BBOX=-13,103,-2,118&WIDTH=900&HEIGHT=660&FORMAT=image/png&TIME=$T" -o $O/gibs-$m-$L.png; file $O/gibs-$m-$L.png; done; done
-echo "== Open-Meteo"; g "https://api.open-meteo.com/v1/forecast?latitude=-7.5755&longitude=110.8243&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code"
-echo "== Overpass"; cat > /tmp/q <<'Q'
-[out:json][timeout:170][bbox:-7.665,110.734,-7.486,110.914];
-(way[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|unclassified|residential|living_street)$"];way[railway=rail];way[waterway~"^(river|canal|stream)$"];way[natural=water];relation[natural=water];way[leisure~"^(park|stadium)$"];way[aeroway=runway];);out tags geom qt;
-(node[place~"^(city|town|suburb|village|quarter)$"];nwr[railway=station];nwr[aeroway=aerodrome];nwr[tourism~"^(attraction|museum)$"][wikidata];nwr[leisure=stadium][name];nwr[amenity=university][name];nwr[historic][wikidata];);out tags center qt;
-relation[boundary=administrative][admin_level=5](-7.58,110.82,-7.57,110.83);out tags geom;
-Q
-for H in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://overpass.kumi.systems/api/interpreter; do g --max-time 180 --data-urlencode data@/tmp/q $H -o /tmp/solo.json; head -c 200 /tmp/solo.json; if python3 -c "import json;assert len(json.load(open('/tmp/solo.json'))['elements'])>1000"; then gzip -9c /tmp/solo.json > $O/solo.json.gz; ls -l $O/solo.json.gz; break; fi; done
+O=$1; pip install -q numpy pillow 2>&1 | tail -1; NUSANTARA=1 python3 -u buat.py $O "solo|Solo|-7.5755|110.8243" "yogyakarta|Yogyakarta|-7.7956|110.3695" "semarang|Semarang|-6.9667|110.4167" "jakarta|Jakarta|-6.2088|106.8456" "surabaya|Surabaya|-7.2575|112.7521" "bandung|Bandung|-6.9175|107.6191" "denpasar-bali|Denpasar (Bali)|-8.6705|115.2126" "mataram-lombok|Mataram (Lombok)|-8.5833|116.1167" "pekanbaru|Pekanbaru|0.5071|101.4478"
+P=$(curl -sS https://api.rainviewer.com/public/weather-maps.json | tee $O/rv.json | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['host']+d['radar']['past'][-1]['path'])")
+for z in 6:50:32 6:51:32 6:52:32 6:50:33 6:51:33 6:52:33 6:50:34 6:51:34 6:52:34 7:102:66 7:103:66 7:102:67 7:103:67 7:104:66 7:104:67; do IFS=: read a b c <<< $z; curl -sS "$P/512/$a/$b/$c/2/1_1.png" -o $O/r-$a-$b-$c.png; done
+T=$(date -u -d "-60 min" +%Y-%m-%dT%H:%M | cut -c1-15)0:00Z; curl -sS "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Himawari_AHI_Band13_Clean_Infrared&CRS=EPSG:4326&BBOX=-13.1,103.3,-2.1,118.3&WIDTH=1000&HEIGHT=733&FORMAT=image/png&TIME=$T" -o $O/awan.png; ls -la $O

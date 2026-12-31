@@ -22,7 +22,7 @@ const rp=n=>'Rp'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 function siapkan(x,tetap){k=x;bunyiKe={};hal=[];dur=[];if(!x)return;
  item=x.baris.map(([a,b,g],i)=>{const r=/^(\d+) × (\d+)/.exec(b),d=/^(sisa |keluar )?(Rp[\d.]+)(?: dari (Rp[\d.]+))?/.exec(b);
   return{a,b,g,i,m:menit(b),r:r&&[+r[1],+r[2]],uang:d&&{n:angka(d[2]),dari:d[3]?angka(d[3]):null,sisa:(d[1]||'').trim()==='sisa',teks:d[2]}}});
- const j=x.jenis,n=item.length;if(j==='selesai'){x.macam='fakta';x.pakai=[];hal=[{q:'fakta'}];dur=[1e6];total=6.5;return}if(j==='gelas'||j==='misi'){x.macam='dom';x.pakai=['dom'];hal=[{q:'dom',isi:[]}];dur=[1e6];total=j==='misi'?20:16;return}if(j==='gerak'&&n){x.macam='gerak';x.pakai=['gerak'];hal=item.map(v=>({q:'gerak',isi:[v]}));dur=item.map(()=>x.tiap||Gerakan.PUTAR*2);total=dur.reduce((a,b)=>a+b,0);x.baris.forEach(b=>Gerakan.muat(b[3]));return}
+ const j=x.jenis,n=item.length;if(j==='selesai'){x.macam='fakta';x.pakai=[];hal=[{q:'fakta'}];dur=[1e6];total=6.5;return}if(j==='gelas'||j==='misi'){x.macam='dom';x.pakai=['dom'];hal=[{q:'dom',isi:[]}];dur=[1e6];total=j==='misi'?20:16;return}if(j==='cuaca'&&n){x.macam='cuaca';x.pakai=['cuaca'];hal=[{q:'cuaca',isi:item}];dur=[1e6];total=18;return}if(j==='gerak'&&n){x.macam='gerak';x.pakai=['gerak'];hal=item.map(v=>({q:'gerak',isi:[v]}));dur=item.map(()=>x.tiap||Gerakan.PUTAR*2);total=dur.reduce((a,b)=>a+b,0);x.baris.forEach(b=>Gerakan.muat(b[3]));return}
  x.macam=!n?'fakta':item.every(v=>v.r||!v.b)&&item.some(v=>v.r)?'gym':item.every(v=>v.uang&&v.uang.dari!==null||!v.uang)&&item.some(v=>v.uang&&v.uang.dari)?'budget':item.every(v=>v.uang)?'harga':j==='waktu'&&item.every(v=>v.m!==null)?'waktu':j==='rinci'?'rinci':j==='teks'?'teks':'umum';
  if(!tetap||!x.pakai)x.pakai=pilih(x.macam,n);
  const baca=h=>Math.min(26,Math.max(5.5,2.8+h.reduce((a,v)=>a+v.a.length+v.b.length,0)*.06));
@@ -143,6 +143,18 @@ function peringkat(h,ke,t,d,x0,y0,l,tg,pt){const u=[...h].sort((a,b)=>(b.uang?b.
   c.textAlign='left';huruf(Math.max(14,30*S),i?300:400);c.fillStyle=w(o,1);c.fillText(rp(nl*e),xb+L+22*S,y)});
  c.textAlign='right';c.textBaseline='alphabetic';c.globalAlpha=z0*eo(t);huruf(Math.max(20,50*S),200);c.fillStyle=w(EMAS,1);c.fillText(rp(h.reduce((a,v)=>a+(v.g!=='cek'&&v.uang?v.uang.n:0),0)*eo(t/1.6)),x0+l,H*.175);huruf(Math.max(12,20*S),300);c.fillStyle=w(REDUP,1);c.fillText('jumlahnya',x0+l,H*.175+38*S);c.restore()}
 
+// CUACA: tiap waktu satu kolom; baris = [keterangan, jam, on = sekarang, kode BMKG, suhu, malam]
+function cuaca(h,ke,t,d,x0,y0,l,tg,pt){const n=h.length,cw=Math.min(l/n,330*S),sx=x0+(l-cw*n)/2,R=Math.min(cw*.34,tg*.24),yi=y0+tg*.30,su=h.map(v=>+k.baris[v.i][4]),lo=Math.min(...su),hi=Math.max(...su),yg=y0+tg*1.02;bunyiIsi(ke,n,t,d,pt,.14);c.save();
+ const X=i=>sx+cw*(i+.5),Y=i=>yg-(hi>lo?(su[i]-lo)/(hi-lo):.5)*tg*.10;
+ h.forEach((v,i)=>{const p=(t-.35-i*.12)/.9;if(p<=0)return;const b=k.baris[v.i],on=v.g==='on',o=on?EMAS:CYAN,a=eo(p*1.8);c.globalAlpha=a;c.textAlign='center';c.textBaseline='alphabetic';
+  huruf(Math.max(14,26*S),on?400:300);c.fillStyle=w(o,1);c.fillText(sandi(on?'Sekarang':v.b,p*2,i*7),X(i),y0+20*S);if(on){garis(X(i)-34*S*a,y0+34*S,X(i)+34*S*a,y0+34*S,EMAS,.9,2)}
+  Langit.ikon(c,X(i),yi+(1-a)*20*S,R,+b[3],T+i*1.7,b[5]==='1',a);c.globalAlpha=a;c.shadowBlur=0;
+  huruf(Math.max(28,68*S),200);c.fillStyle=w(on?EMAS:PUTIH,1);c.fillText(sandi(b[4]+'°',p*1.8,i*13),X(i)+8*S,y0+tg*.70);
+  const f=Math.max(13,23*S);huruf(f,300);c.fillStyle=w(PUTIH,.9);baris(v.a,cw*.88,2).forEach((z,g)=>c.fillText(sandi(z,p*1.6-.15-g*.1,i*31+g),X(i),y0+tg*.70+(42+g*31)*S))});
+ // naik turunnya suhu
+ const e=eo((t-.7)/1.3);c.globalAlpha=1;if(n>1&&e>0){c.beginPath();for(let i=0;i<n-1;i++)for(let q=0;q<=20;q++){const z=(i+q/20)/(n-1);if(z>e)break;const u=q/20,s=u*u*(3-2*u),xx=X(i)+cw*u,yy=Y(i)+(Y(i+1)-Y(i))*s;i||q?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.strokeStyle=w(CYAN,.6);c.lineWidth=1.6;c.stroke()}
+ h.forEach((v,i)=>{if(n>1&&i/(n-1)>e)return;const o=v.g==='on'?EMAS:CYAN;c.fillStyle=w(o,1);c.beginPath();c.arc(X(i),Y(i),4*S+1,0,7);c.fill()});c.restore()}
+
 // GERAK: peragaan satu gerakan, petunjuknya, dan daftar gerakan lain di bawah
 function gerak(h,ke,t,d,x0,y0,l,tg,pt){const v=h[0],b=k.baris[v.i],n=item.length,z0=k.baris.length>1?tutup(t,d):1,H1=H*(n>1?.555:.62),w1=Math.min(l*.44,H1*1.06),X=x0+l*.02,Y=H*.265;Gerakan.pakai(c,S);
  if(pt===0||n>1){if(t>.02)bunyi('g'+ke+pt,'kolom');for(let i=1;i<7;i++)if(t>i*.09)bunyi(`g${ke}${pt}-${i}`,'tek');if(n>1&&t>d-.45)bunyi('gh'+ke+pt,'hilang')}
@@ -160,7 +172,7 @@ function gerak(h,ke,t,d,x0,y0,l,tg,pt){const v=h[0],b=k.baris[v.i],n=item.length
  if(n>1){const jr=Math.min(128*S,(kl+14*S)/n),kw=jr-14*S,sx=kx,yy=Y+H1-kw-38*S;c.save();k.baris.forEach((q,i)=>{const e=ke===0&&pt===0?eo((t-.2-i*.08)*1.6):1,on=i===ke,xx=sx+i*jr;if(e<=0)return;c.globalAlpha=e;if(on){c.fillStyle='rgba(111,211,245,.10)';c.fillRect(xx,yy,kw,kw)}garis(xx,yy,xx+kw*e,yy,on?EMAS:CYAN,on?1:.25,on?2.5:1);if(on)garis(xx,yy+kw,xx+kw*cl(t/d),yy+kw,EMAS,.9,2);Gerakan.kecil(q[3],xx+kw*.08,yy+kw*.06,kw*.84,e*(on?1:.42))});c.restore()}
  huruf(Math.max(9,12.5*S),300);c.textAlign='right';c.fillStyle=w(REDUP,.6);c.fillText('Ilustrasi: Bryl Lim dan Everkinetic, CC BY-SA 4.0, diubah',x0+l,H*.985)}
 
-const TPL={dom(){},gerak,kolom:halaman,cincin,dial,papan,blok,peringkat,garis:(h,ke,...a)=>gWaktu(...a),batang:(h,ke,...a)=>gBatang(...a)};
+const TPL={dom(){},cuaca,gerak,kolom:halaman,cincin,dial,papan,blok,peringkat,garis:(h,ke,...a)=>gWaktu(...a),batang:(h,ke,...a)=>gBatang(...a)};
 
 // angka yang berjalan: tiap huruf punya tempat tetap supaya tidak bergoyang
 function digit(s,x,y,f){const lb=z=>z===':'||z===','?.32:.66,n=[...s].reduce((a,z)=>a+lb(z),0)*f;let X=x-n/2;c.textAlign='center';for(const z of s){const b=lb(z)*f;c.fillText(z,X+b/2,y);X+=b}}

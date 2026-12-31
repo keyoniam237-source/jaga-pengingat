@@ -19,12 +19,12 @@ function buat(){B.forEach(([a,b,t,garisSaja])=>{const k=document.createElement('
  lapis(1.5,.20,26,C);lapis(.85,.75,14,C);lapis(.36,1,4,P);
  c.shadowColor=`rgba(${E},1)`;c.shadowBlur=16;c.beginPath();t(c);if(garisSaja){c.strokeStyle=`rgba(${E},1)`;c.lineWidth=.62;c.stroke()}else{c.fillStyle=`rgba(${E},1)`;c.fill()}G.push(k)})}
 return{buat,
- gambar(c,k,x,y,r,T,a,sorot){c.save();c.translate(x,y);c.globalAlpha=a;const q=c.createRadialGradient(0,0,0,0,0,r*1.9);q.addColorStop(0,`rgba(${C},.20)`);q.addColorStop(.5,`rgba(${C},.07)`);q.addColorStop(1,`rgba(${C},0)`);c.fillStyle=q;c.fillRect(-r*1.9,-r*1.9,r*3.8,r*3.8);
+ gambar(c,k,x,y,r,T,a,isi){c.save();c.translate(x,y);c.globalAlpha=a;const q=c.createRadialGradient(0,0,0,0,0,r*1.9);q.addColorStop(0,`rgba(${C},.20)`);q.addColorStop(.5,`rgba(${C},.07)`);q.addColorStop(1,`rgba(${C},0)`);c.fillStyle=q;c.fillRect(-r*1.9,-r*1.9,r*3.8,r*3.8);
   c.fillStyle='rgba(5,13,20,.72)';c.beginPath();c.arc(0,0,r*1.02,0,7);c.fill();
   const w=Math.max(1,r*.026),cin=(R,m,n,o,l,col=C)=>{c.strokeStyle=`rgba(${col},${o})`;c.lineWidth=l;c.beginPath();c.arc(0,0,R,m,n);c.stroke()};cin(r*1.02,0,7,.30,w*.8);
   const s=T*(.5+k*.07)*(k%2?-1:1);c.lineCap='round';cin(r*1.02,s,s+1.25,.95,w*2.1);cin(r*1.02,s+3.14,s+3.85,.7,w*2.1);cin(r*1.17,-s*1.5,-s*1.5+.8,.75,w*1.2,E);cin(r*1.17,-s*1.5+2.5,-s*1.5+4.1,.28,w*1.2);
   c.strokeStyle=`rgba(${C},.42)`;c.lineWidth=w*.8;c.beginPath();for(let i=0;i<48;i++){const u=i/48*6.2832+s*.4,z=i%4?.045:.09;c.moveTo(Math.cos(u)*r*.94,Math.sin(u)*r*.94);c.lineTo(Math.cos(u)*r*(.94-z),Math.sin(u)*r*(.94-z))}c.stroke();
-  const e=r*1.94*(1+.012*Math.sin(T*2.1+k));c.imageSmoothingQuality='high';c.drawImage(G[k],-e/2,-e/2,e,e);
+  const e=r*1.94*(1+.012*Math.sin(T*2.1+k));if(isi)isi(c,r);else if(G[k]){c.imageSmoothingQuality='high';c.drawImage(G[k],-e/2,-e/2,e,e)}
   // kilau pindai turun sesekali
   const g=(T*.32+k*.37)%1.6;if(g<1){c.save();c.beginPath();c.arc(0,0,r*.9,0,7);c.clip();const Y=-r+2*r*g,h=c.createLinearGradient(0,Y-r*.35,0,Y);h.addColorStop(0,`rgba(${C},0)`);h.addColorStop(1,`rgba(${C},.22)`);c.fillStyle=h;c.fillRect(-r,Y-r*.35,2*r,r*.35);c.restore()}c.restore()}}
 })();

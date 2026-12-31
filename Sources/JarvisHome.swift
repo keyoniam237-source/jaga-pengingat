@@ -109,6 +109,8 @@ struct JarvisHome: NSViewRepresentable {
                 if k.hasPrefix("tugas-"), let i = c.todos.firstIndex(where: { "tugas-" + $0.id.uuidString.lowercased() == k }) { induk.store.config.todos[i].toggle(today: Store.todayKey) }
                 else if x.jenis == "minum", let r = c.reminders.first(where: { $0.id.uuidString.lowercased() == k }) { Misi.isiPenuh(r, now) }
                 else { Misi.tandai(k, !x.selesai, now) }
+            case "peta:buka": petaTerbuka = true; kirimPeta()
+            case "peta:tutup": petaTerbuka = false
             case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": if !luar { va.batalDengar() }
             case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)), ketikan: true)
@@ -242,6 +244,7 @@ struct JarvisHome: NSViewRepresentable {
             out["langit"] = langit
             if let c = Cuaca.layar(cfg.prayer, now) { out["cuaca"] = c }
             out["misi"] = Misi.layar(cfg, now)
+            out["kotaLain"] = PetaCuaca.kotaBesar
             out["item"] = [jadwal, belanja, n == 0 ? "Sudah beres" : "\(n) belum selesai", sholat, gym]
             return out
         }
@@ -249,6 +252,26 @@ struct JarvisHome: NSViewRepresentable {
             var d = Self.isi(induk.store, induk.actions)
             d["izin"] = VoiceAssistant.shared.masalahIzin ?? ""
             panggil("data", d)
+            kirimPeta()
+        }
+
+        // MARK: Peta cuaca
+
+        private var petaTerbuka = false, kotaTerkirim = "", petaMinta = Date.distantPast, petaLengkap = false
+        /// Dipanggil tiap 20 detik; mengunduh hanya kalau layarnya kelihatan dan radar yang baru sudah waktunya terbit
+        private func kirimPeta() {
+            guard !luar, siap, let w = web?.window, w.isVisible, w.occlusionState.contains(.visible) else { return }
+            let p = induk.store.config.prayer, now = Date()
+            if petaTerbuka, let k = PetaCuaca.pusat(p), kotaTerkirim != k.name {
+                kotaTerkirim = k.name
+                PetaCuaca.kota(k) { [weak self] j in
+                    guard let s = self else { return }
+                    if let j = j { s.web?.evaluateJavaScript("jarvis.petaKota(\(j))", completionHandler: nil) } else { s.kotaTerkirim = "" }
+                }
+            }
+            guard now.timeIntervalSince(petaMinta) > 300 || petaTerbuka && !petaLengkap, let k = PetaCuaca.pusat(p) else { return }
+            petaMinta = now; petaLengkap = petaTerbuka
+            PetaCuaca.langsung(k, lengkap: petaTerbuka) { [weak self] d in if !d.isEmpty { self?.panggil("petaLangsung", d) } }
         }
     }
 }

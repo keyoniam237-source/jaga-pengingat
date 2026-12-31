@@ -400,6 +400,35 @@ func semuaHalaman() {
     _ = js("document.body.click();1"); tunggu(1); print("LAPORAN ditutup:", js("(kartu?kartu.judul:'-')+' '+antre.length+' '+urut.length"))
 }
 
+/// Peta cuaca dengan data sungguhan: BMKG, radar, satelit, dan peta kota yang diunduh saat itu juga
+@available(macOS 13.0, *)
+@MainActor
+func petaCuaca() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
+    _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true)
+    let store = Store.shared, sched = Scheduler(store: store), acts = AppActions()
+    acts.agendaFor = { sched.agenda(for: $0) }; acts.nextPrayer = { sched.nextPrayer() }
+    var ps = PrayerSettings(); if let k = CityPreset.all.first(where: { $0.name == "Solo" }) { ps.city = "Solo"; ps.latitude = k.lat; ps.longitude = k.lon }; store.config.prayer = ps
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
+    print("PETA cuaca:", Cuaca.tersimpan(ps).flatMap { Cuaca.peta($0, ps, Date()) } as Any)
+    let hv = NSHostingView(rootView: JarvisHome(store: store, actions: acts, buka: { _ in }, menu: { }).frame(width: 1440, height: 860))
+    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 860), styleMask: [.titled], backing: .buffered, defer: false); win.contentView = hv; win.makeKeyAndOrderFront(nil); win.orderFrontRegardless()
+    func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }
+    tunggu(5); guard let w = cari(hv) else { print("PETA: web tidak ada"); return }
+    func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(12); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
+    func foto(_ n: String) { if let c = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: c).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) } }
+    _ = js("window.EE=[];addEventListener('error',e=>EE.push(e.message));{const l=console.log;console.log=(...a)=>{EE.push(a.join(' '));l(...a)}};1")
+    tunggu(12); print("PETA terlihat:", win.occlusionState.contains(.visible), "| layar utama:", js("[Peta.status,D.item[5],'kini '+D.kini,'langit '+Peta.kini(D.kini)].join(' | ')")); foto("peta0")
+    _ = js("document.querySelector('[data-k=cuaca]').click();1"); tunggu(4); print("PETA 4 dtk:", js("Peta.status")); foto("peta1"); tunggu(9); print("PETA 13 dtk:", js("Peta.status")); foto("peta2"); tunggu(14); print("PETA 27 dtk:", js("Peta.status")); foto("peta3")
+    _ = js("{let n=0;const f=()=>{n++;requestAnimationFrame(f)};f();window.NN=()=>n};1"); tunggu(4); print("PETA fps:", js("NN()/4"))
+    _ = js("document.querySelectorAll('#Pt button')[0].click();1"); tunggu(5); foto("peta4"); print("PETA pulau:", js("Peta.status"))
+    _ = js("document.querySelectorAll('#Pt button')[2].click();1"); tunggu(2); print("PETA ditutup:", js("Peta.buka+' '+getComputedStyle(document.getElementById('Pt')).visibility")); foto("peta5")
+    if let h = AppCommand.jalankan("cuaca sekarang gimana") { print("PETA suara:", h.say, h.kartu?.jenis ?? "-"); VoiceAssistant.shared.kartu = h.kartu; VoiceAssistant.shared.entries.append(.init(fromUser: false, text: h.say)); VoiceAssistant.shared.objectWillChange.send(); tunggu(3); print("PETA lewat suara:", js("Peta.buka")) }
+    print("PETA kesalahan:", js("JSON.stringify(EE)"))
+}
+
 @available(macOS 13.0, *)
 @MainActor
 func jarvis() {
@@ -521,6 +550,7 @@ func klikSemua() {
 @main
 struct SnapMain {
     @MainActor static func main() {
+        if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "peta" { setvbuf(stdout, nil, _IONBF, 0); petaCuaca(); return }
         if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "halaman" { setvbuf(stdout, nil, _IONBF, 0); semuaHalaman(); return }
             setvbuf(stdout, nil, _IONBF, 0); klikSemua(); jarvis(); menuSnap(); ibadah(); run() }
     }

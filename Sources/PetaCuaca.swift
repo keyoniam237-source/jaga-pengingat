@@ -1,6 +1,6 @@
 import Foundation
 
-/// Bahan peta cuaca sekarang: jalan dan relief kota, radar hujan RainViewer (tiap 10 menit), dan foto awan satelit Himawari dari NASA GIBS.
+/// Bahan peta cuaca sekarang: jalan dan relief kota, pantauan hujan RainViewer (tiap 10 menit; untuk Indonesia berupa perkiraan, bukan radar darat), dan foto awan satelit Himawari dari NASA GIBS.
 /// Yang dikirim ke luar hanya nomor petak peta di sekitar kota, tanpa data pemakai.
 enum PetaCuaca {
     private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Jagaku/Peta")

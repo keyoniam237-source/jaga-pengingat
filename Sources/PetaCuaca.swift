@@ -10,6 +10,8 @@ enum PetaCuaca {
                                      "Denpasar (Bali)", "Mataram (Lombok)", "Bima", "Kupang", "Pontianak", "Banjarmasin", "Balikpapan", "Samarinda", "Makassar", "Palu", "Kendari", "Manado", "Ambon", "Ternate", "Jayapura"]
         .compactMap { n in CityPreset.all.first { $0.name == n }.map { [n.components(separatedBy: " (")[0], $0.lat, $0.lon] } }
 
+    /// Jejak unduhan terakhir, untuk tes
+    static var catatan = ""
     static func pusat(_ p: PrayerSettings) -> CityPreset? { Cuaca.kota(p).flatMap { k in CityPreset.all.first { $0.name == k.nama } } }
     static func slug(_ s: String) -> String { s.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: "-") }
 
@@ -20,12 +22,17 @@ enum PetaCuaca {
         DispatchQueue.global(qos: .userInitiated).async {
             let umur = ((try? FileManager.default.attributesOfItem(atPath: f.path))?[.modificationDate] as? Date).map { Date().timeIntervalSince($0) } ?? .infinity
             if umur < 60 * 86400, let j = baca() { return DispatchQueue.main.async { selesai(j) } }
-            sesi.dataTask(with: URL(string: "https://raw.githubusercontent.com/keyoniam237-source/jaga-pengingat/peta/\(n)")!) { d, r, _ in
-                if let d = d, (r as? HTTPURLResponse)?.statusCode == 200, d.count < 8_000_000, (try? JSONSerialization.jsonObject(with: d)) != nil {
-                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true); try? d.write(to: f, options: .atomic)
-                }
-                let j = baca(); DispatchQueue.main.async { selesai(j) }
-            }.resume()
+            // GitHub kadang membatasi unduhan; jsDelivr menyajikan salinan cabang yang sama
+            func unduh(_ sisa: [String]) {
+                guard let u = sisa.first.flatMap(URL.init(string:)) else { let j = baca(); catatan += " selesai:\(j?.count ?? -1)"; return DispatchQueue.main.async { selesai(j) } }
+                sesi.dataTask(with: u) { d, r, e in
+                    catatan += " \(u.host ?? ""):\((r as? HTTPURLResponse)?.statusCode ?? 0):\(d?.count ?? 0)\(e.map { ":" + $0.localizedDescription } ?? "")"
+                    guard let d = d, (r as? HTTPURLResponse)?.statusCode == 200, d.count < 8_000_000, (try? JSONSerialization.jsonObject(with: d)) != nil else { return unduh(Array(sisa.dropFirst())) }
+                    do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true); try d.write(to: f, options: .atomic) } catch { catatan += " tulis:\(error.localizedDescription)" }
+                    let j = String(data: d, encoding: .utf8); catatan += " isi:\(j?.count ?? -1)"; DispatchQueue.main.async { selesai(j) }
+                }.resume()
+            }
+            unduh(["https://raw.githubusercontent.com/keyoniam237-source/jaga-pengingat/peta/\(n)", "https://cdn.jsdelivr.net/gh/keyoniam237-source/jaga-pengingat@peta/\(n)"])
         }
     }
 

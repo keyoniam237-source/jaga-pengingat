@@ -421,7 +421,7 @@ func petaCuaca() {
     func foto(_ n: String) { if let c = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: c).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) } }
     _ = js("window.EE=[];addEventListener('error',e=>EE.push(e.message));{const l=console.log;console.log=(...a)=>{EE.push(a.join(' '));l(...a)}};1")
     tunggu(12); print("PETA terlihat:", win.occlusionState.contains(.visible), "| layar utama:", js("[Peta.status,D.item[5],'kini '+D.kini,'langit '+Peta.kini(D.kini)].join(' | ')")); foto("peta0")
-    _ = js("document.querySelector('[data-k=cuaca]').click();1"); tunggu(4); print("PETA 4 dtk:", js("Peta.status")); foto("peta1"); tunggu(9); print("PETA 13 dtk:", js("Peta.status")); foto("peta2"); tunggu(14); print("PETA 27 dtk:", js("Peta.status")); foto("peta3")
+    _ = js("document.querySelector('[data-k=cuaca]').click();1"); tunggu(4); print("PETA 4 dtk:", js("Peta.status")); foto("peta1"); tunggu(9); print("PETA 13 dtk:", js("Peta.status"), "| unduhan:", PetaCuaca.catatan); foto("peta2"); tunggu(14); print("PETA 27 dtk:", js("Peta.status")); foto("peta3")
     _ = js("{let n=0;const f=()=>{n++;requestAnimationFrame(f)};f();window.NN=()=>n};1"); tunggu(4); print("PETA fps:", js("NN()/4"))
     _ = js("document.querySelectorAll('#Pt button')[0].click();1"); tunggu(5); foto("peta4"); print("PETA pulau:", js("Peta.status"))
     _ = js("document.querySelectorAll('#Pt button')[2].click();1"); tunggu(2); print("PETA ditutup:", js("Peta.buka+' '+getComputedStyle(document.getElementById('Pt')).visibility")); foto("peta5")

@@ -266,7 +266,7 @@ struct JarvisHome: NSViewRepresentable {
                 kotaTerkirim = k.name
                 PetaCuaca.kota(k) { [weak self] j in
                     guard let s = self else { return }
-                    if let j = j { s.web?.evaluateJavaScript("jarvis.petaKota(\(j))", completionHandler: nil) } else { s.kotaTerkirim = "" }
+                    if let j = j { s.web?.evaluateJavaScript("jarvis.petaKota(\(j));1") { _, e in if let e = e { PetaCuaca.catatan += " js:\(e)" } } } else { s.kotaTerkirim = "" }
                 }
             }
             guard now.timeIntervalSince(petaMinta) > 300 || petaTerbuka && !petaLengkap, let k = PetaCuaca.pusat(p) else { return }

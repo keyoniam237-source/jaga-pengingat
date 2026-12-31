@@ -168,7 +168,7 @@ return{get buka(){return buka},get status(){return[buka,siap,gagal||'-',coba,K&&
   let s=null;DM.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;s=[e.clientX,e.clientY];DM.setPointerCapture(e.pointerId)});DM.addEventListener('pointermove',e=>{if(!s)return;const q=kam.d*.73/H;kam.film=false;kam.tx=cl(kam.tx-(e.clientX-s[0])*q,-600,600);kam.ty=cl(kam.ty+(e.clientY-s[1])*q/cos(kam.pk),-600,600);s=[e.clientX,e.clientY]});DM.addEventListener('pointerup',()=>s=null);DM.addEventListener('pointercancel',()=>s=null)},
  /// c = {nama,lat,lon,suhu,kode,ket,hujanP,awan,angin,arah,lembap,jam:[…]}
  data(c){const p=C;C=c||null;if(!C){if(buka)tutup();return}if(p&&(p.lat!==C.lat||p.lon!==C.lon)){K=null;rd=aw=null;if(buka)siapkan()}if(buka)susunJam()},
- kota(k){K=k;if(siap)pasangKota().then(()=>{if(kam.film)kam.akhir=DEKAT;else if(kam.td===60)kam.td=DEKAT})},
+ kota(k){K=k;if(kam.film)kam.akhir=DEKAT;else if(kam.td===60)kam.td=DEKAT;if(siap)pasangKota().catch(e=>console.log('kota',e.message))},
  langsung(l){L=l;return pasangLangsung()},set kotaLain(v){KM=v},
  /// Langit di layar utama ikut radar: hujan hanya kalau memang sedang hujan
  kini(kode){if(!C||!segar())return kode;return nilaiKini().kode},get radarHujan(){if(!C||!segar())return null;const k=nilaiKini();return k.hujan?k.ket:''}}

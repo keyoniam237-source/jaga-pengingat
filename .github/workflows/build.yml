@@ -25,6 +25,14 @@ jobs:
       - name: Build app universal + DMG
         run: bash build.sh dmg
 
+      - name: Asisten membaca buku lewat aplikasi jadi
+        if: github.ref != 'refs/heads/main'
+        run: |
+          D="$HOME/Library/Application Support/Jagaku/Buku"; mkdir -p "$D"; cp tools/contoh-kitab.pdf "$D/uji.pdf"
+          echo '[{"id":"uji","judul":"Contoh","halaman":3,"ke":0,"warna":0,"dibuka":0}]' > "$D/rak.json"
+          H="$(build/Jagaku.app/Contents/MacOS/JagaTouchBar --kitab cari uji وضوء ماء مستعمل)"; echo "$H"
+          echo "$H" | grep -q "halaman cetak 1 (berkas 2)"; rm -rf "$D"
+
       - name: Pratinjau widget desktop (gambar)
         if: github.ref != 'refs/heads/main'
         continue-on-error: true

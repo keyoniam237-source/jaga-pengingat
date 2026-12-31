@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         wireTouchBar()
         wireTools()
         wireVoice()
+        Kitab.siapkanSemua()
         wireWaktu()
 
         scheduler.onFire = { [weak self] item in self?.fire(item) }
@@ -558,6 +559,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = main
         NSApp.windowsMenu = win
     }
+}
+
+// Dipanggil asisten untuk membaca buku di rak: jawab lalu selesai, tanpa membuka jendela apa pun.
+if let i = CommandLine.arguments.firstIndex(of: "--kitab") {
+    print(Kitab.terminal(Array(CommandLine.arguments.dropFirst(i + 1)))); exit(0)
 }
 
 // Hanya satu Jagaku yang boleh berjalan: dua salinan berarti dua bola, dua pendengar, dan alarm ganda.

@@ -33,7 +33,7 @@ final class RakBuku {
         let j = Self.judul(nama, d.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String), id = UUID().uuidString.lowercased()
         if buku.contains(where: { $0.judul == j && $0.halaman == d.pageCount }) { return "\(j) sudah ada di rak." }
         do { try FileManager.default.copyItem(at: u, to: berkas(id)) } catch { return "\(nama) gagal disalin. Ruang simpan mungkin penuh." }
-        buku.append(Isi(id: id, judul: j, halaman: d.pageCount, warna: buku.count)); simpan()
+        buku.append(Isi(id: id, judul: j, halaman: d.pageCount, warna: buku.count)); simpan(); Kitab.siapkanSemua(self)
         return nil
     }
     static func judul(_ nama: String, _ meta: String?) -> String {
@@ -50,9 +50,14 @@ final class RakBuku {
         guard !j.isEmpty, let i = buku.firstIndex(where: { $0.id == id }) else { return }
         buku[i].judul = String(j.prefix(90)); simpan()
     }
-    func hapus(_ id: String) { buku.removeAll { $0.id == id }; try? FileManager.default.removeItem(at: berkas(id)); simpan() }
+    func hapus(_ id: String) { buku.removeAll { $0.id == id }; try? FileManager.default.removeItem(at: berkas(id)); Kitab.buang(self, id); simpan() }
     var terakhir: Isi? { buku.filter { $0.dibuka > 0 }.max { $0.dibuka < $1.dibuka } ?? buku.last }
+    /// "wa dilatuhu" dan "fikih" tetap ketemu "Al-Fiqh … wa Adillatuhu"
+    private static func longgar(_ s: String) -> String {
+        var h = ""; for c in s.lowercased().replacingOccurrences(of: #"fi[kq]ih|fi[kq]h"#, with: "fiqh", options: .regularExpression) where c.isLetter || c.isNumber { if h.last != c { h.append(c) } }; return h
+    }
     func cari(_ q: String) -> Isi? {
+        let l = Self.longgar(q); if l.count > 5, let b = buku.first(where: { Self.longgar($0.judul).contains(l) }) { return b }
         let k = q.lowercased().split(separator: " ").map(String.init).filter { $0.count > 1 }; guard !k.isEmpty else { return nil }
         let n = buku.map { b -> (Isi, Int) in let j = b.judul.lowercased(); return (b, k.filter { j.contains($0) }.count) }.max { $0.1 < $1.1 }
         return n.flatMap { $0.1 * 2 > k.count ? $0.0 : nil }
@@ -268,10 +273,10 @@ extension AppCommand {
         if cocokPola(t, #"^(aku |saya )?(mau |ingin )?(lanjut|lanjutkan|lanjutin|terusin|teruskan)( aku| saya)? (baca|membaca|bacaan)( buku| novel)?( tadi| ku| kemarin| terakhir)?$"#) {
             guard let b = RakBuku.shared.terakhir else { return kosong }; return buka(b)
         }
-        if cocokPola(t, #"^(buka|tampilkan|lihat|ke) (rak buku|ruang baca|rak|koleksi buku|buku ku|bukuku|buku saya|buku)$"#) {
+        if cocokPola(t, #"^(buka|tampilkan|lihat|ke) (rak buku|rak kitab|ruang baca|rak|koleksi buku|buku ku|bukuku|buku saya|buku)$"#) {
             return Hasil("Ini rak bukumu.", lengkap: true, buka: Page.buku.rawValue, efek: { kirim(.rak) })
         }
-        if let g = grup(t, #"^(?:aku |saya )?(?:mau |ingin )?(?:buka|baca|bacakan|lanjut baca) (?:buku|novel) (.+)$"#), let q = g[1], let b = RakBuku.shared.cari(q) { return buka(b) }
+        if let g = grup(t, #"^(?:aku |saya )?(?:mau |ingin )?(?:buka|baca|bacakan|lanjut baca) (?:buku |novel |kitab |(?=.*dil+atuhu))(.+)$"#), let q = g[1], let b = RakBuku.shared.cari(q) { return buka(b) }
         guard let a = RuangBacaPage.aktif, a.terbuka != nil else { return nil }   // sisanya hanya saat ada buku yang terbuka
         if cocokPola(t, #"^((ke )?(halaman|lembar) (berikutnya|selanjutnya|depan)|(balik|buka)( ke)? halaman( berikutnya| selanjutnya)?|lanjut halaman|berikutnya|selanjutnya)$"#) { return Hasil("Oke.", lengkap: true, efek: { kirim(.balik(1)) }) }
         if cocokPola(t, #"^(((balik |kembali )?ke )?(halaman|lembar) (sebelumnya|sebelum|tadi)|mundur( satu| 1)?( halaman)?|sebelumnya)$"#) { return Hasil("Oke.", lengkap: true, efek: { kirim(.balik(-1)) }) }

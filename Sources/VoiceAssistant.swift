@@ -626,11 +626,12 @@ final class VoiceAssistant: NSObject, ObservableObject {
         if t.lowercased().range(of: #"^(hai|hei|hey|halo|hallo|hi|ya|iya|oke|ok|eh|hmm|jaga)[.,!? ]*$"#, options: .regularExpression) != nil {
             entries.append(Entry(fromUser: false, text: "Ya, Aim?")); listenAfterSpeech = true; selesaiDiam(); return
         }
-        if let q = Self.youtubeQuery(t) {
+        let kitab = Kitab.tanya(t) && !Kitab.punyaTeks().isEmpty   // dijawab dari bukunya, bukan dari jadwal
+        if !kitab, let q = Self.youtubeQuery(t) {
             playYouTube(q)
             return
         }
-        if let h = AppCommand.jalankan(t) {
+        if !kitab, let h = AppCommand.jalankan(t) {
             kartu = h.kartu; susul = h.susul
             entries.append(Entry(fromUser: false, text: h.say))
             listenAfterSpeech = followUp && !h.tutup
@@ -643,7 +644,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
             if h.ucap != nil { selesaiUcap(h.ucap!) } else if h.jawab { selesaiDiam() } else { speak(h.say) }
             return
         }
-        if let done = quickAction(t) {
+        if !kitab, let done = quickAction(t) {
             entries.append(Entry(fromUser: false, text: done))
             notify("Asisten", done, "arrow.up.forward.app")
             listenAfterSpeech = followUp
@@ -655,7 +656,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         if Self.isApproval(t) && hasSession {
             run(prompt: "Pemilik bilang acc. Terbitkan perubahan yang tadi: commit kalau belum, lalu git push ke cabang utama repo yang diubah. Laporkan singkat apa yang sudah terbit.", allowPush: true)
         } else {
-            if lanjutan, Date().timeIntervalSince(claudeTerakhir) > 90 {
+            if lanjutan, !kitab, Date().timeIntervalSince(claudeTerakhir) > 90 {
                 entries.append(Entry(fromUser: false, text: "Belum kutangkap. Ulangi, atau awali dengan Hai Jaga."))
                 listenAfterSpeech = lanjutSampai.timeIntervalSinceNow > 3
                 selesaiDiam()
@@ -713,10 +714,11 @@ final class VoiceAssistant: NSObject, ObservableObject {
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
 
         var args: [String] = ["-p", prompt, "--permission-mode", "acceptEdits",
-                              "--append-system-prompt", Self.systemPrompt + (macControl ? "\n" + Self.macPrompt : "") + languageRule + Self.bekal()]
+                              "--append-system-prompt", Self.systemPrompt + (macControl ? "\n" + Self.macPrompt : "") + languageRule + Self.bekal() + Kitab.bekal()]
         if hasSession { args.append("--continue") }
         if macControl { args.append("--add-dir"); args.append(NSHomeDirectory()) }
         var tools = Self.baseTools
+        if !Kitab.punyaTeks().isEmpty { args += ["--add-dir", Kitab.folder(.shared).path]; tools.append("Bash(\(Kitab.alat) --kitab:*)") }
         if macControl { tools += Self.macTools }
         if allowPush { tools.append("Bash(git push:*)") }
         args.append("--allowedTools"); args.append(contentsOf: tools)

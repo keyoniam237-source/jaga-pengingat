@@ -348,6 +348,21 @@ func semuaHalaman() {
         for (k, v) in simpanan { UserDefaults.standard.set(v, forKey: k) }
         let lain = RakBuku(folder: f); print("BUKU dibaca ulang", lain.buku.map { "\($0.judul) \($0.ke)/\($0.halaman)" }, lain.cari("lentera pulau")?.judul ?? "-"); potret("buku3"); w.orderOut(nil); w.contentView = nil
     }
+    // asisten menjawab dari isi buku: teks bawaan PDF, pencarian Arab, dan pertanyaan mana yang masuk ke kitab
+    do {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("kitab-uji"); try? FileManager.default.removeItem(at: f)
+        let rak = RakBuku(folder: f); print("KITAB tambah:", rak.tambah(URL(fileURLWithPath: "tools/contoh-kitab.pdf")) ?? "ok", rak.tambah(URL(fileURLWithPath: "tools/contoh-buku.pdf")) ?? "ok"); tunggu(3)
+        let id = rak.buku[0].id
+        for b in rak.buku { print("KITAB teks", b.judul, Kitab.info(rak, b.id).map { "\($0)" } ?? "-") }
+        print("KITAB cari arab\n" + Kitab.terminal(["cari", id, "وضوء", "ماء", "مستعمل"], rak)); print("KITAB cari nihil:", Kitab.terminal(["cari", id, "زكاة"], rak))
+        print("KITAB baca\n" + Kitab.terminal(["baca", id, "2", "99"], rak)); print("KITAB gambar:", Kitab.terminal(["gambar", id, "2"], rak)); print("KITAB salah:", Kitab.terminal(["baca", "../x", "1"], rak))
+        for q in ["wa adillatuhu", "wadilatuhu", "fikih"] { print("KITAB judul", q, "→", rak.cari(q)?.judul ?? "-") }
+        print("KITAB bekal\n" + Kitab.bekal(rak))
+        let ya = ["Apa hukum wudhu pakai kopi?", "menurut wadilatuhu air liur anjing najis nggak", "Sahkah sholat tanpa menghadap kiblat", "apa yang membatalkan wudhu", "gimana cara tayamum", "jelaskan mandi wajib dari kitab"]
+        let tidak = ["jam berapa sholat ashar", "ingatkan aku mandi wajib jam 5", "jadwal hari ini apa", "buka kitab wa adillatuhu", "sholat berikutnya kapan", "tambah tugas beli air galon", "bagaimana pengeluaranku bulan ini", "putar lagu azan"]
+        print("KITAB tanya salah:", ya.filter { !Kitab.tanya($0) }, tidak.filter { Kitab.tanya($0) })
+        rak.hapus(id); tunggu(1); print("KITAB terhapus:", !FileManager.default.fileExists(atPath: Kitab.folder(rak, id).path))
+    }
     // gelas air, misi, dan notifikasi kristal
     do {
         func R(_ h: Int, _ m: Int, _ t: String, _ p: String = "") -> Reminder { Reminder(hour: h, minute: m, emoji: t.hasPrefix("Minum") ? "💧" : "🍽️", title: t, message: p) }

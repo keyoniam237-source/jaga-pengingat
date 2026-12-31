@@ -109,7 +109,7 @@ extension AppCommand {
             for i in SunnahPlan.info { guard let isi = SunnahHadis.semua[i.id] else { continue }
                 for k in isi.k {
                     let nm = (i.id + " " + i.name).lowercased().replacingOccurrences(of: "salat", with: "sholat"), jd = k.title.lowercased().replacingOccurrences(of: "salat", with: "sholat"), tx = k.text.lowercased().replacingOccurrences(of: "salat", with: "sholat")
-                    let n = q.reduce(0) { $0 + (nm.contains($1) ? 4 : 0) + (jd.contains($1) ? 3 : 0) + (tx.contains($1) ? 1 : 0) }
+                    let n = q.reduce(0) { $0 + (i.id == $1 ? 6 : 0) + (nm.contains($1) ? 4 : 0) + (jd.contains($1) ? 3 : 0) + (tx.contains($1) ? 1 : 0) }
                     if n > (pilih?.nilai ?? 0), q.allSatisfy({ nm.contains($0) || jd.contains($0) || tx.contains($0) }) { pilih = (n, i.name, k) }
                 }
             }

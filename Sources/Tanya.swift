@@ -57,7 +57,7 @@ extension AppCommand {
 
         if cocokPola(t, #"^(bantuan|help|kamu bisa apa.*|bisa apa.*|apa yang bisa kamu.*|contoh perintah.*)$"#) {
             return kartu(Kartu(judul: "Bilang saja", sub: "Awali dengan Hai Jaga", jenis: "rinci", baris: [
-                ["jadwal besok apa, jam 4 sore ada apa", "Jadwal", ""], ["gerakan gym hari ini apa, jadwal gym seminggu", "Latihan", ""], ["menu makan besok apa, makan siang apa", "Makan", ""],
+                ["jadwal besok apa, jam 4 sore ada apa", "Jadwal", ""], ["baca semua di layar, kalender bulan depan, hadis sekarang", "Layar", ""], ["gerakan gym hari ini apa, jadwal gym seminggu", "Latihan", ""], ["menu makan besok apa, makan siang apa", "Makan", ""],
                 ["belanja Sabtu apa aja, centang tempe", "Belanja", ""], ["bulan ini habis berapa, catat ngopi 25 ribu", "Uang", ""], ["jadwal sholat besok, puasa berikutnya kapan", "Ibadah", ""], ["geser gym besok ke jam 5 sore, batalkan", "Ubah", ""]]))
         }
 
@@ -291,6 +291,6 @@ extension AppCommand {
         let l = c.gymLogs.filter { $0.type == "body" }.sorted { $0.date > $1.date }.prefix(6).map { "\($0.date) \(angkaId($0.weight)) kg pinggang \(angkaId($0.waist))" }
         if !l.isEmpty { o.append("BADAN: tinggi \(angkaId(c.body.height)) cm; " + l.joined(separator: " | ")) }
         if !c.homework.isEmpty { o.append("PR/UJIAN: " + c.homework.filter { !$0.done }.prefix(20).map { "\($0.subject) \($0.title) (\($0.due))" }.joined(separator: " | ")) }
-        return String(o.joined(separator: "\n").prefix(14000))
+        return bekalLayar(c, now) + "\n" + String(o.joined(separator: "\n").prefix(14000))
     }
 }

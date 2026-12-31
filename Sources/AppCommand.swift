@@ -357,6 +357,7 @@ enum AppCommand {
         if let h = perintahHP(t) { return h }
         if let h = perintahMisi(c, t, now) { return h }
         if let h = perintahBuku(t) { return h }
+        if let h = perintahDasbor(c, t, now) { return h }
         if let h = perintahCuaca(c, t, now) { return h }
         if let h = perintahGerakan(c, t, now) { return h }
         if cocokPola(t, #"^((ya )?(sudah selesai|udah selesai|sudah|udah|cukup|selesai|stop|diam|makasih|terima kasih|nggak jadi|gak jadi|ga jadi|enggak jadi|tidak jadi|nggak ada|tidak ada)( cukup| itu| aja| saja| dulu| ya| jaga| jagaku)*)$"#) {

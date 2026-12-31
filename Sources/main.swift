@@ -141,6 +141,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         VoiceAssistant.shared.onStatus = { [weak self] title, detail, symbol in
             self?.touchBar.show(Banner(kind: .info, title: title, detail: detail, duration: 6, symbol: symbol))
         }
+        AppCommand.agendaLayar = { [weak self] d in self?.scheduler.agenda(for: d) ?? [] }
+        AppCommand.sholatBerikut = { [weak self] in self?.scheduler.nextPrayer() }
         AppCommand.sinkron = { [weak self] in self?.sync.syncNow() }
         AppCommand.fokus = { [weak self] on in
             guard let self = self else { return }

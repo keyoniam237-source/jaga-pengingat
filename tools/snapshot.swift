@@ -544,10 +544,33 @@ func ujiKitab() {
     }
 }
 
+// asisten membaca layar "Semua menu": kalender, agenda, tugas, hadis
+@available(macOS 13.0, *)
+@MainActor
+func ujiDasbor() {
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    let cal = Calendar.current; var x = cal.dateComponents([.year, .month, .day], from: Date()); x.year = 2026; x.month = 12; x.day = 31; x.hour = 19; x.minute = 28
+    let now = cal.date(from: x)!
+    var c = AppConfig(); c.prayer.city = "Surakarta"; c.prayer.latitude = -7.5755; c.prayer.longitude = 110.8243
+    func alarm(_ t: String, _ h: Int, _ m: Int, _ d: String?) -> Reminder { var r = Reminder(); r.title = t; r.hour = h; r.minute = m; r.enabled = true; r.date = d; r.days = [1, 2, 3, 4, 5, 6, 7]; return r }
+    c.reminders = [alarm("Makan malam", 20, 0, nil), alarm("Tidur", 22, 30, nil), alarm("Bangun tidur", 4, 30, nil), alarm("Mulai antar camilan ke toko", 9, 0, "2027-01-02"), alarm("Rapat dengan Mas Seno", 13, 0, "2027-02-10")]
+    AppCommand.tambahTugas(&c, "Hubungi 7 coffee shop", due: "2027-01-02", penting: true); AppCommand.tambahTugas(&c, "Beli kresek", due: "", penting: false)
+    func tulis(_ h: AppCommand.Hasil?) -> String { h.map { h in ([h.kartu].compactMap { $0 } + h.susul).map { "[\($0.jenis)] \($0.judul) — \($0.sub) :: " + $0.baris.map { $0.filter { !$0.isEmpty }.joined(separator: " · ") }.joined(separator: " | ") }.joined(separator: "\n        ") } ?? "→ Claude" }
+    for q in ["baca semua yang ada di layar", "cek layar belakang ada apa aja", "cek kalender", "kalender bulan depan", "kalender Februari", "kalender tanggal 2 Januari", "agenda hari ini apa aja", "agenda besok", "ada berapa agenda lagi hari ini", "hadis hari ini apa", "bacakan hadis yang di layar", "hadis tentang makan", "hadis sebelum tidur", "hadis jual beli", "tanggal hijriah hari ini", "tugas aku apa aja", "jadwal bulan depan apa aja",
+              "masukkan rapat ke kalender besok jam 9", "buka beranda", "jadwal hari ini", "sunnah hari ini", "lihat semua", "ada tanggal merah nggak bulan depan"] {
+        var k = c; print("DASBOR", q, "\n        " + tulis(AppCommand.olah(&k, q, now: now)))
+    }
+    print("DASBOR bekal\n" + AppCommand.ringkasan(c, now: now).prefix(3500))
+    let semua = SunnahPlan.info.flatMap { i in (SunnahHadis.semua[i.id]?.k ?? []).map { AppCommand.kartuHadis($0, i.name) } }; print("DASBOR hadis", semua.count)
+    _ = tunggu
+}
+
 @main
 struct SnapMain {
     @MainActor static func main() {
         if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "kitab" { setvbuf(stdout, nil, _IONBF, 0); ujiKitab(); return }
+            if ProcessInfo.processInfo.environment["SNAP"] == "dasbor" { setvbuf(stdout, nil, _IONBF, 0); ujiDasbor(); return }
             if ProcessInfo.processInfo.environment["SNAP"] == "halaman" { setvbuf(stdout, nil, _IONBF, 0); semuaHalaman(); return }
             setvbuf(stdout, nil, _IONBF, 0); klikSemua(); jarvis(); menuSnap(); ibadah(); run() }
     }

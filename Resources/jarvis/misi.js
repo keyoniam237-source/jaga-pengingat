@@ -55,7 +55,7 @@ return{pasang(sebelum,f){document.head.append(css);sebelum.before(DM);document.b
  data(a,t){const l=D;let naik=0;D=a;for(const g of D.gelas){const o=l.gelas.find(x=>x.id===g.id);if(o&&g.isi>o.isi){fokus=g.id;fokusT=t+6.5;g.p0=0;naik=1}if(LV[g.id]===undefined)LV[g.id]=g.isi/g.target}N.hidden=!D.semua;susunGelas();if(buka==='misi')susunMisi();return naik},
  get d(){return D},
  kepala(j){const a=D.gelas.reduce((s,g)=>s+Math.min(g.isi,g.target),0),b=D.gelas.reduce((s,g)=>s+g.target,0);return j==='gelas'?['Minum air',`${rb(a)} dari ${rb(b)} ml hari ini`]:['Misi hari ini',`${D.selesai} dari ${D.semua} selesai`]},
- beres:k=>!!D.beres[k],
+ beres:k=>!!D.beres[k],tuntas:k=>!!(D.tuntas&&D.tuntas[k]),
  gambar(t,kartu,C,diam){const j=kartu&&(kartu.jenis==='gelas'||kartu.jenis==='misi')?kartu.jenis:null,dt=cl(t-tl,0,.1);tl=t;
   const al={};for(const g of D.gelas){const s=g.isi/g.target,v=LV[g.id],d=s-v;const k=d>0?Math.min(d,dt*Math.max(.16,Math.min(.42,d*1.3))):d*Math.min(1,dt*5);LV[g.id]=Math.abs(d)<.0015?s:v+k;al[g.id]=d>.012;if(LV[g.id]>=.995&&!g.p0)g.p0=t;g.p=LV[g.id]>=.995?(t-(g.p0||t))/.6+.01:0}
   if(j!==buka){buka=j;t0=t;if(j){DG.style.display=j==='gelas'?'':'none';DD.style.display=j==='misi'?'':'none';if(j==='misi'){DD.dataset.k='';susunMisi()}}}

@@ -426,7 +426,7 @@ func petaCuaca() {
     _ = js("document.querySelectorAll('#Pt button')[0].click();1"); tunggu(5); foto("peta4"); print("PETA pulau:", js("Peta.status"))
     _ = js("document.querySelectorAll('#Pt button')[2].click();1"); tunggu(2); print("PETA ditutup:", js("Peta.buka+' '+getComputedStyle(document.getElementById('Pt')).visibility")); foto("peta5")
     if let h = AppCommand.jalankan("cuaca sekarang gimana") { print("PETA suara:", h.say, h.kartu?.jenis ?? "-"); VoiceAssistant.shared.kartu = h.kartu; VoiceAssistant.shared.entries.append(.init(fromUser: false, text: h.say)); VoiceAssistant.shared.objectWillChange.send(); tunggu(3); print("PETA lewat suara:", js("Peta.buka")) }
-    print("PETA kesalahan:", js("JSON.stringify(EE)"))
+    print("PETA kesalahan:", js("JSON.stringify(EE)"), "bola", js("[!!B3,window.G3||''].join(' ')"), js("(()=>{const c=document.createElement('canvas'),g=c.getContext('webgl2');if(!g)return 'nihil';const e=g.getExtension('WEBGL_debug_renderer_info');return [g.isContextLost(),g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER),g.getParameter(g.MAX_TEXTURE_SIZE)].join(' ')})()"))
 }
 
 @available(macOS 13.0, *)

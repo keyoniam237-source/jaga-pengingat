@@ -1,0 +1,41 @@
+nusantara 717 KB
+solo 1179 KB {'b': 792, 's': 1333, 'k': 37403, 'rel': 293, 'sungai': 271, 'air': 38, 'taman': 68, 'landas': 1, 'batas': 0} 540 tempat puncak 3220.3047672628845
+yogyakarta 1241 KB {'b': 1082, 's': 1776, 'k': 41548, 'rel': 227, 'sungai': 376, 'air': 284, 'taman': 552, 'landas': 1, 'batas': 0} 487 tempat puncak 3274.096747191479
+semarang 945 KB {'b': 1035, 's': 1039, 'k': 28077, 'rel': 202, 'sungai': 72, 'air': 294, 'taman': 297, 'landas': 1, 'batas': 0} 472 tempat puncak 3271.9626371726818
+jakarta 1995 KB {'b': 7160, 's': 6741, 'k': 72088, 'rel': 1022, 'sungai': 435, 'air': 516, 'taman': 692, 'landas': 2, 'batas': 0} 567 tempat puncak 3007.0086210530776
+surabaya 927 KB {'b': 2017, 's': 2292, 'k': 29622, 'rel': 392, 'sungai': 258, 'air': 922, 'taman': 249, 'landas': 0, 'batas': 0} 364 tempat puncak 3300.6913808432446
+bandung 1680 KB {'b': 2665, 's': 2644, 'k': 53553, 'rel': 369, 'sungai': 307, 'air': 302, 'taman': 537, 'landas': 2, 'batas': 0} 701 tempat puncak 2999.523902655512
+denpasar-bali 899 KB {'b': 766, 's': 1726, 'k': 37072, 'rel': 0, 'sungai': 82, 'air': 128, 'taman': 53, 'landas': 1, 'batas': 0} 259 tempat puncak 2966.4515998419656
+mataram-lombok 505 KB {'b': 380, 's': 671, 'k': 14418, 'rel': 0, 'sungai': 81, 'air': 44, 'taman': 79, 'landas': 1, 'batas': 0} 360 tempat puncak 3622.7851566919035
+pekanbaru 960 KB {'b': 753, 's': 1528, 'k': 27785, 'rel': 0, 'sungai': 39, 'air': 204, 'taman': 94, 'landas': 1, 'batas': 0} 122 tempat puncak 1255.955927688627
+total 11928
+drwxr-xr-x  2 runner runner    4096 Dec 31 14:53 .
+drwxrwxrwt 12 root   root      4096 Dec 31 14:49 ..
+-rw-r--r--  1 runner runner  413339 Dec 31 14:53 awan.png
+-rw-r--r--  1 runner runner 1721250 Dec 31 14:52 bandung.json
+-rw-r--r--  1 runner runner  920601 Dec 31 14:52 denpasar-bali.json
+-rw-r--r--  1 runner runner 2043597 Dec 31 14:51 jakarta.json
+-rw-r--r--  1 runner runner    1500 Dec 31 14:53 log.txt
+-rw-r--r--  1 runner runner  517469 Dec 31 14:53 mataram-lombok.json
+-rw-r--r--  1 runner runner  734237 Dec 31 14:50 nusantara.jpg
+-rw-r--r--  1 runner runner  983191 Dec 31 14:53 pekanbaru.json
+-rw-r--r--  1 runner runner   76014 Dec 31 14:53 r-6-50-32.png
+-rw-r--r--  1 runner runner    6163 Dec 31 14:53 r-6-50-33.png
+-rw-r--r--  1 runner runner    1096 Dec 31 14:53 r-6-50-34.png
+-rw-r--r--  1 runner runner   67809 Dec 31 14:53 r-6-51-32.png
+-rw-r--r--  1 runner runner   43776 Dec 31 14:53 r-6-51-33.png
+-rw-r--r--  1 runner runner    1096 Dec 31 14:53 r-6-51-34.png
+-rw-r--r--  1 runner runner   17283 Dec 31 14:53 r-6-52-32.png
+-rw-r--r--  1 runner runner   25145 Dec 31 14:53 r-6-52-33.png
+-rw-r--r--  1 runner runner    1096 Dec 31 14:53 r-6-52-34.png
+-rw-r--r--  1 runner runner   59244 Dec 31 14:53 r-7-102-66.png
+-rw-r--r--  1 runner runner    1096 Dec 31 14:53 r-7-102-67.png
+-rw-r--r--  1 runner runner   57873 Dec 31 14:53 r-7-103-66.png
+-rw-r--r--  1 runner runner    8736 Dec 31 14:53 r-7-103-67.png
+-rw-r--r--  1 runner runner   24183 Dec 31 14:53 r-7-104-66.png
+-rw-r--r--  1 runner runner   17363 Dec 31 14:53 r-7-104-67.png
+-rw-r--r--  1 runner runner     818 Dec 31 14:53 rv.json
+-rw-r--r--  1 runner runner  968628 Dec 31 14:51 semarang.json
+-rw-r--r--  1 runner runner 1208112 Dec 31 14:50 solo.json
+-rw-r--r--  1 runner runner  949523 Dec 31 14:52 surabaya.json
+-rw-r--r--  1 runner runner 1271153 Dec 31 14:50 yogyakarta.json

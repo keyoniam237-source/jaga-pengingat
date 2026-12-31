@@ -57,7 +57,7 @@ final class RakBuku {
         var h = ""; for c in s.lowercased().replacingOccurrences(of: #"fi[kq]ih|fi[kq]h"#, with: "fiqh", options: .regularExpression) where c.isLetter || c.isNumber { if h.last != c { h.append(c) } }; return h
     }
     func cari(_ q: String) -> Isi? {
-        let l = Self.longgar(q); if l.count > 5, let b = buku.first(where: { Self.longgar($0.judul).contains(l) }) { return b }
+        let l = Self.longgar(q); if l.count > 3, let b = buku.first(where: { Self.longgar($0.judul).contains(l) }) { return b }
         let k = q.lowercased().split(separator: " ").map(String.init).filter { $0.count > 1 }; guard !k.isEmpty else { return nil }
         let n = buku.map { b -> (Isi, Int) in let j = b.judul.lowercased(); return (b, k.filter { j.contains($0) }.count) }.max { $0.1 < $1.1 }
         return n.flatMap { $0.1 * 2 > k.count ? $0.0 : nil }

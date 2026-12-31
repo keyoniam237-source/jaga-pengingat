@@ -1,0 +1,11 @@
+name: Cek data peta
+on: { push: { branches: [peta-uji] } }
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/h && bash cek.sh /tmp/h 2>&1 | tee /tmp/h/log.txt; cd /tmp/h && git init -q -b peta-hasil && git add -A && git -c user.name=uji -c user.email=uji@example.com commit -qm hasil && git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} peta-hasil

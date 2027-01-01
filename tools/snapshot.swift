@@ -400,6 +400,35 @@ func semuaHalaman() {
     _ = js("document.body.click();1"); tunggu(1); print("LAPORAN ditutup:", js("(kartu?kartu.judul:'-')+' '+antre.length+' '+urut.length"))
 }
 
+/// Peta cuaca dengan data sungguhan: BMKG, radar, satelit, dan peta kota yang diunduh saat itu juga
+@available(macOS 13.0, *)
+@MainActor
+func petaCuaca() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
+    _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true)
+    let store = Store.shared, sched = Scheduler(store: store), acts = AppActions()
+    acts.agendaFor = { sched.agenda(for: $0) }; acts.nextPrayer = { sched.nextPrayer() }
+    var ps = PrayerSettings(); if let k = CityPreset.all.first(where: { $0.name == "Solo" }) { ps.city = "Solo"; ps.latitude = k.lat; ps.longitude = k.lon }; store.config.prayer = ps
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
+    print("PETA cuaca:", Cuaca.tersimpan(ps).flatMap { Cuaca.peta($0, ps, Date()) } as Any)
+    let hv = NSHostingView(rootView: JarvisHome(store: store, actions: acts, buka: { _ in }, menu: { }).frame(width: 1440, height: 860))
+    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 860), styleMask: [.titled], backing: .buffered, defer: false); win.contentView = hv; win.makeKeyAndOrderFront(nil); win.orderFrontRegardless()
+    func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }
+    tunggu(5); guard let w = cari(hv) else { print("PETA: web tidak ada"); return }
+    func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(12); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
+    func foto(_ n: String) { if let c = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: c).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) } }
+    _ = js("window.EE=[];addEventListener('error',e=>EE.push(e.message));{const l=console.log;console.log=(...a)=>{EE.push(a.join(' '));l(...a)}};1")
+    tunggu(12); print("PETA terlihat:", win.occlusionState.contains(.visible), "| layar utama:", js("[Peta.status,D.item[5],'kini '+D.kini,'langit '+Peta.kini(D.kini)].join(' | ')")); foto("peta0")
+    _ = js("document.querySelector('[data-k=cuaca]').click();1"); tunggu(4); print("PETA 4 dtk:", js("Peta.status")); foto("peta1"); tunggu(9); print("PETA 13 dtk:", js("Peta.status"), "| unduhan:", PetaCuaca.catatan); foto("peta2"); tunggu(14); print("PETA 27 dtk:", js("Peta.status")); foto("peta3")
+    _ = js("{let n=0;const f=()=>{n++;requestAnimationFrame(f)};f();window.NN=()=>n};1"); tunggu(4); print("PETA fps:", js("NN()/4"))
+    _ = js("document.querySelectorAll('#Pt button')[0].click();1"); tunggu(5); foto("peta4"); print("PETA pulau:", js("Peta.status"))
+    _ = js("document.querySelectorAll('#Pt button')[2].click();1"); tunggu(2); print("PETA ditutup:", js("Peta.buka+' '+getComputedStyle(document.getElementById('Pt')).visibility")); foto("peta5")
+    if let h = AppCommand.jalankan("cuaca sekarang gimana") { print("PETA suara:", h.say, h.kartu?.jenis ?? "-"); VoiceAssistant.shared.kartu = h.kartu; VoiceAssistant.shared.entries.append(.init(fromUser: false, text: h.say)); VoiceAssistant.shared.objectWillChange.send(); tunggu(3); print("PETA lewat suara:", js("Peta.buka")) }
+    print("PETA kesalahan:", js("JSON.stringify(EE)"), "bola", js("[!!B3,window.G3||''].join(' ')"), js("(()=>{const c=document.createElement('canvas'),g=c.getContext('webgl2');if(!g)return 'nihil';const e=g.getExtension('WEBGL_debug_renderer_info');return [g.isContextLost(),g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER),g.getParameter(g.MAX_TEXTURE_SIZE)].join(' ')})()"))
+}
+
 @available(macOS 13.0, *)
 @MainActor
 func jarvis() {
@@ -557,7 +586,7 @@ func ujiDasbor() {
     c.reminders = [alarm("Makan malam", 20, 0, nil), alarm("Tidur", 22, 30, nil), alarm("Bangun tidur", 4, 30, nil), alarm("Mulai antar camilan ke toko", 9, 0, "2027-01-02"), alarm("Rapat dengan Mas Seno", 13, 0, "2027-02-10")]
     AppCommand.tambahTugas(&c, "Hubungi 7 coffee shop", due: "2027-01-02", penting: true); AppCommand.tambahTugas(&c, "Beli kresek", due: "", penting: false)
     func tulis(_ h: AppCommand.Hasil?) -> String { h.map { h in ([h.kartu].compactMap { $0 } + h.susul).map { "[\($0.jenis)] \($0.judul) — \($0.sub) :: " + $0.baris.map { $0.filter { !$0.isEmpty }.joined(separator: " · ") }.joined(separator: " | ") }.joined(separator: "\n        ") } ?? "→ Claude" }
-    for q in ["baca semua yang ada di layar", "cek layar belakang ada apa aja", "cek kalender", "kalender bulan depan", "kalender Februari", "kalender tanggal 2 Januari", "agenda hari ini apa aja", "agenda besok", "ada berapa agenda lagi hari ini", "hadis hari ini apa", "bacakan hadis yang di layar", "hadis tentang makan", "hadis sebelum tidur", "hadis jual beli", "tanggal hijriah hari ini", "tugas aku apa aja", "jadwal bulan depan apa aja",
+    for q in ["baca semua yang ada di layar", "cek layar belakang ada apa aja", "cek kalender", "kalender bulan depan", "kalender Februari", "kalender tanggal 2 Januari", "agenda hari ini apa aja", "agenda besok", "ada berapa agenda lagi hari ini", "hadis hari ini apa", "bacakan hadis yang di layar", "hadis tentang makan", "hadis sebelum tidur", "hadis jual beli", "tampilkan doa kemudahan", "doa biar usaha lancar", "doa yang tadi", "doa keluar rumah", "doa naik pesawat", "hadis kerja", "tanggal hijriah hari ini", "tugas aku apa aja", "jadwal bulan depan apa aja",
               "masukkan rapat ke kalender besok jam 9", "buka beranda", "jadwal hari ini", "sunnah hari ini", "lihat semua", "ada tanggal merah nggak bulan depan"] {
         var k = c; print("DASBOR", q, "\n        " + tulis(AppCommand.olah(&k, q, now: now)))
     }
@@ -569,6 +598,7 @@ func ujiDasbor() {
 @main
 struct SnapMain {
     @MainActor static func main() {
+        if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "peta" { setvbuf(stdout, nil, _IONBF, 0); petaCuaca(); return }
         if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "kitab" { setvbuf(stdout, nil, _IONBF, 0); ujiKitab(); return }
             if ProcessInfo.processInfo.environment["SNAP"] == "dasbor" { setvbuf(stdout, nil, _IONBF, 0); ujiDasbor(); return }
             if ProcessInfo.processInfo.environment["SNAP"] == "halaman" { setvbuf(stdout, nil, _IONBF, 0); semuaHalaman(); return }

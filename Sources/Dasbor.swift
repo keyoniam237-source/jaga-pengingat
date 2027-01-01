@@ -67,7 +67,7 @@ extension AppCommand {
     /// Hadis tampil utuh dengan teks Arabnya; tidak ada kata yang diubah atau dipotong
     static func kartuHadis(_ k: SunnahKartu, _ slot: String) -> Kartu {
         func satu(_ s: String) -> String { s.split(whereSeparator: { $0 == " " || $0 == "\n" }).joined(separator: " ") }
-        return Kartu(judul: k.title, sub: [slot, k.src].filter { !$0.isEmpty }.joined(separator: ", "), jenis: "bacaan", baris: [[satu(k.text), satu(k.ar ?? ""), ""]])
+        return Kartu(judul: k.title, sub: [slot, k.src].filter { !$0.isEmpty }.joined(separator: ", "), jenis: "bacaan", baris: [[satu(k.text), satu(k.ar ?? ""), satu(k.latin ?? "")]])
     }
     private static func jawabHadis(_ k: SunnahKartu, _ slot: String) -> Hasil {
         var h = kartu(kartuHadis(k, slot), "\(k.title). \(k.text) (\(k.src))"); h.lengkap = false; return h
@@ -98,19 +98,21 @@ extension AppCommand {
         func utuh(_ k: Kartu) -> Hasil { var h = kartu(k); h.lengkap = false; return h }   // kalimatnya mungkin masih berlanjut ("kalender … bulan depan")
 
         // hadis: yang sedang tampil, atau menurut kegiatan ("hadis sebelum tidur")
-        if ada(t, "hadis|hadist|hadits|hadith") {
-            let q = buang(t, #"(^|\s)(hadis|hadist|hadits|hadith|apa|aja|saja|ada|yang|di|dari|untuk|buat|tentang|soal|saat|waktu|ini|sekarang|hari|nya|itu|bacakan|bacain|baca|bacaan|tampilkan|tampilin|lihat|cek|buka|cari|carikan|sebutkan|jelaskan|isi|layar|lain|lagi|sebelum|mau|ketika|kalau|jagaku|dong|semua|sunnah)(?=\s|$)"#).split(separator: " ").map(String.init)
-            if q.isEmpty {
+        let doa = ada(t, "doa|doanya|doaku")   // doa = kartu yang punya bacaan latin
+        if ada(t, "hadis|hadist|hadits|hadith") || doa {
+            let q = buang(t, #"(^|\s)(hadis|hadist|hadits|hadith|doa|doanya|doaku|biar|agar|supaya|minta|tadi|hafalin|menghafal|hafalan|aku|mau|memulai|mulai|apa|aja|saja|ada|yang|di|dari|untuk|buat|tentang|soal|saat|waktu|ini|sekarang|hari|nya|itu|bacakan|bacain|baca|bacaan|tampilkan|tampilin|lihat|cek|buka|cari|carikan|sebutkan|jelaskan|isi|layar|lain|lagi|sebelum|mau|ketika|kalau|jagaku|dong|semua|sunnah)(?=\s|$)"#).split(separator: " ").map { ["lancar", "dilancarkan", "kemudahan", "dimudahkan", "dipermudah", "gampang", "mudahkan", "kelancaran"].contains(String($0)) ? "mudah" : String($0) }
+            let cariKata = doa && q.isEmpty ? ["mudah"] : q
+            if cariKata.isEmpty {
                 let geser = ada(t, "lain|lagi") ? 180.0 * Double(1 + Int(now.timeIntervalSince1970) % 7) : 0
                 guard let s = SunnahHadis.sekarang(now.addingTimeInterval(geser), settings: c.prayer) else { return utuh(Kartu(judul: "Hadis", sub: "Data hadis tidak bisa dibuka")) }
                 return jawabHadis(s.kartu, s.slot.name)
             }
             var pilih: (nilai: Int, slot: String, k: SunnahKartu)?
             for i in SunnahPlan.info { guard let isi = SunnahHadis.semua[i.id] else { continue }
-                for k in isi.k {
-                    let nm = (i.id + " " + i.name).lowercased().replacingOccurrences(of: "salat", with: "sholat"), jd = k.title.lowercased().replacingOccurrences(of: "salat", with: "sholat"), tx = k.text.lowercased().replacingOccurrences(of: "salat", with: "sholat")
-                    let n = q.reduce(0) { $0 + (i.id == $1 ? 6 : 0) + (nm.contains($1) ? 4 : 0) + (jd.contains($1) ? 3 : 0) + (tx.contains($1) ? 1 : 0) }
-                    if n > (pilih?.nilai ?? 0), q.allSatisfy({ nm.contains($0) || jd.contains($0) || tx.contains($0) }) { pilih = (n, i.name, k) }
+                for k in isi.k where !doa || !(k.latin ?? "").isEmpty {
+                    let nm = (i.id + " " + i.name).lowercased().replacingOccurrences(of: "salat", with: "sholat"), jd = k.title.lowercased().replacingOccurrences(of: "salat", with: "sholat"), tx = (k.text + " " + k.inti).lowercased().replacingOccurrences(of: "salat", with: "sholat")
+                    let n = cariKata.reduce(0) { $0 + (i.id == $1 ? 6 : 0) + (nm.contains($1) ? 4 : 0) + (jd.contains($1) ? 3 : 0) + (tx.contains($1) ? 1 : 0) }
+                    if n > (pilih?.nilai ?? 0), cariKata.allSatisfy({ nm.contains($0) || jd.contains($0) || tx.contains($0) }) { pilih = (n, i.name, k) }
                 }
             }
             return pilih.map { jawabHadis($0.k, $0.slot) }   // tidak ada di Jagaku: diteruskan ke Claude

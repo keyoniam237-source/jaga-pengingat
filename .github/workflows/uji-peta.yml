@@ -1,0 +1,33 @@
+name: Uji peta cuaca
+on:
+  push:
+    branches: [uji-peta]
+concurrency:
+  group: uji-peta
+  cancel-in-progress: true
+jobs:
+  tampilan:
+    runs-on: macos-15
+    timeout-minutes: 14
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Periksa untuk macOS 12
+        run: |
+          xcrun swiftc -typecheck -swift-version 5 -target $(uname -m)-apple-macos12.0 -import-objc-header Sources/TouchBarPrivate.h Sources/*.swift 2>&1 | grep -E "error" | head -40 || true
+      - name: Potret
+        run: |
+          mkdir -p build/snap build/snapshots
+          xcrun swiftc -Onone -swift-version 5 -target $(uname -m)-apple-macos13 -parse-as-library -module-name Snap \
+            -import-objc-header Sources/TouchBarPrivate.h $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift -lsqlite3 \
+            -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -framework Speech -framework AVFoundation -framework Carbon -framework WebKit -o build/snap/snap 2>&1 | grep -A4 "error:" | head -60 || true
+          TZ=Asia/Jakarta SNAP=peta ./build/snap/snap
+      - name: Cakupan radar
+        run: |
+          for q in 'jawa 7 103 66' 'sahara 7 66 55' 'samudra 7 90 75' 'jerman 7 67 43' 'papua 7 113 65' 'makassar 7 106 65'; do set -- $q; curl -sS https://tilecache.rainviewer.com/v2/coverage/0/256/$2/$3/$4/0/0_0.png -o c.png; echo "PETA cakupan $1 $(python3 -c "import sys;d=open('c.png','rb').read();import zlib,hashlib;print(len(d),hashlib.md5(d).hexdigest()[:8])")"; done
+      - name: Kirim gambar ke cabang sementara
+        if: always()
+        run: |
+          rm -rf /tmp/kirim && mkdir /tmp/kirim && cp build/snapshots/h-*.jpg build/snapshots/h-*.png /tmp/kirim/ 2>/dev/null || true
+          cd /tmp/kirim && git init -q -b pratinjau-peta && git add -A && git -c user.name=uji -c user.email=uji@example.com commit -qm "pratinjau" 
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} pratinjau-peta

@@ -6,7 +6,7 @@ import FoundationNetworking
 /// Prakiraan cuaca resmi BMKG (per 3 jam, 3 hari ke depan) untuk kota yang dipilih di pengaturan sholat.
 /// Hasil terakhir disimpan, jadi tetap tampil saat internet mati selama prakiraannya masih berlaku.
 enum Cuaca {
-    struct Jam: Codable, Equatable { var ts: Double; var t: Int; var kode: Int; var ket: String }
+    struct Jam: Codable, Equatable { var ts: Double; var t: Int; var kode: Int; var ket: String; var angin: Double?; var arah: Double?; var awan: Double?; var lembap: Double? }
     struct Simpanan: Codable { var kota: String; var tempat: String; var diambil: Double; var jam: [Jam] }
     struct Ringkas { var kode: Int; var min: Int; var max: Int; var ket: String; var slot: [(nama: String, jam: Jam)] }
 
@@ -40,7 +40,7 @@ enum Cuaca {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
         let jam: [Jam] = isi.flatMap { $0 }.compactMap { r in
             guard let s = r["utc_datetime"] as? String, let t = f.date(from: s), let c = angka(r["t"]), let k = angka(r["weather"]) else { return nil }
-            return Jam(ts: t.timeIntervalSince1970, t: Int(c.rounded()), kode: Int(k), ket: r["weather_desc"] as? String ?? "")
+            return Jam(ts: t.timeIntervalSince1970, t: Int(c.rounded()), kode: Int(k), ket: r["weather_desc"] as? String ?? "", angin: angka(r["ws"]), arah: angka(r["wd_deg"]), awan: angka(r["tcc"]), lembap: angka(r["hu"]))
         }.sorted { $0.ts < $1.ts }
         guard !jam.isEmpty, let la = angka(l["lat"]), let lo = angka(l["lon"]) else { return nil }
         return (l["kotkab"] as? String ?? "", la, lo, jam)
@@ -51,6 +51,12 @@ enum Cuaca {
         guard let s = ingatan, s.kota == kota(p)?.nama else { return nil }
         return s
     }
+    /// BMKG hanya mengirim jam yang belum lewat; jam sebelumnya diambil dari simpanan supaya cuaca hari ini tetap utuh sampai malam.
+    static func gabung(_ s: Simpanan, _ now: Date) -> Simpanan {
+        guard let l = ingatan, l.kota == s.kota, let awal = s.jam.first?.ts else { return s }
+        var b = s; b.jam = l.jam.filter { $0.ts < awal && $0.ts > now.timeIntervalSince1970 - 36 * 3600 } + s.jam
+        return b
+    }
     static func simpan(_ s: Simpanan) { ingatan = s; if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: laci) } }
 
     /// Aman dipanggil sesering apa pun: mengambil lagi hanya kalau sudah lebih dari 2 jam (gagal: coba lagi 5 menit kemudian).
@@ -59,7 +65,7 @@ enum Cuaca {
         if let s = tersimpan(p), now.timeIntervalSince1970 - s.diambil < 2 * 3600 { return }
         sibuk = true; cobaLagi = now.addingTimeInterval(300)
         ambil(k, (p.latitude, p.longitude), ["01.1001", "02.1001", "03.1001", "01.1002", "04.1001"]) { s in
-            DispatchQueue.main.async { sibuk = false; if let s = s { simpan(s); NotificationCenter.default.post(name: perubahan, object: nil) } }
+            DispatchQueue.main.async { sibuk = false; if let s = s { simpan(gabung(s, now)); NotificationCenter.default.post(name: perubahan, object: nil) } }
         }
     }
     static func ambil(_ k: (nama: String, kode: String), _ titik: (Double, Double), _ sisa: [String], _ selesai: @escaping (Simpanan?) -> Void) {
@@ -83,7 +89,7 @@ enum Cuaca {
 
     static func ringkas(_ s: Simpanan, _ hari: Date, dari: Date? = nil) -> Ringkas? {
         let cal = Calendar.current, semua = pada(s, hari, cal), j = semua.filter { x in dari.map { x.ts + 3 * 3600 > $0.timeIntervalSince1970 } ?? true }
-        guard semua.count >= 3, !j.isEmpty else { return nil }
+        guard dari != nil || semua.count >= 3, !j.isEmpty else { return nil }   // hari ini: sisa satu jam pun tetap berguna
         func h(_ x: Jam) -> Int { cal.component(.hour, from: Date(timeIntervalSince1970: x.ts)) }
         let siang = j.filter { h($0) >= 5 }, p = siang.isEmpty ? j : siang
         var kode: Int, ket: String
@@ -102,16 +108,45 @@ enum Cuaca {
         return Ringkas(kode: kode, min: semua.map(\.t).min()!, max: semua.map(\.t).max()!, ket: ket, slot: slot.map { (nama: $0.0, jam: $0.1) })
     }
 
-    /// Isi untuk layar bola: cuaca jam ini (efek langit) dan prakiraan besok.
+    /// Slide cuaca per 3 jam: [keterangan, jam, on = sekarang, kode, suhu, malam]
+    static func kartu(_ s: Simpanan, _ hari: Date, _ nama: String, _ now: Date) -> AppCommand.Kartu? {
+        let cal = Calendar.current, ini = cal.isDate(hari, inSameDayAs: now)
+        guard let r = ringkas(s, hari, dari: ini ? now : nil) else { return nil }
+        let isi = pada(s, hari).filter { !ini || $0.ts + 3 * 3600 > now.timeIntervalSince1970 }, skrg = ini ? kini(s, now)?.ts : nil
+        return .init(judul: "Cuaca \(nama)", sub: "\(r.ket), \(r.min == r.max ? "\(r.min)" : "\(r.min)–\(r.max)")°. Sumber: BMKG, \(s.kota)", jenis: "cuaca", baris: isi.map { baris($0, $0.ts == skrg) })
+    }
+    private static func baris(_ x: Jam, _ kini: Bool) -> [String] {
+        let h = Calendar.current.component(.hour, from: Date(timeIntervalSince1970: x.ts))
+        return [x.ket, AppCommand.pukul(h, 0), kini ? "on" : "", "\(x.kode)", "\(x.t)", h >= 18 || h < 5 ? "1" : ""]
+    }
+
+    /// Keadaan sekarang untuk peta cuaca: angka BMKG per 3 jam disesuaikan ke menit ini. Hujannya nanti diputuskan radar.
+    static func peta(_ s: Simpanan, _ p: PrayerSettings, _ now: Date) -> [String: Any]? {
+        let t = now.timeIntervalSince1970
+        guard let k = kini(s, now), let kt = CityPreset.all.first(where: { $0.name == s.kota }) else { return nil }
+        let a = s.jam.last { $0.ts <= t } ?? k, b = s.jam.first { $0.ts > t } ?? k, u = b.ts > a.ts ? min(1, max(0, (t - a.ts) / (b.ts - a.ts))) : 0
+        func di(_ x: Double?, _ y: Double?) -> Double? { x.flatMap { x in y.map { x + ($0 - x) * u } } ?? x ?? y }
+        let r = Double.pi / 180, sn = di(a.arah.map { sin($0 * r) }, b.arah.map { sin($0 * r) }) ?? 0, cs = di(a.arah.map { cos($0 * r) }, b.arah.map { cos($0 * r) }) ?? 1
+        var o: [String: Any] = ["nama": kt.name.replacingOccurrences(of: #"\s*\(.*\)"#, with: "", options: .regularExpression), "lat": kt.lat, "lon": kt.lon, "suhu": di(Double(a.t), Double(b.t)) ?? Double(k.t),
+                                "kode": k.kode, "ket": k.ket.prefix(1).uppercased() + k.ket.dropFirst().lowercased(), "hujanP": parah(k.kode) > 0,
+                                "awan": di(a.awan, b.awan) ?? (k.kode <= 1 ? 15 : k.kode == 2 ? 45 : 90), "angin": di(a.angin, b.angin) ?? 4, "arah": (atan2(sn, cs) / r + 360).truncatingRemainder(dividingBy: 360),
+                                "jam": s.jam.filter { $0.ts + 3 * 3600 > t }.prefix(7).map { baris($0, $0.ts == k.ts) }]
+        if let l = di(a.lembap, b.lembap) { o["lembap"] = l }
+        if jarak((p.latitude, p.longitude), (kt.lat, kt.lon)) > 0.3 { o["saya"] = [p.latitude, p.longitude] }
+        return o
+    }
+
+    /// Isi untuk layar bola: cuaca jam ini (efek langit) dan cuaca hari ini (ikon yang mengorbit).
     static func layar(_ p: PrayerSettings, _ now: Date) -> [String: Any]? {
         guard let s = tersimpan(p) else { return nil }
         var o: [String: Any] = [:]
         if let k = kini(s, now) { o["kini"] = k.kode }
-        let besok = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))!
-        if let r = ringkas(s, besok) {
-            o["besok"] = ["kode": r.kode, "suhu": "\(r.min)–\(r.max)°", "ket": r.ket, "sumber": "Sumber: BMKG, \(s.kota)",
-                          "slot": r.slot.map { ["jam": $0.nama, "kode": $0.jam.kode, "t": $0.jam.t, "malam": $0.nama == "Malam"] as [String: Any] }] as [String: Any]
+        if let r = ringkas(s, now, dari: now), let ka = kartu(s, now, "hari ini", now) {
+            let h = Calendar.current.component(.hour, from: now), suhu = kini(s, now)?.t ?? r.max
+            o["hari"] = ["suhu": suhu, "kode": r.kode, "malam": h >= 18 || h < 5, "teks": "\(suhu)°, \(r.ket.lowercased())",
+                         "kartu": ["judul": ka.judul, "sub": ka.sub, "jenis": ka.jenis, "baris": ka.baris] as [String: Any]] as [String: Any]
         }
+        if let k = peta(s, p, now) { o["peta"] = k }
         return o.isEmpty ? nil : o
     }
 }
@@ -119,6 +154,9 @@ enum Cuaca {
 extension AppCommand {
     /// "cuaca besok", "cuaca hari ini", "besok hujan nggak"
     static func perintahCuaca(_ c: AppConfig, _ t: String, _ now: Date) -> Hasil? {
+        if cocokPola(t, #"\b(peta|map|maps) (cuaca|cuacanya|hujan)\b|\bcuaca(nya)? (sekarang|saat ini)\b"#), let s = Cuaca.tersimpan(c.prayer), var k = Cuaca.kartu(s, now, "hari ini", now) {
+            k.jenis = "peta"; return Hasil("Ini cuaca sekarang di \(s.kota).", lengkap: true, jawab: true, kartu: k)
+        }
         guard ada(t, "cuaca|cuacanya|hujan|mendung|ramalan cuaca|prakiraan cuaca"), !ada(t, "ingatkan|ingetin|ingatin|catat|tambah|tambahkan|jadwalkan|tugas|buka|cari") else { return nil }
         let cal = Calendar.current, awal = cal.startOfDay(for: now), n = ada(t, "lusa") ? 2 : ada(t, "besok|besoknya") ? 1 : 0
         let hari = cal.date(byAdding: .day, value: n, to: awal)!, nama = ["hari ini", "besok", "lusa"][n]
@@ -127,9 +165,7 @@ extension AppCommand {
             return Hasil(Cuaca.kota(c.prayer) == nil ? "Prakiraan BMKG untuk \(c.prayer.city) belum tersedia di Jagaku." : "Prakiraan cuacanya sedang diambil dari BMKG. Pastikan ada internet, lalu tanya lagi sebentar lagi.", lengkap: true, jawab: true)
         }
         guard let r = Cuaca.ringkas(s, hari, dari: n == 0 ? now : nil) else { return Hasil("Prakiraan untuk \(nama) belum keluar dari BMKG.", lengkap: true, jawab: true) }
-        let isi = Cuaca.pada(s, hari).filter { n > 0 || $0.ts + 3 * 3600 > now.timeIntervalSince1970 }
         return Hasil("Cuaca \(nama) di \(s.kota): \(r.ket.lowercased()), \(r.min) sampai \(r.max) derajat.", lengkap: ada(t, "hari ini|besok|besoknya|lusa"), jawab: true,
-                     kartu: Kartu(judul: "Cuaca \(nama)", sub: "\(r.ket), \(r.min)–\(r.max)°. Sumber: BMKG, \(s.kota)", jenis: "waktu", baris: isi.map { x in
-                        let h = cal.component(.hour, from: Date(timeIntervalSince1970: x.ts)); return ["\(x.ket), \(x.t)°", pukul(h, 0), Cuaca.parah(x.kode) > 0 ? "on" : ""] }))
+                     kartu: Cuaca.kartu(s, hari, nama, now))
     }
 }

@@ -112,10 +112,13 @@ enum Misi {
     static func layar(_ c: AppConfig, _ now: Date) -> [String: Any] {
         let g = gelas(c, now), d = daftar(c, now), n = hitung(d), m = kini(now)
         func beres(_ j: String) -> Bool { let x = d.filter { $0.jenis == j && ($0.menit ?? 0) <= m }; return !x.isEmpty && x.allSatisfy(\.selesai) }
+        func tuntas(_ j: String) -> Bool { let x = d.filter { $0.jenis == j }; return !x.isEmpty && x.allSatisfy(\.selesai) }
         return ["selesai": n.selesai, "semua": n.semua, "aktif": aktif(g, m)?.id ?? "",
                 "gelas": g.map { ["id": $0.id, "jam": AppCommand.pukul($0.menit / 60, $0.menit % 60), "menit": $0.menit, "target": $0.target, "isi": $0.isi] as [String: Any] },
                 "daftar": d.map { ["k": $0.kunci, "judul": $0.judul, "jam": $0.menit.map { AppCommand.pukul($0 / 60, $0 % 60) } ?? "", "menit": $0.menit ?? -1, "jenis": $0.jenis, "ok": $0.selesai] as [String: Any] },
-                "beres": ["jadwal": beres("jadwal"), "tugas": !c.todos.isEmpty && c.todos.allSatisfy { $0.isDone(today: AppCommand.keyFmt.string(from: now)) }, "sholat": beres("sholat"), "latihan": beres("gym")]]
+                "beres": ["jadwal": beres("jadwal"), "tugas": !c.todos.isEmpty && c.todos.allSatisfy { $0.isDone(today: AppCommand.keyFmt.string(from: now)) }, "sholat": beres("sholat"), "latihan": beres("gym")],
+                // semuanya untuk hari ini selesai, termasuk yang jamnya belum lewat: ikonnya jadi emas
+                "tuntas": ["tugas": !c.todos.isEmpty && c.todos.allSatisfy { $0.isDone(today: AppCommand.keyFmt.string(from: now)) }, "sholat": tuntas("sholat"), "latihan": tuntas("gym")]]
     }
 }
 

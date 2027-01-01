@@ -1,0 +1,17 @@
+name: Uji dasbor
+on:
+  push:
+    branches: [uji-kitab]
+jobs:
+  uji:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p build/snap build/snapshots
+          xcrun swiftc -Onone -swift-version 5 -target $(uname -m)-apple-macos13 -parse-as-library -module-name Snap \
+            -import-objc-header Sources/TouchBarPrivate.h $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift -lsqlite3 \
+            -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -framework Speech -framework AVFoundation -framework Carbon -framework WebKit -o build/snap/snap 2>&1 | grep -A4 "error:" | head -60 || true
+          TZ=Asia/Jakarta SNAP=dasbor ./build/snap/snap
+          xcrun swiftc -typecheck -swift-version 5 -target $(uname -m)-apple-macos12.0 -import-objc-header Sources/TouchBarPrivate.h Sources/*.swift 2>&1 | grep "error" || echo "macOS 12 aman"

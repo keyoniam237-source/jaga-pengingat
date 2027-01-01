@@ -145,8 +145,9 @@ window.jarvis={
  suara(a){const f0=D.fasa,n0=D.n,g0=D.galat;Object.assign(D,a);const f=D.fasa;if(a.awal&&f==='idle')return;
   if(f==='listening'||f==='working'||f==='speaking'){bukaMenu(true);tahan=Math.max(tahan,now()+9)}
   if(f==='listening'&&f0!=='listening'){if(!D.teks&&now()>psn)pesan=''}
-  if(D.n!==n0&&D.jawab&&D.kartu&&D.kartu.jenis==='peta'){if(LANGIT&&Peta.tampil()){D.kartu=null;pesan=D.jawab;psn=now()+6;return}D.kartu.jenis='cuaca'}
-  if(LANGIT&&Peta.buka&&(f==='listening'&&f0!=='listening'))Peta.tutup();
+  if(D.n!==n0&&D.jawab&&D.kartu&&/^peta/.test(D.kartu.jenis)){const v=D.kartu.jenis.slice(5);if(LANGIT&&Peta.tampil(v)){D.kartu=null;pasangKartu(null);Peta.dengar('');if(!Peta.buka)bukaMenu(false);return}if(v==='tutup'){D.kartu=null;return}D.kartu.jenis='cuaca'}
+  // peta tetap terbuka selama mendengarkan, supaya bisa diperintah "zoom out" atau "tutup peta"; jawaban lain menutupnya
+  if(LANGIT&&Peta.buka){Peta.dengar(f==='listening'&&D.teks?'“'+D.teks+'”':f==='working'?'Sebentar, aku kerjakan':'');if(f==='working'&&f0!=='working'||D.n!==n0&&D.jawab)Peta.tutup();else if(f!=='idle'||!D.galat)return}
   if(D.n!==n0&&(D.jawab||f==='working')){antre=[];urut=[];pasangKartu(D.jawab?D.kartu:null);if(kartu&&kartu.susul&&kartu.susul.length){urut=[kartu,...kartu.susul];antre=kartu.susul.slice();batasUlang=kartu.ulang?now()+600:0;pesan='';bukaMenu(true);tahan=now()+7}else if(kartu){pesan='';bukaMenu(true);tahan=now()+Math.min(90,Math.max(9,Panggung.lama()+.3))}}
   if(kartu&&D.jawab){}else if(D.jawab&&D.n!==n0||f0==='working'&&f!=='working'&&D.jawab){pesan=D.jawab;psn=now()+Math.max(5,D.jawab.length*.06);tahan=psn+3;bukaMenu(true)}
   if(D.galat&&f==='idle'&&(D.galat!==g0||f0!=='idle')){pesan=D.galat;psn=now()+7;tahan=psn;bukaMenu(true)}},

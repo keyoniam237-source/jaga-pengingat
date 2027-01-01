@@ -638,7 +638,10 @@ final class VoiceAssistant: NSObject, ObservableObject {
             perpanjang()
             if h.tutup { Bunyi.tutup.main() } else if h.kartu != nil { Bunyi.slide.main() } else if h.jawab { Bunyi.klik.main() } else { Bunyi.selesai.main() }
             // Jawaban ditampilkan sebagai tulisan, tidak dibacakan. Kalau layar utama tidak terlihat, dibuka dulu.
-            if h.jawab || (h.kartu != nil && HologramLuar.perlu), !layarTampil() {
+            // Peta hanya ada di layar utama, jadi layarnya dibuka walau sedang di aplikasi lain.
+            if LayarJarvis.aktif, let j = h.kartu?.jenis, j.hasPrefix("peta"), j != "peta:tutup", !layarTampil() {
+                HologramLuar.shared.tutup(); AppCommand.bukaHalaman?("utama")
+            } else if h.jawab || (h.kartu != nil && HologramLuar.perlu), !layarTampil() {
                 if LayarJarvis.aktif { bukaJawaban() } else { onStatus?("Jagaku", h.say, "text.bubble") }
             } else { notify("Asisten", h.say, "checkmark.circle") }
             if h.ucap != nil { selesaiUcap(h.ucap!) } else if h.jawab { selesaiDiam() } else { speak(h.say) }

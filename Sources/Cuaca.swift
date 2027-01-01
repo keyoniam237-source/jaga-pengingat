@@ -152,11 +152,28 @@ enum Cuaca {
 }
 
 extension AppCommand {
+    /// Peta cuaca sedang tampil di layar utama: perintah pendek seperti "perkecil" dan "tutup" dianggap untuk peta
+    static var petaTampil = false
+
+    /// "tampilkan cuaca melalui peta", "peta cuaca Indonesia", "daerah mana yang hujan", "zoom out", "tutup peta".
+    /// Jenis kartunya "peta:<pandangan>"; layar yang menentukan gerak kameranya.
+    static func perintahPeta(_ c: AppConfig, _ t: String, _ now: Date) -> Hasil? {
+        let peta = ada(t, "peta|petanya|map|maps|mapsnya"), cuaca = ada(t, "cuaca|cuacanya|hujan|hujannya|awan|mendung")
+        let menjauh = cocokPola(t, #"\b(zoom ?out|zoomout|perkecil|kecilin|kecilkan|jauhkan|jauhin|mundurkan|mundurin|lebih jauh)\b"#), mendekat = cocokPola(t, #"\b(zoom ?in|zoomin|perbesar|besarin|besarkan|dekatkan|dekatin|lebih dekat)\b"#)
+        let daerah = cocokPola(t, #"\b(daerah|kota|wilayah|pulau|provinsi)( apa| mana| apa saja| mana saja| apa aja| mana aja)? (yang )?(lagi |sedang )?(kena |turun )?hujan\b|\bhujan(nya)? (di )?(daerah |kota |wilayah )?mana( saja| aja)?\b"#)
+        let sekarang = cocokPola(t, #"\bcuaca(nya)? (sekarang|saat ini)\b"#), lain = ada(t, "besok|lusa|ingatkan|ingetin|ingatin|catat|tambah|tambahkan|jadwalkan|tugas|youtube|google")
+        guard !lain, peta && (cuaca || menjauh || mendekat || petaTampil || cocokPola(t, #"^(tolong |coba )?(tampilkan|tampilin|buka|bukain|lihat|lihatkan) (peta|petanya)( indonesia| pulau| kota)?( dong| ya)?$"#)) || daerah || sekarang || petaTampil && (menjauh || mendekat || cocokPola(t, "^(tutup|tutupin|kembali)$")) else { return nil }
+        if petaTampil || peta, cocokPola(t, "^(tolong |coba )?(tutup|tutupin|matikan|hilangkan|kembali)( |$)") { return Hasil("Petanya aku tutup.", lengkap: true, jawab: true, kartu: Kartu(judul: "Peta", jenis: "peta:tutup")) }
+        guard let s = Cuaca.tersimpan(c.prayer), var k = Cuaca.kartu(s, now, "hari ini", now) else { return nil }
+        let v = daerah || ada(t, "indonesia|nusantara|nasional") ? "indonesia" : menjauh ? "jauh" : mendekat ? "dekat" : ada(t, "pulau|jawa") ? "pulau" : petaTampil && ada(t, "kota") ? "kota" : ""
+        k.jenis = "peta" + (v.isEmpty ? "" : ":" + v)
+        let say = ["indonesia": "Ini pantauan hujan di seluruh Indonesia.", "jauh": "Petanya aku jauhkan.", "dekat": "Petanya aku dekatkan.", "pulau": "Ini cuaca di sekitar \(s.kota)."][v] ?? "Ini cuaca sekarang di \(s.kota)."
+        return Hasil(say, lengkap: !cocokPola(t, "(peta|maps|map|cuaca)$"), jawab: true, kartu: k)
+    }
+
     /// "cuaca besok", "cuaca hari ini", "besok hujan nggak"
     static func perintahCuaca(_ c: AppConfig, _ t: String, _ now: Date) -> Hasil? {
-        if cocokPola(t, #"\b(peta|map|maps) (cuaca|cuacanya|hujan)\b|\bcuaca(nya)? (sekarang|saat ini)\b"#), let s = Cuaca.tersimpan(c.prayer), var k = Cuaca.kartu(s, now, "hari ini", now) {
-            k.jenis = "peta"; return Hasil("Ini cuaca sekarang di \(s.kota).", lengkap: true, jawab: true, kartu: k)
-        }
+        if let h = perintahPeta(c, t, now) { return h }
         guard ada(t, "cuaca|cuacanya|hujan|mendung|ramalan cuaca|prakiraan cuaca"), !ada(t, "ingatkan|ingetin|ingatin|catat|tambah|tambahkan|jadwalkan|tugas|buka|cari") else { return nil }
         let cal = Calendar.current, awal = cal.startOfDay(for: now), n = ada(t, "lusa") ? 2 : ada(t, "besok|besoknya") ? 1 : 0
         let hari = cal.date(byAdding: .day, value: n, to: awal)!, nama = ["hari ini", "besok", "lusa"][n]

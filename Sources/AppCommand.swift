@@ -352,6 +352,7 @@ enum AppCommand {
     }
 
     static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+        if let h = perintahPeta(c, t, now) { return h }
         if let h = waktu(&c, t, raw, now) { return h }
         if let h = perintahLaporan(c, t, now) { return h }
         if let h = perintahHP(t) { return h }

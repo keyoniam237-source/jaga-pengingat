@@ -1335,6 +1335,7 @@ struct SettingsPage: View {
     @AppStorage(LayarJarvis.kunci) private var jarvis = true
     @AppStorage("laporan.aktif") private var laporan = true
     @AppStorage("laporan.suara") private var laporanSuara = true
+    @AppStorage("laporan.doa") private var laporanDoa = true
     @AppStorage("laporan.menit") private var laporanMenit = 390
 
     var body: some View {
@@ -1364,6 +1365,7 @@ struct SettingsPage: View {
                     Toggle("Dibacakan sekali dalam bahasa Inggris", isOn: $laporanSuara)
                     Button("Lihat sekarang") { PenjagaLaporan.shared.tampil() }
                 }
+                Toggle("Awali pagi dengan doa agar urusan dimudahkan", isOn: $laporanDoa)
                 Text("Kalau Mac sedang tidur pada jam itu, laporannya tampil begitu Mac dibuka.").font(Font.j(.caption)).foregroundColor(.redup)
             }
             Card("Widget desktop", icon: "square.grid.2x2") {

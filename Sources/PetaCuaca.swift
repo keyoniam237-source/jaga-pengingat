@@ -71,20 +71,31 @@ enum PetaCuaca {
                     }
                 }
             }
-        }
-        if lengkap {
-            grup.enter()
-            let b = [k.lon - 7.5, k.lat - 5.5, k.lon + 7.5, k.lat + 5.5], f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
-            // foto terbaru biasanya terlambat 40 sampai 60 menit; yang belum terbit datang sebagai gambar kosong
-            func coba(_ m: Double) {
-                guard m <= 150 else { return grup.leave() }
-                let t = ((Date().timeIntervalSince1970 - m * 60) / 600).rounded(.down) * 600
-                ambil("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Himawari_AHI_Band13_Clean_Infrared&CRS=EPSG:4326&BBOX=\(b[1]),\(b[0]),\(b[3]),\(b[2])&WIDTH=750&HEIGHT=550&FORMAT=image/png&TIME=\(f.string(from: Date(timeIntervalSince1970: t)))") { d in
-                    if let d = d, d.count > 25_000 { taruh("awan", ["ts": t, "kotak": b, "gambar": gambar(d)] as [String: Any]); grup.leave() } else { coba(m + (m < 60 ? 10 : 20)) }
+            // seluruh Indonesia, 94–142 BT: 5 × 3 petak; baris atas dan bawah dibiarkan kosong supaya lembarnya persegi
+            if lengkap {
+                var g = [String](repeating: "", count: 25)
+                for i in 5..<20 {
+                    grup.enter()
+                    ambil("\(h)\(jalur)/256/5/\(24 + i % 5)/\(14 + i / 5)/2/1_1.png") { d in
+                        kunci.lock(); if let d = d { g[i] = gambar(d); radar["z5"] = ["z": 5, "x": 24, "y": 14, "n": 5, "s": 256, "gambar": g] as [String: Any]; o["radar"] = radar }
+                        kunci.unlock(); grup.leave()
+                    }
                 }
             }
-            coba(40)
+        }
+        if lengkap {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
+            // foto terbaru biasanya terlambat 40 sampai 60 menit; yang belum terbit datang sebagai gambar kosong
+            func coba(_ n: String, _ b: [Double], _ lebar: Int, _ tinggi: Int, _ m: Double) {
+                guard m <= 150 else { return grup.leave() }
+                let t = ((Date().timeIntervalSince1970 - m * 60) / 600).rounded(.down) * 600
+                ambil("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Himawari_AHI_Band13_Clean_Infrared&CRS=EPSG:4326&BBOX=\(b[1]),\(b[0]),\(b[3]),\(b[2])&WIDTH=\(lebar)&HEIGHT=\(tinggi)&FORMAT=image/png&TIME=\(f.string(from: Date(timeIntervalSince1970: t)))") { d in
+                    if let d = d, d.count > 25_000 { taruh(n, ["ts": t, "kotak": b, "gambar": gambar(d)] as [String: Any]); grup.leave() } else { coba(n, b, lebar, tinggi, m + (m < 60 ? 10 : 20)) }
+                }
+            }
+            grup.enter(); coba("awan", [k.lon - 7.5, k.lat - 5.5, k.lon + 7.5, k.lat + 5.5], 750, 550, 40)
+            grup.enter(); coba("awanB", [94, -12, 142, 8], 1200, 500, 40)   // seluruh Indonesia
         }
         grup.notify(queue: .main) { selesai(o) }
     }

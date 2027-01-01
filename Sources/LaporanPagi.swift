@@ -12,6 +12,10 @@ extension AppCommand {
     /// Menit sejak tengah malam
     static var laporanMenit: Int { UserDefaults.standard.object(forKey: "laporan.menit") as? Int ?? 390 }
 
+    static var doaPagiAktif: Bool { UserDefaults.standard.object(forKey: "laporan.doa") as? Bool ?? true }
+    /// Doa agar urusan dimudahkan, kartu pertama tiap pagi
+    static var kartuDoaPagi: Kartu? { SunnahHadis.semua["kerja"]?.k.first { $0.title == "Doa agar urusan dimudahkan" }.map { kartuHadis($0, "Doa pagi ini") } }
+
     static func laporan(_ c: AppConfig, _ now: Date) -> Hasil {
         let cal = Calendar.current, kini = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now), k = keyFmt.string(from: now), wd = cal.component(.weekday, from: now)
         let h = kini / 60, salam = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
@@ -65,7 +69,7 @@ extension AppCommand {
         if !tg.isEmpty { u += "You also have \(tg.count) task\(tg.count == 1 ? "" : "s") to finish. " }
         u += "Have a great day, \(nama)."
         var r = Hasil(u, lengkap: true, jawab: true, kartu: Kartu(judul: "\(salam), \(nama)", sub: x.isEmpty ? "\(tgl). Nothing left on your schedule" : "Here is your schedule for today"))
-        r.susul = s
+        r.susul = (h < 11 && doaPagiAktif ? [kartuDoaPagi].compactMap { $0 } : []) + s
         if laporanSuara { r.ucap = u }
         return r
     }
@@ -74,6 +78,9 @@ extension AppCommand {
     static func perintahLaporan(_ c: AppConfig, _ t: String, _ now: Date) -> Hasil? {
         let sebut = ada(t, "laporan|briefing|brifing|rangkuman") && ada(t, "pagi|harian|hari ini|hari|jadwal")
         if cocokPola(t, "^(selamat|met) (pagi|siang|sore|malam)( jaga| jagaku| jarvis)?$") { return laporan(c, now) }
+        if cocokPola(t, "^(matikan|matiin|nonaktifkan|hentikan|stop|nyalakan|nyalain|aktifkan|hidupkan) (doa pagi|doa paginya|doa tiap pagi|doa setiap pagi)$") {
+            let on = cocokPola(t, "^(nyala|aktif|hidup)"); return Hasil(on ? "Oke, doanya tampil tiap pagi." : "Oke, doa paginya aku matikan.", lengkap: true, efek: { UserDefaults.standard.set(on, forKey: "laporan.doa") })
+        }
         guard sebut else { return nil }
         if cocokPola(t, "^(matikan|matiin|nonaktifkan|hentikan|stop) ") { return Hasil("Oke, laporan pagi aku matikan.", lengkap: true, efek: { UserDefaults.standard.set(false, forKey: "laporan.aktif") }) }
         if let j = jam(t) {
@@ -104,7 +111,7 @@ final class PenjagaLaporan {
     }
     private func cek(_ now: Date = Date()) {
         let d = UserDefaults.standard
-        guard AppCommand.laporanAktif, Self.waktunya(now, menit: AppCommand.laporanMenit, terakhir: d.string(forKey: "laporan.terakhir")) else { return }
+        guard AppCommand.laporanAktif || AppCommand.doaPagiAktif, Self.waktunya(now, menit: AppCommand.laporanMenit, terakhir: d.string(forKey: "laporan.terakhir")) else { return }
         // jangan menyela alarm, percakapan, atau rekaman; dicoba lagi 15 detik kemudian
         guard !AppCommand.sedangBunyi(), VoiceAssistant.shared.phase == .idle else { return }
         d.set(AppCommand.keyFmt.string(from: now), forKey: "laporan.terakhir")
@@ -115,7 +122,10 @@ final class PenjagaLaporan {
         IOPMAssertionDeclareUserActivity("Laporan pagi Jagaku" as CFString, kIOPMUserActiveLocal, &id)   // layar yang padam dinyalakan
         Diagnosa.catat("laporan pagi")
         AppCommand.bukaHalaman?("utama")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { VoiceAssistant.shared.sampaikan(AppCommand.laporan(Store.shared.config, now)) }   // sekali tampil, tidak diputar ulang
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { 
+            // laporan dimatikan: doanya saja yang tampil
+            if !AppCommand.laporanAktif { if let k = AppCommand.kartuDoaPagi { VoiceAssistant.shared.sampaikan(AppCommand.Hasil(k.judul, lengkap: true, jawab: true, kartu: k)) }; return }
+            VoiceAssistant.shared.sampaikan(AppCommand.laporan(Store.shared.config, now)) }   // sekali tampil, tidak diputar ulang
     }
 }
 #endif

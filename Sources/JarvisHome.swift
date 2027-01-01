@@ -109,8 +109,8 @@ struct JarvisHome: NSViewRepresentable {
                 if k.hasPrefix("tugas-"), let i = c.todos.firstIndex(where: { "tugas-" + $0.id.uuidString.lowercased() == k }) { induk.store.config.todos[i].toggle(today: Store.todayKey) }
                 else if x.jenis == "minum", let r = c.reminders.first(where: { $0.id.uuidString.lowercased() == k }) { Misi.isiPenuh(r, now) }
                 else { Misi.tandai(k, !x.selesai, now) }
-            case "peta:buka": petaTerbuka = true; kirimPeta()
-            case "peta:tutup": petaTerbuka = false
+            case "peta:buka": petaTerbuka = true; AppCommand.petaTampil = true; kirimPeta()
+            case "peta:tutup": petaTerbuka = false; AppCommand.petaTampil = false
             case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": if !luar { va.batalDengar() }
             case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)), ketikan: true)

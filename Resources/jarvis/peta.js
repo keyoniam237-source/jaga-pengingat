@@ -173,7 +173,7 @@ function ikonJam(t){const c_=[...HUD.j.querySelectorAll('canvas')],r=min(deviceP
 const tuju=()=>kam.terbang?kam.terbang.b.d:kam.td;function tandai(){const z=tuju();HUD.bi.classList.toggle('on',z>1700);HUD.bp.classList.toggle('on',z>150&&z<=1700);HUD.bk.classList.toggle('on',z<60)}
 const PULAU=860,batas=()=>[(94.5-C.lon)*kx(),(141.5-C.lon)*kx(),(-11.5-C.lat)*KY,(6.5-C.lat)*KY];
 /// Jarak yang memuat Sabang sampai Merauke di layar ini
-const jauh=()=>{const a=W/H;return max(3100,48.5*kx()/a/.70)},tengah=()=>[(118-C.lon)*kx(),(-1.9-C.lat)*KY];
+const jauh=()=>{const a=W/H;return max(3100,48.5*kx()/a/.655)},tengah=()=>[(118-C.lon)*kx(),(-1.9-C.lat)*KY];
 function terbang(d,x,y,lama,tunda=0){const r=abs(log(d/kam.d));kam.film=false;kam.terbang={a:{d:kam.d,x:kam.x,y:kam.y},b:{d,x,y},t:performance.now()/1000,tunda,lama:lama||cl(1.1+r*.85,1.2,6.2),ayun:r>.5?.22:0};tandai()}
 const ke=(d,x=pin()[0],y=pin()[1])=>{terbang(d,x,y);kirim('bunyi:slide')};
 /// mode: '' = film pembuka sampai kota; indonesia, pulau, kota, jauh (mundur satu tingkat), dekat (maju satu tingkat)

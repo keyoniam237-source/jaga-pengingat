@@ -1,0 +1,19 @@
+name: Cek sumber pesawat
+on: { push: { branches: [uji-pesawat] } }
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          j() { python3 -c "
+          import sys,json
+          d=json.load(open('o.json'));a=d.get('ac') or d.get('aircraft') or [];print('CEK jumlah',len(a),'kunci',list(d)[:8]);
+          for x in a[:6]: print('CEK',{k:x.get(k) for k in ['hex','flight','r','t','lat','lon','alt_baro','gs','track','baro_rate','seen_pos']})
+          "; }
+          for h in "https://api.adsb.lol/v2/point/LAT/LON/250" "https://api.airplanes.live/v2/point/LAT/LON/250" "https://opendata.adsb.fi/api/v3/lat/LAT/lon/LON/dist/250"; do
+            for p in "-7.55 110.82 Solo" "-6.2 106.8 Jakarta" "-5.1 119.5 Makassar" "0.5 101.4 Pekanbaru" "-8.7 115.2 Bali"; do set -- $p; u=${h/LAT/$1}; u=${u/LON/$2}
+              c=$(curl -sS -m 25 -o o.json -D h.txt -w '%{http_code} %{time_total}' "$u"); echo "CEK == $3 $u $c $(grep -i access-control-allow-origin h.txt | tr -d '\r')"; j 2>/dev/null || head -c 200 o.json; sleep 1.5; done; done
+          curl -sS -m 30 -o o.json -w 'CEK opensky %{http_code}\n' "https://opensky-network.org/api/states/all?lamin=-11&lomin=95&lamax=6&lomax=141"; python3 -c "
+          import json;d=json.load(open('o.json'));s=d.get('states') or [];print('CEK opensky jumlah',len(s));[print('CEK',x) for x in s[:4]]"
+          for c in GIA205 LNI560 BTK6510 CTV714 AWQ324 AWQ7510 SJV272 SIA956; do echo "CEK rute adsbdb $c $(curl -sS -m 15 https://api.adsbdb.com/v0/callsign/$c | head -c 900)"; echo "CEK rute hexdb $c $(curl -sS -m 15 https://hexdb.io/api/v1/route/icao/$c | head -c 200)"; done
+          echo "CEK routeset $(curl -sS -m 20 -X POST -H 'content-type: application/json' -d '{"planes":[{"callsign":"GIA205","lat":-7,"lng":110},{"callsign":"CTV714","lat":-7,"lng":110}]}' https://api.adsb.lol/api/0/routeset | head -c 1500)"

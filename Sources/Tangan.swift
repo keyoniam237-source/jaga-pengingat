@@ -169,6 +169,14 @@ final class PusatTangan: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var nilai = PenilaiTangan()
     private let lapisan = LapisanTangan()
 
+    /// Memuat pengenal tangan di belakang layar, supaya gerakan pertama langsung terbaca
+    func hangatkan() {
+        guard Self.mode else { return }
+        antrean.async {
+            var b: CVPixelBuffer?; CVPixelBufferCreate(nil, 640, 480, kCVPixelFormatType_32BGRA, nil, &b)
+            if let b = b { try? VNImageRequestHandler(cvPixelBuffer: b, options: [:]).perform([self.permintaan]) }
+        }
+    }
     func mulai(otomatis o: Bool = false) {
         guard Self.mode else { return }
         if nyala { if !o { otomatis = false }; lihatTangan = Date(); return }
@@ -351,7 +359,7 @@ enum GeserLayar {
         if y < -0.25 { HologramLuar.shared.tutup(); AppCommand.bukaHalaman?("utama") }
         return nil
     }
-    private static func susun(_ x: CGFloat, _ y: CGFloat, _ k: CGFloat, _ lama: Double) {
+    static func susun(_ x: CGFloat, _ y: CGFloat, _ k: CGFloat, _ lama: Double) {
         guard let v = jendela?.contentView, let l = v.layer else { return }
         let b = v.bounds.size; var t = CATransform3DIdentity; t.m34 = -1 / 1400
         t = CATransform3DTranslate(t, x * b.height * 1.15, y * b.height * (v.isFlipped ? -0.45 : 0.45), 0)

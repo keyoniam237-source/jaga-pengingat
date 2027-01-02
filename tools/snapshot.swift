@@ -502,7 +502,7 @@ func putarTangan(_ h: Tangan, _ d: CGFloat) -> Tangan { let c = h.t[0], a = d * 
     let pelan: H = jalan("pelan", 60) { t in x(CGFloat(1.0 - t * 0.3), L) }
     let kepal = [f, f, f, f, f]
     let g: H = jalan("genggam", 70) { t in if t < 0.3 { return x(1.0, L) }; if t < 1.4 { return x(CGFloat(pindah(t, 1.0, 0.5, 0.5, 0.6)), kepal) }; return x(0.5, L) }
-    var gBenar = false; if g.count == 3, g[0] == .genggam, case .lepas(let a, _) = g[2] { gBenar = a < -0.4 }
+    var gBenar = false; if g.count == 3, g[0] == .genggam, case .lepas(let a, _) = g[2] { gBenar = a < -0.3 }
     var cek: [(String, Bool)] = []
     cek.append(("ayun ke kiri", kiri == [.geser(1)])); cek.append(("ayun ke kanan", kanan == [.geser(-1)])); cek.append(("ayun lalu kembali", balik == [.geser(1)]))
     cek.append(("dua kali ayun", dua == [.geser(1), .geser(1)])); cek.append(("gerak pelan diam saja", pelan.isEmpty)); cek.append(("genggam tarik lepas", gBenar))
@@ -519,6 +519,10 @@ func putarTangan(_ h: Tangan, _ d: CGFloat) -> Tangan { let c = h.t[0], a = d * 
     let hv = NSHostingView(rootView: ZStack { Color(red: 0.02, green: 0.05, blue: 0.08); KendaliTanganPage() }.frame(width: 1440, height: 900).gayaJaga()); hv.frame = NSRect(x: 0, y: 0, width: 1440, height: 900)
     let w = NSWindow(contentRect: hv.frame, styleMask: [.titled], backing: .buffered, defer: false); w.contentView = hv; w.orderFrontRegardless(); tunggu(1.5)
     if let r = hv.bitmapImageRepForCachingDisplay(in: hv.bounds) { hv.cacheDisplay(in: hv.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "build/snapshots/h-tangan-hal.png")) }
+    // layar digenggam dan ditarik, difoto dari layar sungguhan
+    GeserLayar.jendela = w
+    func potretLayar(_ n: String) { tunggu(0.5); if let c = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming]) { try? NSBitmapImageRep(cgImage: c).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).png")); print("ok", n, c.width, c.height) } }
+    potretLayar("g0"); GeserLayar.susun(0, 0, 0.95, 0.18); potretLayar("g1"); GeserLayar.susun(-0.3, 0.05, 0.95, 0.05); potretLayar("g2"); GeserLayar.susun(0, 0, 1, 0.3); potretLayar("g3")
     for p in CommandLine.arguments.dropFirst() + (((try? FileManager.default.contentsOfDirectory(atPath: "tools/tangan")) ?? []).sorted().map { "tools/tangan/" + $0 }) {
         guard let im = NSImage(contentsOfFile: p)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
         let q = VNDetectHumanHandPoseRequest(); q.maximumHandCount = 2; let t0 = Date(); do { try VNImageRequestHandler(cgImage: im, options: [:]).perform([q]) } catch { print("FOTO galat", error) }

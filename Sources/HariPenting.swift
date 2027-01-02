@@ -178,7 +178,7 @@ extension AppCommand {
                 return kartu(Kartu(judul: "Imsak dan buka", sub: "\(c.prayer.city), seminggu", jenis: "harga", baris: (0..<7).compactMap { n in let x = cal.date(byAdding: .day, value: n, to: d)!; return H.waktu(c, x).map { [sebutHari(x, now: now), "imsak \($0.imsak), buka \($0.buka)", n == 0 ? "on" : ""] } }))
             }
             if ada(t, "berbuka|buka puasa|bukber|terbenam") { return kartu(Kartu(judul: w.buka, sub: "\(ada(t, "terbenam") ? "Maghrib" : "Buka puasa") \(kata0), \(c.prayer.city)")) }
-            if ada(t, "tahajud|tahajjud|sepertiga malam") { return kartu(Kartu(judul: w.malam3, sub: "Mulai sepertiga malam terakhir, sampai subuh") }
+            if ada(t, "tahajud|tahajjud|sepertiga malam") { return kartu(Kartu(judul: w.malam3, sub: "Mulai sepertiga malam terakhir, sampai subuh")) }
             if ada(t, "dhuha|duha") { return kartu(Kartu(judul: w.dhuha, sub: "Waktu dhuha \(kata0), \(c.prayer.city)")) }
             if ada(t, "terbit|syuruq") { return kartu(Kartu(judul: w.terbit, sub: "Matahari terbit \(kata0), \(c.prayer.city)")) }
             return kartu(Kartu(judul: w.imsak, sub: "Imsak \(kata0), subuh \(w.subuh)", jenis: "harga", baris: [["Imsak", w.imsak, "on"], ["Subuh", w.subuh, ""], ["Buka puasa", w.buka, ""]]))

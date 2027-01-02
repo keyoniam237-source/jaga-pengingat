@@ -162,6 +162,16 @@ extension AppCommand {
         let menjauh = cocokPola(t, #"\b(zoom ?out|zoomout|perkecil|kecilin|kecilkan|jauhkan|jauhin|mundurkan|mundurin|lebih jauh)\b"#), mendekat = cocokPola(t, #"\b(zoom ?in|zoomin|perbesar|besarin|besarkan|dekatkan|dekatin|lebih dekat)\b"#)
         let daerah = cocokPola(t, #"\b(daerah|kota|wilayah|pulau|provinsi)( apa| mana| apa saja| mana saja| apa aja| mana aja)? (yang )?(lagi |sedang )?(kena |turun )?hujan\b|\bmana (saja |aja )?yang (lagi |sedang )?(kena |turun )?hujan\b|\bhujan(nya)? (di )?(daerah |kota |wilayah )?mana( saja| aja)?\b"#)
         let sekarang = cocokPola(t, #"\bcuaca(nya)? (sekarang|saat ini)\b"#), lain = ada(t, "besok|lusa|ingatkan|ingetin|ingatin|catat|tambah|tambahkan|jadwalkan|tugas|youtube|google")
+        // "tampilkan pesawat", "pesawat yang lewat", "lihat pesawat di peta", "sembunyikan pesawat"
+        if !lain, cocokPola(t, #"\b(pesawat|pesawatnya)\b"#), !ada(t, "tiket|harga|jadwal|jam|mode|beli|pesan|kemarin") {
+            let mati = cocokPola(t, #"\b(sembunyikan|sembunyiin|matikan|matiin|hilangkan|hilangin|tutup)\b"#)
+            guard !mati || petaTampil else { return nil }
+            if mati || petaTampil || peta || cocokPola(t, #"^(tolong |coba )?(tampilkan|tampilin|lihat|lihatkan|lihatin|buka|nyalakan|mana|ada|cek) .*pesawat|pesawat(nya)? .*(lewat|terbang|di atas|sekarang)"#) {
+                guard let s = Cuaca.tersimpan(c.prayer), var k = Cuaca.kartu(s, now, "hari ini", now) else { return nil }
+                k.jenis = mati ? "peta:pesawat:mati" : "peta:pesawat"
+                return Hasil(mati ? "Pesawatnya aku sembunyikan." : "Ini pesawat yang sedang terbang. Klik salah satu untuk melihat tujuannya.", lengkap: true, jawab: true, kartu: k)
+            }
+        }
         guard !lain, peta && (cuaca || menjauh || mendekat || petaTampil || cocokPola(t, #"^(tolong |coba )?(tampilkan|tampilin|buka|bukain|lihat|lihatkan) (peta|petanya)( indonesia| pulau| kota)?( dong| ya)?$"#)) || daerah || sekarang || petaTampil && (menjauh || mendekat || cocokPola(t, "^(tutup|tutupin|kembali)$")) else { return nil }
         if petaTampil || peta, cocokPola(t, "^(tolong |coba )?(tutup|tutupin|matikan|hilangkan|kembali)( |$)") { return Hasil("Petanya aku tutup.", lengkap: true, jawab: true, kartu: Kartu(judul: "Peta", jenis: "peta:tutup")) }
         guard let s = Cuaca.tersimpan(c.prayer), var k = Cuaca.kartu(s, now, "hari ini", now) else { return nil }

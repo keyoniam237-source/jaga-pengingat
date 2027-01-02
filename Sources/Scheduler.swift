@@ -149,24 +149,22 @@ final class Scheduler {
         if p.puasaSunnah,
            let eve = cal.date(bySettingHour: min(23, max(0, p.eveningHour)), minute: 0, second: 0, of: day),
            let tomorrow = cal.date(byAdding: .day, value: 1, to: day) {
-            let h = Hijri.components(for: tomorrow, offset: p.hijriOffset)
-            if h.month != 9 && !Hijri.isForbiddenFast(h) {
-                let wd = cal.component(.weekday, from: tomorrow)
-                var reasons: [String] = []
-                if wd == 2 { reasons.append("Senin") }
-                if wd == 5 { reasons.append("Kamis") }
-                if (13...15).contains(h.day) { reasons.append("Ayyamul Bidh") }
-                if h.month == 12 && h.day == 9 { reasons.append("Arafah") }
-                if h.month == 1 && h.day == 9 { reasons.append("Tasu'a") }
-                if h.month == 1 && h.day == 10 { reasons.append("Asyura") }
-                if !reasons.isEmpty {
-                    items.append(AgendaItem(id: "f-\(key)", date: eve, kind: .puasa, emoji: "🌙",
-                                            title: "Besok puasa \(reasons.joined(separator: " & "))",
-                                            detail: "Jangan lupa niat, dan atur alarm sahur ya", note: "", sound: "Purr"))
-                }
+            let reasons = Self.puasaSunnah(tomorrow, offset: p.hijriOffset)
+            if !reasons.isEmpty {
+                items.append(AgendaItem(id: "f-\(key)", date: eve, kind: .puasa, emoji: "🌙",
+                                        title: "Besok puasa \(reasons.joined(separator: " & "))",
+                                        detail: "Jangan lupa niat, dan atur alarm sahur ya", note: "", sound: "Purr"))
             }
         }
         return items.sorted { $0.date < $1.date }
+    }
+
+    /// Alasan puasa sunnah di tanggal itu; kosong kalau tidak ada, sedang Ramadhan, atau haram berpuasa
+    static func puasaSunnah(_ d: Date, offset: Int) -> [String] {
+        let h = Hijri.components(for: d, offset: offset), wd = Calendar.current.component(.weekday, from: d)
+        guard h.month != 9, !Hijri.isForbiddenFast(h) else { return [] }
+        return [(wd == 2, "Senin"), (wd == 5, "Kamis"), ((13...15).contains(h.day), "Ayyamul Bidh"), (h.month == 12 && h.day == 9, "Arafah"),
+                (h.month == 1 && h.day == 9, "Tasu'a"), (h.month == 1 && h.day == 10, "Asyura")].filter { $0.0 }.map { $0.1 }
     }
 
     // MARK: Sekolah

@@ -109,8 +109,16 @@ struct JarvisHome: NSViewRepresentable {
                 if k.hasPrefix("tugas-"), let i = c.todos.firstIndex(where: { "tugas-" + $0.id.uuidString.lowercased() == k }) { induk.store.config.todos[i].toggle(today: Store.todayKey) }
                 else if x.jenis == "minum", let r = c.reminders.first(where: { $0.id.uuidString.lowercased() == k }) { Misi.isiPenuh(r, now) }
                 else { Misi.tandai(k, !x.selesai, now) }
-            case "peta:buka": petaTerbuka = true; AppCommand.petaTampil = true; kirimPeta()
-            case "peta:tutup": petaTerbuka = false; AppCommand.petaTampil = false
+            case "peta:buka":
+                petaTerbuka = true; AppCommand.petaTampil = true; kirimPeta()
+                let p = induk.store.config.prayer
+                pesawat?.berhenti()
+                pesawat = Pesawat(pusat: (p.latitude, p.longitude), terlihat: { [weak self] in self?.web?.window.map { $0.isVisible && $0.occlusionState.contains(.visible) } ?? false }) { [weak self] a in self?.panggil("pesawat", a) }
+                pesawat?.mulai()
+            case let b where b.hasPrefix("pesawat:"):
+                let a = b.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+                if a.count == 3 { pesawat?.cariRute(hex: a[1], panggilan: a[2]) { [weak self] r in self?.panggil("pesawatRute", r) } }
+            case "peta:tutup": petaTerbuka = false; AppCommand.petaTampil = false; pesawat?.berhenti(); pesawat = nil
             case "izin": va.mintaIzin(bukaPengaturan: true)
             case "tutup": if !luar { va.batalDengar() }
             case let b where b.hasPrefix("ketik:"): va.batalDengar(); va.send(String(b.dropFirst(6)), ketikan: true)
@@ -257,6 +265,7 @@ struct JarvisHome: NSViewRepresentable {
 
         // MARK: Peta cuaca
 
+        private var pesawat: Pesawat?
         private var petaTerbuka = false, kotaSiap = false, kotaTerkirim = "", petaMinta = Date.distantPast, petaLengkap = false
         /// Dipanggil tiap 20 detik; mengunduh hanya kalau layarnya kelihatan dan radar yang baru sudah waktunya terbit
         private func kirimPeta() {

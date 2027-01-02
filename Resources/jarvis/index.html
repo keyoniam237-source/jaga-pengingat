@@ -44,7 +44,7 @@ body.luar{background:none}body.luar::before,body.luar #J,body.luar #G,body.luar 
 <div id="A"><div class="mid" id="tgl"></div><div class="mid" id="jam"></div><div class="mid" id="nx"><div id="nxt"></div><div id="sm"></div></div></div>
 <div id="J"><b></b><p></p><p></p></div><div id="G"><h2>Agenda hari ini</h2><ul></ul></div><div id="C" role="status" aria-live="polite"><h1></h1><p></p><ul></ul></div><div id="I"></div><div id="H" class="mid" role="status" aria-live="polite"></div>
 <div id="W"></div><button id="O" aria-label="Bicara dengan Jagaku"></button><button id="M">Semua menu</button><button id="T" aria-label="Ketik perintah" title="Ketik perintah"><svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="1" y="1" width="30" height="20" rx="4"/><path d="M7 7h.01M12 7h.01M17 7h.01M22 7h.01M26 7h.01M7 11.5h.01M12 11.5h.01M17 11.5h.01M22 11.5h.01M26 11.5h.01M10 16h12"/></svg></button><form id="K" hidden autocomplete="off"><div><input id="K1" maxlength="160" placeholder="Ketik perintah, lalu Enter" aria-label="Ketik perintah" spellcheck="false" autocomplete="off"><p>Atau pilih</p><div id="K2"></div><p>Esc untuk menutup</p></div></form><button id="Z" hidden></button>
-<script src="peta.js"></script><script src="bulan.js"></script><script src="langit.js"></script><script src="bola.js"></script><script src="kristal.js"></script><script src="misi.js"></script><script src="gerakan.js"></script><script src="panggung.js"></script><script src="ikon.js"></script>
+<script src="pesawat.js"></script><script src="peta.js"></script><script src="bulan.js"></script><script src="langit.js"></script><script src="bola.js"></script><script src="kristal.js"></script><script src="misi.js"></script><script src="gerakan.js"></script><script src="panggung.js"></script><script src="ikon.js"></script>
 <script>
 'use strict';
 const $=i=>document.getElementById(i),d=$('d'),x=d.getContext('2d'),mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c};
@@ -153,6 +153,7 @@ window.jarvis={
   if(D.galat&&f==='idle'&&(D.galat!==g0||f0!=='idle')){pesan=D.galat;psn=now()+7;tahan=psn;bukaMenu(true)}},
  level(v){Vt=v},
  petaKota(k){Peta.kota(k)},
+ pesawat(a){Pesawat.data(a)},pesawatRute(r){Pesawat.rute(r)},
  petaLangsung(l){Peta.langsung(l).then(()=>{if(LANGIT&&D.kini!=null)Langit.data(null,Peta.kini(D.kini))}).catch(e=>console.log('radar',e.message))},
  muncul(){LT=now();LS=false},
  waktu(a){WK=a;if(LUAR)return;gambarW();const h=a.timer.find(t=>t.habis);

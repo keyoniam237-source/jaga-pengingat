@@ -401,6 +401,43 @@ func semuaHalaman() {
 }
 
 /// Peta cuaca dengan data sungguhan: BMKG, radar, satelit, dan peta kota yang diunduh saat itu juga
+@available(macOS 13.0, *)
+@MainActor
+func ujiPesawat() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
+    _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true); HurufJaga.daftar(); JagaTheme.applyAppearance()
+    let store = Store.shared, sched = Scheduler(store: store), acts = AppActions()
+    acts.agendaFor = { sched.agenda(for: $0) }; acts.agendaToday = { sched.agenda(for: Date()) }; acts.nextPrayer = { sched.nextPrayer() }
+    var ps = PrayerSettings(); if let k = CityPreset.all.first(where: { $0.name == "Solo" }) { ps.city = "Solo"; ps.latitude = k.lat; ps.longitude = k.lon }; ps.sound = "/tmp/adzan.mp3"; ps.userName = "Aim"; store.config.prayer = ps
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 860), styleMask: [.titled], backing: .buffered, defer: false)
+    func foto(_ n: String) { if let c = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(win.windowNumber), [.boundsIgnoreFraming, .bestResolution]), let d = NSBitmapImageRep(cgImage: c).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? d.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).jpg")); print("ok", n) } }
+    func pasang<V: View>(_ v: V) { win.contentView = NSHostingView(rootView: v.frame(width: 1440, height: 860)); win.makeKeyAndOrderFront(nil); win.orderFrontRegardless() }
+    let router = Router(); router.page = .prayer
+    pasang(MainView(router: router, store: store, sync: SyncService(store: store), watcher: NotificationWatcher(), tasbih: TasbihModel(), focus: FocusTimer(), actions: acts)); tunggu(3.5); foto("sholat")
+    pasang(ScrollView { PengaturanSholat(store: store, actions: acts).padding(28) }.background(LatarJarvis()).gayaJaga()); tunggu(2.5); foto("sholat-atur")
+    Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
+    pasang(JarvisHome(store: store, actions: acts, buka: { _ in }, menu: { }))
+    func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }
+    tunggu(6); guard let w = cari(win.contentView!) else { print("PSW web tidak ada"); return }
+    func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(12); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
+    _ = js("window.EE=[];addEventListener('error',e=>EE.push(e.message));{const l=console.log;console.log=(...a)=>{EE.push(a.join(' '));l(...a)}};1")
+    func suara(_ q: String) { guard let h = AppCommand.jalankan(q) else { print("PSW suara TIDAK DIKENALI:", q); return }
+        print("PSW suara:", q, "→", h.say, "|", h.kartu?.jenis ?? "-"); VoiceAssistant.shared.kartu = h.kartu; VoiceAssistant.shared.entries.append(.init(fromUser: false, text: h.say)); VoiceAssistant.shared.objectWillChange.send(); tunggu(0.6) }
+    suara("tampilkan pesawat yang lewat"); tunggu(16); print("PSW", js("[Peta.status,'layar '+Pesawat.jumlah,'semua '+Pesawat.semua].join(' | ')"), "catatan", Pesawat.catatan); foto("psw1")
+    _ = js("{let n=0;const f=()=>{n++;requestAnimationFrame(f)};f();window.NN=()=>n};1"); tunggu(4); print("PSW fps:", js("NN()/4"))
+    // klik sungguhan di beberapa pesawat
+    let klik = "(i=>{const a=Pesawat.letakDi().filter(q=>q[0]>innerWidth*.34&&q[0]<innerWidth*.66&&q[1]>innerHeight*.15&&q[1]<innerHeight*.78);if(!a[i])return 'tidak ada';const [x,y]=a[i],t=document.elementFromPoint(x,y);for(const k of ['pointermove','pointerdown','pointerup'])t.dispatchEvent(new PointerEvent(k,{bubbles:true,clientX:x,clientY:y,pointerId:1}));return Pesawat.pilih})"
+    for i in 0..<4 { print("PSW klik", i, js("try{HTMLElement.prototype.setPointerCapture=()=>{}}catch(e){};" + klik + "(\(i))")); tunggu(3.5); print("PSW panel:", js("(document.querySelector('.pw.on')||{innerText:'tidak tampil'}).innerText.replace(/\\n+/g,' / ')")); if i < 2 { foto("psw2\(i)") } }
+    print("PSW rute penuh:", js("{const b=document.querySelector('.pw.on button');b&&b.click();String(!!b)}")); tunggu(5); foto("psw3")
+    _ = js("Pesawat.lepas();1"); suara("zoom out"); tunggu(8); print("PSW", js("['layar '+Pesawat.jumlah,'semua '+Pesawat.semua].join(' | ')"), js("document.querySelector('#Pt .ka').innerText.replace(/\\n+/g,' / ')")); foto("psw4"); print("PSW fps jauh:", js("window.N0=NN();1")); tunggu(4); print("PSW fps jauh:", js("(NN()-N0)/4"))
+    let a0 = js("JSON.stringify(Pesawat.letakDi().slice(0,3))"); tunggu(5); print("PSW bergerak:", a0, "→", js("JSON.stringify(Pesawat.letakDi().slice(0,3))"))
+    suara("perbesar"); tunggu(3); suara("perbesar"); tunggu(6); foto("psw5"); suara("sembunyikan pesawat"); tunggu(1); print("PSW disembunyikan:", js("!Pesawat.nyala+' '+Peta.buka")); suara("tampilkan pesawat"); suara("tutup peta"); tunggu(1); print("PSW tertutup:", js("Peta.buka"))
+    for q in ["tampilkan pesawat", "ada pesawat lewat nggak", "lihat pesawat di peta", "pesawat yang di atas sekarang", "mana pesawatnya", "harga tiket pesawat ke Pekanbaru", "ingatkan pesan tiket pesawat besok", "nyalakan mode pesawat", "jadwal pesawat Iky", "cuaca sekarang", "tampilkan cuaca lewat peta"] { let h = AppCommand.jalankan(q); print("PSW kalimat", q, "→", h?.say ?? "nil", "|", h?.kartu?.jenis ?? "-") }
+    print("PSW kesalahan:", js("JSON.stringify(EE)"), Pesawat.catatan)
+}
+
 @MainActor
 func ujiUcap() {
     WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
@@ -642,6 +679,7 @@ func ujiDasbor() {
 @main
 struct SnapMain {
     @MainActor static func main() {
+        if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "pesawat" { setvbuf(stdout, nil, _IONBF, 0); ujiPesawat(); return }
         if ProcessInfo.processInfo.environment["SNAP"] == "ucap" { setvbuf(stdout, nil, _IONBF, 0); ujiUcap(); return }
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "peta" { setvbuf(stdout, nil, _IONBF, 0); petaCuaca(); return }
         if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "kitab" { setvbuf(stdout, nil, _IONBF, 0); ujiKitab(); return }

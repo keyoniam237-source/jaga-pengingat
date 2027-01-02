@@ -8,7 +8,7 @@ concurrency:
 jobs:
   tampilan:
     runs-on: macos-15
-    timeout-minutes: 14
+    timeout-minutes: 20
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
@@ -21,4 +21,4 @@ jobs:
           xcrun swiftc -Onone -swift-version 5 -target $(uname -m)-apple-macos13 -parse-as-library -module-name Snap \
             -import-objc-header Sources/TouchBarPrivate.h $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift -lsqlite3 \
             -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -framework Speech -framework AVFoundation -framework Carbon -framework WebKit -o build/snap/snap 2>&1 | grep -A4 "error:" | head -60 || true
-          TZ=Asia/Jakarta SNAP=ucap ./build/snap/snap
+          TZ=Asia/Jakarta SNAP=pesawat ./build/snap/snap

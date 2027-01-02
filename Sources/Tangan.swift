@@ -17,14 +17,17 @@ struct Tangan {
     var telapak: CGFloat { max(0.001, Tangan.jarak(t[0], p(2, 0))) }
     static func jarak(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
 
-    /// Jari yang terbuka: [jempol, telunjuk, tengah, manis, kelingking]
+    /// Jari yang terbuka: [jempol, telunjuk, tengah, manis, kelingking]. Batas-batasnya disetel dari foto tangan asli banyak orang.
     var terbuka: [Bool] {
         var o = [Bool](repeating: false, count: 5)
         for j in 1...4 { o[j] = Tangan.jarak(p(j, 3), t[0]) > Tangan.jarak(p(j, 1), t[0]) * 1.12 && Tangan.lurus(p(j, 0), p(j, 1), p(j, 3)) > 0.72 }
-        // jempol terbuka: ujungnya menjauh dari telunjuk dan dari kelingking
-        o[0] = Tangan.jarak(p(0, 3), p(4, 0)) > Tangan.jarak(p(0, 2), p(4, 0)) * 1.04 && Tangan.jarak(p(0, 3), p(1, 0)) > telapak * 0.52 && Tangan.lurus(p(0, 1), p(0, 2), p(0, 3)) > 0.6
+        o[0] = jauhJempol > 0.62 && Tangan.jarak(p(0, 3), p(4, 0)) > Tangan.jarak(p(0, 2), p(4, 0))
         return o
     }
+    /// Jarak ujung jempol ke pangkal jari tengah, dalam ukuran telapak: melipat < 0,55, terbuka > 0,7
+    private var jauhJempol: CGFloat { Tangan.jarak(p(0, 3), p(2, 0)) / telapak }
+    /// Seberapa rapat keempat jari melipat: kepalan asli sekitar 0,6, tangan santai sekitar 1
+    private var lipatan: CGFloat { (1...4).map { Tangan.jarak(p($0, 3), t[0]) / max(0.0001, Tangan.jarak(p($0, 1), t[0])) }.reduce(0, +) / 4 }
     /// 1 = lurus, 0 = siku
     static func lurus(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> CGFloat {
         let u = CGPoint(x: b.x - a.x, y: b.y - a.y), v = CGPoint(x: c.x - b.x, y: c.y - b.y), d = hypot(u.x, u.y) * hypot(v.x, v.y)
@@ -34,13 +37,18 @@ struct Tangan {
         let b = terbuka, n = b.dropFirst().filter { $0 }.count
         if Tangan.jarak(p(0, 3), p(1, 3)) < telapak * 0.34, b[2], b[3], b[4] { return .oke }
         if n == 0 {
-            guard b[0] else { return .kepal }
-            let d = CGPoint(x: p(0, 3).x - p(0, 0).x, y: p(0, 3).y - p(0, 0).y)
+            guard lipatan < 0.88 else { return nil }
+            if jauhJempol < 0.85 { return .kepal }
+            let d = CGPoint(x: p(0, 3).x - p(0, 1).x, y: p(0, 3).y - p(0, 1).y)
             return abs(d.y) < abs(d.x) * 0.9 ? nil : d.y > 0 ? .jempol : .jempolBawah
         }
         if b[1], b[4], !b[2], !b[3] { return .metal }
-        if b[4], n == 1, b[0] { return .telepon }
-        switch n + (b[0] ? 1 : 0) { case 1: return b[1] ? .satu : nil; case 2: return .dua; case 3: return .tiga; case 4: return .empat; case 5: return .lima; default: return nil }
+        switch n {
+        case 1: return b[1] ? .satu : b[4] && jauhJempol > 0.5 ? .telepon : nil
+        case 2: return b[1] && b[2] ? (b[0] ? .tiga : .dua) : nil
+        case 3: return .tiga
+        default: return b[0] ? .lima : .empat
+        }
     }
 }
 
@@ -76,7 +84,7 @@ struct PenilaiTangan {
     static let tahan = 0.28, ulangVolume = 0.35
     private(set) var kini: Isyarat?, maju = 0.0, menggenggam = false
     private var sejak = 0.0, sudah: Isyarat?, riwayat: [(t: Double, b: Isyarat?)] = [], jejak: [(t: Double, p: CGPoint, buka: Bool)] = [], hilang = 0.0
-    private var bebas = 0.0, balik: (arah: Int, sampai: Double) = (0, 0), pegang = CGPoint.zero, tarik = CGPoint.zero, longgar = 0
+    private var bebas = 0.0, balik: (arah: Int, sampai: Double) = (0, 0), pegang = CGPoint.zero, tarik = CGPoint.zero, longgar = 0, skala: CGFloat = 1
 
     mutating func masuk(_ h: [Tangan], _ now: Double) -> Hasil? {
         guard let a = h.first else {
@@ -91,21 +99,23 @@ struct PenilaiTangan {
         var b = a.bentuk
         if h.count > 1 { b = h[0].bentuk == .lima && h[1].bentuk == .lima ? .sepuluh : nil }
 
+        // semua jarak diukur dari besar telapak, jadi berdiri dekat atau jauh terasa sama
+        let T = a.telapak
         // ---- genggaman: layar ikut ke mana pun tangan pergi sampai dilepas ----
         if menggenggam {
             longgar = a.terbuka.dropFirst().filter { $0 }.count >= 2 ? longgar + 1 : 0
             if longgar >= 2 { menggenggam = false; bebas = now + 0.35; jejak.removeAll(); riwayat.removeAll(); kini = nil; maju = 0; sudah = .lima; return .lepas(tarik.x, tarik.y) }
-            if longgar == 0 { let x = a.pusat.x - pegang.x, y = a.pusat.y - pegang.y; tarik = CGPoint(x: tarik.x + (x - tarik.x) * 0.6, y: tarik.y + (y - tarik.y) * 0.6) }
+            if longgar == 0 { let x = (a.pusat.x - pegang.x) * skala, y = (a.pusat.y - pegang.y) * skala; tarik = CGPoint(x: tarik.x + (x - tarik.x) * 0.6, y: tarik.y + (y - tarik.y) * 0.6) }
             return .seret(tarik.x, tarik.y)
         }
 
         // ---- ayunan: telapak terbuka bergerak cepat ke samping ----
         let buka = a.terbuka.dropFirst().filter { $0 }.count >= 3
-        if let l = jejak.last, Tangan.jarak(l.p, a.pusat) > 0.45 { jejak.removeAll() }   // pindah ke tangan lain, bukan ayunan
-        jejak.append((now, a.pusat, buka)); jejak.removeAll { now - $0.t > 0.32 }
+        if let l = jejak.last, Tangan.jarak(l.p, a.pusat) > max(0.25, min(0.5, T * 4)) { jejak.removeAll() }   // pindah ke tangan lain, bukan ayunan
+        jejak.append((now, a.pusat, buka)); jejak.removeAll { now - $0.t > 0.6 }; while jejak.count > 3, now - jejak[0].t > 0.32 { jejak.removeFirst() }
         if now > bebas, h.count == 1, jejak.count >= 3, jejak.filter(\.buka).count * 3 >= jejak.count * 2, let s = jejak.first {
             let dx = a.pusat.x - s.p.x, dy = a.pusat.y - s.p.y, lama = max(0.03, now - s.t), arah = dx < 0 ? 1 : -1
-            if abs(dx) > max(0.24, a.telapak * 1.15), abs(dx) / CGFloat(lama) > 0.95, abs(dx) > abs(dy) * 1.8 {
+            if abs(dx) > min(0.35, max(0.13, T * 2.2)), abs(dx) / CGFloat(lama) > min(1.0, max(0.4, T * 6.5)), abs(dx) > abs(dy) * 1.8 {
                 jejak.removeAll(); riwayat.removeAll(); kini = nil; maju = 0; sejak = now
                 // tangan yang kembali ke tempat semula jangan dianggap ayunan balik
                 if balik.arah == arah, now < balik.sampai { balik.sampai = now + 0.3; return nil }
@@ -115,16 +125,16 @@ struct PenilaiTangan {
         let k0 = jejak[max(0, jejak.count - 4)], laju = jejak.count > 2 ? Tangan.jarak(k0.p, a.pusat) / CGFloat(max(0.02, now - k0.t)) : 0
 
         // ---- bentuk: suara terbanyak dari beberapa gambar terakhir ----
-        riwayat.append((now, b)); riwayat.removeAll { now - $0.t > 0.2 }
+        riwayat.append((now, b)); while riwayat.count > 3, now - riwayat[0].t > 0.2 { riwayat.removeFirst() }
         let n = Dictionary(grouping: riwayat.compactMap(\.b), by: { $0 }).mapValues(\.count).max { $0.value < $1.value }
         let yakin = n.flatMap { $0.value * 10 >= riwayat.count * 6 && riwayat.count >= 3 ? $0.key : nil }
         if yakin != kini { kini = yakin; sejak = now; maju = 0; if yakin != sudah { sudah = nil } }
         guard let k = kini, now > bebas else { return nil }
         if k == .kepal {
             guard b == .kepal, now - sejak > 0.08 else { return nil }
-            menggenggam = true; pegang = a.pusat; tarik = .zero; longgar = 0; maju = 0; return .genggam
+            menggenggam = true; pegang = a.pusat; skala = 0.13 / min(0.22, max(0.045, T)); tarik = .zero; longgar = 0; maju = 0; return .genggam
         }
-        guard laju < 0.7 else { sejak = now; maju = 0; return nil }
+        guard laju < min(0.7, max(0.3, T * 5)) else { sejak = now; maju = 0; return nil }
         if k == sudah { maju = 1; return nil }
         if k.perintah.isEmpty { maju = 0; return nil }
         maju = min(1, (now - sejak) / Self.tahan)
@@ -219,11 +229,12 @@ final class PusatTangan: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         var t: [CGPoint] = [], kuat = 0
         for k in n { guard let p = d[k] else { return nil }; if p.confidence > 0.3 { kuat += 1 }; t.append(CGPoint(x: (1 - p.location.x) * rasio, y: p.location.y)) }
         let h = Tangan(t: t)
-        return kuat >= 17 && h.telapak > 0.05 ? h : nil   // tangan orang yang jauh di belakang tidak ikut dibaca
+        return kuat >= 17 && h.telapak > 0.035 ? h : nil   // tangan orang yang jauh di belakang tidak ikut dibaca
     }
     private func olah(_ mentah: [Tangan], _ rasio: CGFloat, _ now: Double) {
         // tangan terbesar (terdekat) dulu; titiknya dihaluskan supaya cahayanya tidak bergetar
-        let m = mentah.sorted { $0.telapak > $1.telapak }
+        var m = mentah.sorted { $0.telapak > $1.telapak }
+        if m.count > 1, m[1].telapak < m[0].telapak * 0.55 { m.removeLast() }   // tangan orang lain di belakang
         let hasil = nilai.masuk(m, now), kini = nilai.kini, maju = nilai.maju, genggam = nilai.menggenggam
         var lama = halus
         halus = m.map { h in
@@ -455,7 +466,7 @@ final class LapisanTangan {
     private func tulis(_ s: String) {
         CATransaction.begin(); CATransaction.setDisableActions(true)
         let w = (s as NSString).size(withAttributes: [.font: NSFont(name: "JagakuSora-Light", size: 22) ?? NSFont.systemFont(ofSize: 22)]).width + 44
-        tulisan.string = s; tulisan.frame = CGRect(x: (akar.bounds.width - w) / 2, y: 70, width: w, height: 38); tulisan.isHidden = false
+        tulisan.string = s; tulisan.frame = CGRect(x: (akar.bounds.width - w) / 2, y: 70, width: w, height: 33); tulisan.isHidden = false
         CATransaction.commit()
     }
     func kabar(_ s: String) { tulis(s); kabarSampai = Date().addingTimeInterval(1.6) }

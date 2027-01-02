@@ -466,6 +466,7 @@ func tanganContoh(_ buka: [Bool], _ c: CGPoint = CGPoint(x: 0.66, y: 0.4), oke: 
     if oke { t[4] = CGPoint(x: (t[5].x + t[2].x) / 2 - u * 0.12, y: t[5].y + u * 0.1); t[3] = CGPoint(x: t[4].x - u * 0.1, y: t[4].y - u * 0.25); t[8] = CGPoint(x: t[4].x + u * 0.05, y: t[4].y + u * 0.04); t[7] = CGPoint(x: t[5].x - u * 0.1, y: t[5].y + u * 0.35) }
     return Tangan(t: t)
 }
+func putarTangan(_ h: Tangan, _ d: CGFloat) -> Tangan { let c = h.t[0], a = d * .pi / 180; return Tangan(t: h.t.map { CGPoint(x: c.x + ($0.x - c.x) * cos(a) - ($0.y - c.y) * sin(a), y: c.y + ($0.x - c.x) * sin(a) + ($0.y - c.y) * cos(a)) }) }
 @available(macOS 13.0, *)
 @MainActor func ujiTangan() {
     WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"; _ = NSApplication.shared; NSApp.setActivationPolicy(.accessory); HurufJaga.daftar(); JagaTheme.applyAppearance()
@@ -473,13 +474,20 @@ func tanganContoh(_ buka: [Bool], _ c: CGPoint = CGPoint(x: 0.66, y: 0.4), oke: 
     let f = false, y = true
     let bentuk: [(Isyarat, () -> [Tangan])] = [(.satu, { [tanganContoh([f, y, f, f, f], goyang: 0.003)] }), (.dua, { [tanganContoh([f, y, y, f, f], goyang: 0.003)] }), (.tiga, { [tanganContoh([f, y, y, y, f], goyang: 0.003)] }), (.tiga, { [tanganContoh([y, y, y, f, f], goyang: 0.003)] }), (.empat, { [tanganContoh([f, y, y, y, y], goyang: 0.003)] }),
         (.lima, { [tanganContoh([y, y, y, y, y], goyang: 0.003)] }), (.sepuluh, { [tanganContoh([y, y, y, y, y], CGPoint(x: 0.35, y: 0.4), goyang: 0.003), tanganContoh([y, y, y, y, y], CGPoint(x: 0.95, y: 0.4), goyang: 0.003)] }), (.oke, { [tanganContoh([y, f, y, y, y], oke: true, goyang: 0.002)] }),
-        (.jempol, { [tanganContoh([y, f, f, f, f], jempol: 100, goyang: 0.002)] }), (.metal, { [tanganContoh([f, y, f, f, y], goyang: 0.003)] }), (.telepon, { [tanganContoh([y, f, f, f, y], goyang: 0.003)] }), (.kepal, { [tanganContoh([f, f, f, f, f], goyang: 0.003)] })]
+        (.jempol, { [putarTangan(tanganContoh([y, f, f, f, f], jempol: 165, goyang: 0.002), -80)] }), (.jempolBawah, { [putarTangan(tanganContoh([y, f, f, f, f], jempol: 165, goyang: 0.002), 100)] }), (.metal, { [tanganContoh([f, y, f, f, y], goyang: 0.003)] }), (.telepon, { [tanganContoh([y, f, f, f, y], goyang: 0.003)] }), (.kepal, { [tanganContoh([f, f, f, f, f], goyang: 0.003)] })]
     var gagal = 0
     for (i, buat) in bentuk {
         var n = PenilaiTangan(), o: [(Double, PenilaiTangan.Hasil)] = []; for k in 0..<45 { let t = Double(k) / 30; if let h = n.masuk(buat(), 10 + t) { o.append((t, h)) } }
         let p = o.first { if case .perintah = $0.1 { return true }; return $0.1 == .genggam }
-        let benar = i == .lima ? o.isEmpty : i == .kepal ? p?.1 == .genggam : p?.1 == .perintah(i) && (i == .jempol || o.count == 1)
+        let benar = i == .lima ? o.isEmpty : i == .kepal ? p?.1 == .genggam : p?.1 == .perintah(i) && (i == .jempol || i == .jempolBawah || o.count == 1)
         if !benar { gagal += 1 }; print("TANGAN", i.nama, benar ? "benar" : "SALAH", p.map { String(format: "%.2f detik", $0.0) } ?? "-", o.count, buat()[0].terbuka)
+    }
+    for (fps, u) in [(30.0, 0.06), (12.0, 0.16), (7.0, 0.1)] as [(Double, CGFloat)] {   // berdiri jauh, dan Mac yang lambat
+        for (nama, b, h) in [("3 jari", [f, y, y, y, f], PenilaiTangan.Hasil.perintah(.tiga)), ("ayun", [y, y, y, y, y], .geser(1)), ("genggam", [f, f, f, f, f], .genggam)] {
+            var n = PenilaiTangan(), o: [PenilaiTangan.Hasil] = [], w = 0.0; for k in 0..<Int(fps) { let t = Double(k) / fps; let px: CGFloat = nama == "ayun" ? 1.0 - min(1, max(0, CGFloat(t) - 0.3) / 0.3) * u * 3.5 : 0.7
+                if let r = n.masuk([tanganContoh(b, CGPoint(x: px, y: 0.4), u: u)], 10 + t) { if o.isEmpty { w = t }; o.append(r) } }
+            let ok = o.first == h && (nama == "genggam" || o.count == 1); if !ok { gagal += 1 }; print("TANGAN", Int(fps), "gambar/detik, ukuran", u, nama, ok ? "benar" : "SALAH", String(format: "%.2f", w), o.prefix(2))
+        }
     }
     func jalan(_ nama: String, _ n: Int, _ posisi: (Double) -> [Tangan]) -> [PenilaiTangan.Hasil] { var p = PenilaiTangan(), o: [PenilaiTangan.Hasil] = []; for k in 0..<n { if let h = p.masuk(posisi(Double(k) / 30), 20 + Double(k) / 30) { if case .seret = h, case .seret? = o.last { o.removeLast() }; o.append(h) } }; print("TANGAN gerak", nama, o); return o }
     let L = [y, y, y, y, y]
@@ -514,7 +522,7 @@ func tanganContoh(_ buka: [Bool], _ c: CGPoint = CGPoint(x: 0.66, y: 0.4), oke: 
     for p in CommandLine.arguments.dropFirst() + (((try? FileManager.default.contentsOfDirectory(atPath: "tools/tangan")) ?? []).sorted().map { "tools/tangan/" + $0 }) {
         guard let im = NSImage(contentsOfFile: p)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
         let q = VNDetectHumanHandPoseRequest(); q.maximumHandCount = 2; let t0 = Date(); do { try VNImageRequestHandler(cgImage: im, options: [:]).perform([q]) } catch { print("FOTO galat", error) }
-        let h = (q.results ?? []).compactMap { PusatTangan.urai($0, CGFloat(im.width) / CGFloat(im.height)) }; for o in (q.results ?? []) { if let x = PusatTangan.titik(o, CGFloat(im.width) / CGFloat(im.height)) { print("TITIK", p, String(format: "%.2f", o.confidence), x.map { String(format: "%.4f,%.4f,%.2f", $0.x, $0.y, $0.k) }.joined(separator: " ")) } }; print("FOTO", p, "tangan", q.results?.count ?? 0, "terbaca", h.map { "\($0.bentuk?.nama ?? "-") \($0.terbuka)" }, String(format: "%.0f ms", -t0.timeIntervalSinceNow * 1000))
+        let h = (q.results ?? []).sorted { $0.confidence > $1.confidence }.compactMap { PusatTangan.urai($0, CGFloat(im.width) / CGFloat(im.height)) }; for o in (q.results ?? []) { if let x = PusatTangan.titik(o, CGFloat(im.width) / CGFloat(im.height)) { print("TITIK", p, String(format: "%.2f", o.confidence), x.map { String(format: "%.4f,%.4f,%.2f", $0.x, $0.y, $0.k) }.joined(separator: " ")) } }; print("FOTO", p, "tangan", q.results?.count ?? 0, "terbaca", h.map { "\($0.bentuk?.nama ?? "-") \($0.terbuka)" }, String(format: "%.0f ms", -t0.timeIntervalSinceNow * 1000))
     }
 }
 func ujiTanya() {

@@ -417,6 +417,7 @@ func ujiPesawat() {
     let router = Router(); router.page = .prayer
     pasang(MainView(router: router, store: store, sync: SyncService(store: store), watcher: NotificationWatcher(), tasbih: TasbihModel(), focus: FocusTimer(), actions: acts)); tunggu(3.5); foto("sholat")
     pasang(ScrollView { PengaturanSholat(store: store, actions: acts).padding(28) }.background(LatarJarvis()).gayaJaga()); tunggu(2.5); foto("sholat-atur")
+    if ProcessInfo.processInfo.environment["HANYA"] == "sholat" { return }
     Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
     pasang(JarvisHome(store: store, actions: acts, buka: { _ in }, menu: { }))
     func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }

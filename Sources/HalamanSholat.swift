@@ -156,8 +156,8 @@ private struct LangitSholat: View {
             g.fill(siangP, with: .linearGradient(Gradient(colors: [Color.emasJ.opacity(0.13), Color.emasJ.opacity(0)]), startPoint: CGPoint(x: 0, y: hor - tinggi), endPoint: CGPoint(x: 0, y: hor)))
             g.stroke(jalur(a, b), with: .color(.cahaya.opacity(0.28)), style: StrokeStyle(lineWidth: 1.4, dash: [2, 5]))
             if now > a {
-                var n = g; n.addFilter(.shadow(color: .cahaya.opacity(0.7), radius: 6))
-                n.stroke(jalur(a, now), with: .linearGradient(Gradient(colors: [Color.cahaya.opacity(0.25), .cahaya]), startPoint: CGPoint(x: kiri, y: 0), endPoint: CGPoint(x: x(now), y: 0)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+g.stroke(jalur(a, now), with: .color(.cahaya.opacity(0.10)), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                g.stroke(jalur(a, now), with: .linearGradient(Gradient(colors: [Color.cahaya.opacity(0.25), .cahaya]), startPoint: CGPoint(x: kiri, y: 0), endPoint: CGPoint(x: x(now), y: 0)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
             }
 
             // titik waktu sholat

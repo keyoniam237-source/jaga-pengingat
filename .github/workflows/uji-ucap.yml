@@ -7,7 +7,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   tampilan:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 20
     permissions: { contents: write }
     steps:
@@ -22,3 +22,9 @@ jobs:
             -import-objc-header Sources/TouchBarPrivate.h $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift -lsqlite3 \
             -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -framework Speech -framework AVFoundation -framework Carbon -framework WebKit -o build/snap/snap 2>&1 | grep -A4 "error:" | head -60 || true
           TZ=Asia/Jakarta SNAP=pesawat ./build/snap/snap
+      - name: Kirim gambar ke cabang sementara
+        if: always()
+        run: |
+          rm -rf /tmp/kirim && mkdir /tmp/kirim && cp build/snapshots/h-*.jpg build/snapshots/h-*.png /tmp/kirim/ 2>/dev/null || true
+          cd /tmp/kirim && git init -q -b pratinjau-ucap && git add -A && git -c user.name=uji -c user.email=uji@example.com commit -qm "pratinjau" 
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} pratinjau-ucap

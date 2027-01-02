@@ -1,15 +1,15 @@
 import Foundation
 
 /// Pesawat yang sedang terbang di atas Indonesia, selama peta terbuka.
-/// Posisi: adsb.lol (data terbuka ODbL, tiap 10 detik) dan OpenSky (seluruh Indonesia, tiap 2 menit; jatah harian terbatas). Rute: adsbdb.com.
+/// Posisi: adsb.lol (data terbuka ODbL) dan adsb.fi, sekitar kota tiap 10 detik, dan OpenSky (seluruh Indonesia, tiap 2 menit; jatah harian terbatas). Rute: adsbdb.com.
 /// Yang dikirim ke luar hanya titik pusat wilayah dan nomor penerbangan yang diklik.
 final class Pesawat {
     private static let sesi: URLSession = { let c = URLSessionConfiguration.default; c.timeoutIntervalForRequest = 15; c.requestCachePolicy = .reloadIgnoringLocalCacheData; c.httpAdditionalHeaders = ["User-Agent": "Jagaku/1.0 (Mac; jagapatner.my.id)"]; return URLSession(configuration: c) }()
     /// Lingkaran 460 km di tempat yang ada penerimanya; dipindai bergiliran
     private static let wilayah: [(Double, Double)] = [(-6.2, 107.0), (0.6, 102.0), (-8.0, 114.8), (3.4, 98.8), (-1.0, 116.6), (-5.1, 119.6), (1.2, 109.6), (-9.8, 123.0), (1.4, 125.0), (-3.6, 128.3), (-2.6, 140.4)]
-    static var catatan = ""
+    static var catatan = "" { didSet { if catatan.count > 600 { catatan = String(catatan.suffix(400)) } } }
 
-    private var timer: Timer?, putaran = 0, langitSiap = Date.distantPast
+    private var timer: Timer?, putaran = 0, langitSiap = Date.distantPast, istirahat = [Date.distantPast, Date.distantPast]
     private var rute: [String: [String: Any]] = [:]
     private let kirim: ([[String: Any]]) -> Void, terlihat: () -> Bool
     private var pusat: (Double, Double)
@@ -21,17 +21,16 @@ final class Pesawat {
     func mulai() {
         guard timer == nil else { return }
         putaran = 0; detak()
-        let t = Timer(timeInterval: 10, repeats: true) { [weak self] _ in self?.detak() }
+        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.detak() }
         RunLoop.main.add(t, forMode: .common); timer = t
     }
     func berhenti() { timer?.invalidate(); timer = nil }
 
     private func detak() {
         guard terlihat() else { return }
+        // satu permintaan tiap 5 detik: kota pemakai bergantian dengan wilayah lain, supaya tidak membebani sumbernya
         let w = Self.wilayah
-        // yang pertama kali: semua wilayah sekaligus berjarak; sesudahnya sekitar kota tiap 10 detik dan dua wilayah lain bergiliran
-        if putaran == 0 { for (i, k) in ([pusat] + w).enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 1.1) { [weak self] in self?.dekat(k) } } }
-        else { dekat(pusat); for j in 0..<2 { let k = w[((putaran - 1) * 2 + j) % w.count]; DispatchQueue.main.asyncAfter(deadline: .now() + 2.5 * Double(j + 1)) { [weak self] in self?.dekat(k) } } }
+        dekat(putaran % 2 == 0 ? pusat : w[(putaran / 2) % w.count])
         putaran += 1
         if Date() >= langitSiap { langitSiap = Date().addingTimeInterval(120); seluruh() }
     }
@@ -47,9 +46,15 @@ final class Pesawat {
     private static func rapi(_ v: Any?) -> String { String(((v as? String) ?? "").trimmingCharacters(in: .whitespaces).uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }.prefix(10)) }
 
     private func dekat(_ k: (Double, Double)) {
-        Self.ambil("https://api.adsb.lol/v2/point/\(k.0)/\(k.1)/250") { [weak self] kode, j in
+        // dua sumber bergiliran; yang sedang menolak diistirahatkan semenit
+        let kini = Date(), urut = (putaran / 2) % 2 == 0 ? [0, 1] : [1, 0]
+        guard let n = urut.first(where: { istirahat[$0] <= kini }) else { return }
+        Self.ambil(n == 0 ? "https://api.adsb.lol/v2/point/\(k.0)/\(k.1)/250" : "https://opendata.adsb.fi/api/v3/lat/\(k.0)/lon/\(k.1)/dist/250") { [weak self] kode, j in
             guard let s = self, s.timer != nil else { return }
-            guard kode == 200, let a = (j as? [String: Any])?["ac"] as? [[String: Any]] else { Self.catatan += " lol:\(kode)"; return }
+            guard kode == 200, let a = ((j as? [String: Any])?["ac"] ?? (j as? [String: Any])?["aircraft"]) as? [[String: Any]] else {
+                Self.catatan += " \(n == 0 ? "lol" : "fi"):\(kode)"; s.istirahat[n] = Date().addingTimeInterval(60); return
+            }
+            Self.catatan += " \(n == 0 ? "lol" : "fi")=\(a.count)"
             let now = Date().timeIntervalSince1970
             s.terima(a.compactMap { x in
                 guard let la = Self.angka(x["lat"]), let lo = Self.angka(x["lon"]), (x["alt_baro"] as? String) != "ground", let al = Self.angka(x["alt_baro"]) ?? Self.angka(x["alt_geom"]) else { return nil }
@@ -65,8 +70,8 @@ final class Pesawat {
     private func seluruh() {
         Self.ambil("https://opensky-network.org/api/states/all?lamin=-11.5&lomin=94&lamax=8&lomax=142") { [weak self] kode, j in
             guard let s = self, s.timer != nil else { return }
+            Self.catatan += " sky:\(kode)"
             guard kode == 200, let d = j as? [String: Any], let a = d["states"] as? [[Any]] else {
-                Self.catatan += " sky:\(kode)"
                 if kode == 429 || kode == 403 { s.langitSiap = Date().addingTimeInterval(3600) }   // jatah hari ini habis; cukup adsb.lol
                 return
             }

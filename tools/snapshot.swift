@@ -422,7 +422,7 @@ func ujiPesawat() {
         func cr(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cr).first }
         guard let w = cr(win.contentView!) else { print("PSW web tidak ada"); return }
         func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(12); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
-        print("PSW terlihat:", win.occlusionState.contains(.visible), js("webkit.messageHandlers.jarvis.postMessage('peta:buka');Pesawat.semua")); tunggu(28)
+        print("PSW terlihat:", win.occlusionState.contains(.visible), js("webkit.messageHandlers.jarvis.postMessage('peta:buka');Pesawat.semua")); tunggu(75)
         print("PSW sampai di layar:", js("Pesawat.semua"), "catatan", Pesawat.catatan)
         print("PSW minta rute:", js("window.RR=[];{const r=jarvis.pesawatRute;jarvis.pesawatRute=x=>{RR.push(x.c+' '+(x.dari?x.dari.kode+'-'+x.ke.kode:'tanpa rute'));r(x)}};webkit.messageHandlers.jarvis.postMessage('pesawat:8a0375:CTV716');1")); tunggu(6); print("PSW rute sampai:", js("RR.join()"))
         print("PSW tutup:", js("webkit.messageHandlers.jarvis.postMessage('peta:tutup');1"), AppCommand.petaTampil)

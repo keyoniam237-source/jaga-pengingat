@@ -465,14 +465,18 @@ func ujiTanya() {
     let now = di(2027, 1, 2, 22)
     let q = ["kapan ramadhan", "Hai Jaga, kapan Ramadan?", "berapa hari lagi puasa", "kapan puasa", "puasa berikutnya kapan", "kapan lebaran", "kapan lebaran haji", "idul adha 2027 tanggal berapa", "kapan isra mi'raj", "kapan maulid nabi", "nisfu sya'ban kapan", "kapan malam lailatul qadar", "tahun baru islam kapan", "kapan tahun baru", "hari besar islam apa aja",
         "tanggal merah berikutnya", "tanggal merah bulan mei", "besok libur nggak", "kapan nyepi", "kapan imlek", "libur nasional", "imsak jam berapa", "imsak besok", "buka puasa jam berapa", "jadwal imsakiyah", "sepertiga malam jam berapa", "sholat dhuha jam berapa", "arah kiblat", "matahari terbit jam berapa",
-        "cek semua", "cek semua isi jagaku", "periksa semua yang ada di aplikasi jagaku", "berapa hari lagi bayar gym", "sampai mana bacaan quran aku", "buku apa aja di rak", "status sinkron", "tanggal hijriah hari ini",
+        "cek semua", "cek semua isi jagaku", "periksa semua yang ada di aplikasi jagaku", "berapa hari lagi bayar gym", "sampai mana bacaan quran aku", "buku apa aja di rak", "status sinkron", "baterai hp berapa", "rekaman hp apa aja", "pengaturan jagaku apa aja", "perangkat apa aja yang tersambung", "tanggal hijriah hari ini",
         // yang lama harus tetap sama
         "jadwal besok apa aja", "sholat maghrib jam berapa", "jadwal sholat", "jam berapa sekarang", "hari ini tanggal berapa", "buka puasa", "buka jadwal", "doa buka puasa", "hadis puasa", "ingatkan sahur besok jam 3 pagi", "sudah sholat subuh", "gym hari ini libur", "cek jadwal", "cek tugas", "cek semua tugas", "baca semua di layar", "kalender bulan depan", "tambah tugas beli kue lebaran", "catat belanja lebaran 50 ribu", "timer 5 menit", "tidur jam berapa", "kapan bayar gym", "puasa sunnah", "lihat semua menu", "analisis", "menu buka puasa apa", "buat website ramadhan"]
     let simpan = store.config
     for s in q { let l = AppCommand.sudahLengkap(s, now: now), h = AppCommand.jalankan(s, now: now); store.config = simpan
-        print("TANYA", s, "→", h.map { x in x.kartu.map { "[\($0.judul)] \($0.sub)" + ($0.baris.isEmpty ? "" : " :: " + $0.baris.map { $0.prefix(2).joined(separator: " = ") }.joined(separator: " | ")) } ?? x.say + (x.buka.map { " {buka \($0)}" } ?? "") } ?? "(ke Claude)", l ? "" : "~") }
+        var o = "(ke Claude)"
+        if let x = h {
+            if let k = x.kartu { let b: [String] = k.baris.map { $0.prefix(2).joined(separator: " = ") }; o = "[" + k.judul + "] " + k.sub + " :: " + b.joined(separator: " | ") } else { o = x.say + " {buka " + (x.buka ?? "-") + "}" }
+        }
+        print("TANYA", s, "→", o, l ? "" : "~") }
     for (n, d) in [("awal puasa", di(2027, 2, 8, 10)), ("tengah", di(2027, 2, 20, 10)), ("9 maret", di(2027, 3, 9, 10)), ("lebaran", di(2027, 3, 10, 10)), ("sesudah", di(2027, 3, 12, 10)), ("isra", di(2027, 1, 5, 10)), ("2028", di(2028, 1, 10, 10))] {
-        for s in ["kapan ramadhan", "kapan lebaran", "kapan isra miraj", "tanggal merah"] { let h = AppCommand.jalankan(s, now: d); print("WAKTU", n, s, "→", h?.kartu.map { "[\($0.judul)] \($0.sub) :: \($0.baris.prefix(2))" } ?? "-") } }
+        for s in ["kapan ramadhan", "kapan lebaran", "kapan isra miraj", "tanggal merah"] { let h = AppCommand.jalankan(s, now: d); let k = h?.kartu; print("WAKTU", n, s, "→", k?.judul ?? "-", "/", k?.sub ?? "", "/", k?.baris.first ?? []) } }
     print("BEKAL", AppCommand.ringkasan(store.config, now: now).prefix(2600))
 }
 func ujiUcap() {

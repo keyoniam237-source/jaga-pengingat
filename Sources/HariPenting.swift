@@ -227,6 +227,13 @@ extension AppCommand {
             let r = RakBuku.shared.buku.sorted { $0.dibuka > $1.dibuka }
             return kartu(Kartu(judul: "Rak buku", sub: r.isEmpty ? "Masih kosong" : "\(r.count) buku", jenis: "harga", baris: r.prefix(12).enumerated().map { i, x in [x.judul, "halaman \(x.ke + 1) dari \(x.halaman)", i == 0 && x.dibuka > 0 ? "on" : ""] }))
         }
+        if ada(t, "hp|handphone|ponsel|hape|android"), ada(t, "baterai|batere|status|tersambung|nyambung|terhubung|cek|info|rekaman|video"), !cocokPola(t, "^(buka|rekam|merekam|kunci|tutup|mulai)"), t.split(separator: " ").count <= 7 {
+            let p = PusatHP.shared
+            if ada(t, "rekaman|video") { return kartu(Kartu(judul: "Rekaman HP", sub: p.rekaman.isEmpty ? "Belum ada" : "\(p.rekaman.count) rekaman di Mac", jenis: "harga", baris: p.rekaman.prefix(12).map { [$0.deletingPathExtension().lastPathComponent, "", ""] })) }
+            guard let a = p.alat, a.status == .siap else { return kartu(Kartu(judul: "Belum tersambung", sub: "HP Android")) }
+            return kartu(Kartu(judul: a.baterai > 0 ? "\(a.baterai)%" : a.nama, sub: "\(a.nama) tersambung lewat \(a.wifi ? "WiFi" : "kabel")"))
+        }
+        if ada(t, "perangkat|device"), soal, let a = isiAplikasi?("perangkat", now) { return kartu(a) }
         if cocokPola(t, #"^(cek |status |info )?(akun|sinkron|sinkronisasi|koneksi|internet|versi( aplikasi| jagaku)?)( aman| status| gimana| bagaimana| apa| berapa)*$"#), let a = isiAplikasi?("akun", now) { return kartu(a) }
         return nil
     }

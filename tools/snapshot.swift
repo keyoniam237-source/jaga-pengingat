@@ -454,6 +454,27 @@ func ujiPesawat() {
 }
 
 @MainActor
+func ujiTanya() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    let store = Store.shared, cal = Calendar.current
+    var ps = PrayerSettings(); if let k = CityPreset.all.first(where: { $0.name == "Solo" }) { ps.city = "Solo"; ps.latitude = k.lat; ps.longitude = k.lon }; store.config.prayer = ps
+    func r(_ j: String, _ h: Int, _ m: Int, _ hari: [Int], _ t: String? = nil) -> Reminder { var x = Reminder(hour: h, minute: m, emoji: "", title: j, message: "isi " + j); x.days = .init(hari); x.date = t; return x }
+    let semua = Array(1...7)
+    store.config.reminders = [r("Bangun dan Subuh", 4, 0, semua), r("Sarapan", 6, 30, semua), r("Minum air", 7, 15, semua), r("Gym · A Dada", 8, 0, [3]), r("Makan siang", 12, 15, semua), r("Minum air", 15, 30, semua), r("Tidur", 23, 0, semua), r("Bayar gym Thunder", 7, 30, [], "2027-01-26")]
+    func di(_ y: Int, _ b: Int, _ d: Int, _ h: Int) -> Date { cal.date(from: DateComponents(year: y, month: b, day: d, hour: h, minute: 40))! }
+    let now = di(2027, 1, 2, 22)
+    let q = ["kapan ramadhan", "Hai Jaga, kapan Ramadan?", "berapa hari lagi puasa", "kapan puasa", "puasa berikutnya kapan", "kapan lebaran", "kapan lebaran haji", "idul adha 2027 tanggal berapa", "kapan isra mi'raj", "kapan maulid nabi", "nisfu sya'ban kapan", "kapan malam lailatul qadar", "tahun baru islam kapan", "kapan tahun baru", "hari besar islam apa aja",
+        "tanggal merah berikutnya", "tanggal merah bulan mei", "besok libur nggak", "kapan nyepi", "kapan imlek", "libur nasional", "imsak jam berapa", "imsak besok", "buka puasa jam berapa", "jadwal imsakiyah", "sepertiga malam jam berapa", "sholat dhuha jam berapa", "arah kiblat", "matahari terbit jam berapa",
+        "cek semua", "cek semua isi jagaku", "periksa semua yang ada di aplikasi jagaku", "berapa hari lagi bayar gym", "sampai mana bacaan quran aku", "buku apa aja di rak", "status sinkron", "tanggal hijriah hari ini",
+        // yang lama harus tetap sama
+        "jadwal besok apa aja", "sholat maghrib jam berapa", "jadwal sholat", "jam berapa sekarang", "hari ini tanggal berapa", "buka puasa", "buka jadwal", "doa buka puasa", "hadis puasa", "ingatkan sahur besok jam 3 pagi", "sudah sholat subuh", "gym hari ini libur", "cek jadwal", "cek tugas", "cek semua tugas", "baca semua di layar", "kalender bulan depan", "tambah tugas beli kue lebaran", "catat belanja lebaran 50 ribu", "timer 5 menit", "tidur jam berapa", "kapan bayar gym", "puasa sunnah", "lihat semua menu", "analisis", "menu buka puasa apa", "buat website ramadhan"]
+    let simpan = store.config
+    for s in q { let l = AppCommand.sudahLengkap(s, now: now), h = AppCommand.jalankan(s, now: now); store.config = simpan
+        print("TANYA", s, "→", h.map { x in x.kartu.map { "[\($0.judul)] \($0.sub)" + ($0.baris.isEmpty ? "" : " :: " + $0.baris.map { $0.prefix(2).joined(separator: " = ") }.joined(separator: " | ")) } ?? x.say + (x.buka.map { " {buka \($0)}" } ?? "") } ?? "(ke Claude)", l ? "" : "~") }
+    for (n, d) in [("awal puasa", di(2027, 2, 8, 10)), ("tengah", di(2027, 2, 20, 10)), ("9 maret", di(2027, 3, 9, 10)), ("lebaran", di(2027, 3, 10, 10)), ("sesudah", di(2027, 3, 12, 10)), ("isra", di(2027, 1, 5, 10)), ("2028", di(2028, 1, 10, 10))] {
+        for s in ["kapan ramadhan", "kapan lebaran", "kapan isra miraj", "tanggal merah"] { let h = AppCommand.jalankan(s, now: d); print("WAKTU", n, s, "→", h?.kartu.map { "[\($0.judul)] \($0.sub) :: \($0.baris.prefix(2))" } ?? "-") } }
+    print("BEKAL", AppCommand.ringkasan(store.config, now: now).prefix(2600))
+}
 func ujiUcap() {
     WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
     _ = NSApplication.shared
@@ -695,6 +716,7 @@ func ujiDasbor() {
 struct SnapMain {
     @MainActor static func main() {
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "pesawat" { setvbuf(stdout, nil, _IONBF, 0); ujiPesawat(); return }
+        if ProcessInfo.processInfo.environment["SNAP"] == "tanya" { setvbuf(stdout, nil, _IONBF, 0); ujiTanya(); return }
         if ProcessInfo.processInfo.environment["SNAP"] == "ucap" { setvbuf(stdout, nil, _IONBF, 0); ujiUcap(); return }
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "peta" { setvbuf(stdout, nil, _IONBF, 0); petaCuaca(); return }
         if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "kitab" { setvbuf(stdout, nil, _IONBF, 0); ujiKitab(); return }

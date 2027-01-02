@@ -78,7 +78,7 @@ enum AppCommand {
     /// Nama-nama milik pemilik, supaya pengenal suara lebih gampang menangkapnya.
     static func kosakata() -> [String] {
         let c = Store.shared.config
-        var out = ["Hai Jaga", "Jagaku", "timer", "stopwatch", "alarm", "analisis", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower", "contoh gerakan pull", "contoh gerakan push", "contoh gerakan legs", "cuaca besok"]
+        var out = ["Hai Jaga", "Jagaku", "timer", "stopwatch", "alarm", "analisis", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower", "contoh gerakan pull", "contoh gerakan push", "contoh gerakan legs", "cuaca besok", "Ramadhan", "Idul Fitri", "Idul Adha", "imsak", "sahur", "Nisfu Sya'ban", "tanggal merah", "cek semua"]
         out += c.gymPlans.flatMap { p in p.exercises.map { Gerakan.rapikan($0.name) } }
         out += c.reminders.map { inti($0.title) } + c.todos.filter { !$0.done }.map(\.title)
         out += (c.budget?.lists ?? []).flatMap { $0.items.map { kunciBarang($0.n).joined(separator: " ") } }
@@ -353,6 +353,7 @@ enum AppCommand {
 
     static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
         if let h = perintahPeta(c, t, now) { return h }
+        if let h = perintahPenting(c, t, now) { return h }
         if let h = waktu(&c, t, raw, now) { return h }
         if let h = perintahLaporan(c, t, now) { return h }
         if let h = perintahHP(t) { return h }

@@ -164,6 +164,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "fokus":
                 return self.focus.running ? AppCommand.Kartu(judul: self.focus.timeText, sub: "\(self.focus.modeLabel) sedang berjalan")
                     : AppCommand.Kartu(judul: "\(self.focus.sessionsToday) sesi", sub: "Fokus hari ini")
+            case "akun":
+                let s = self.sync, v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
+                let st = !s.isLoggedIn ? "belum masuk akun" : !s.isOnline ? "sedang offline" : s.pendingCount > 0 ? "\(s.pendingCount) menunggu dikirim" : "tersinkron"
+                return AppCommand.Kartu(judul: s.account?.name ?? "Belum masuk", sub: st, jenis: "harga", baris: [["Internet", s.isOnline ? "tersambung" : "terputus", ""],
+                    ["Terakhir sinkron", s.lastSync.map { self.hhmm.string(from: $0).replacingOccurrences(of: ":", with: ".") } ?? "belum pernah", ""], ["Menunggu dikirim", "\(s.pendingCount)", ""], ["Versi Jagaku", v, ""]])
             default: return nil
             }
         }

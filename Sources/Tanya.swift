@@ -116,7 +116,7 @@ extension AppCommand {
                 return kartu(Kartu(judul: "Sholat " + nt.judul.lowercased().replacingOccurrences(of: nt.judul.lowercased(), with: hariIni || nt.judul == "Besok" ? nt.judul.lowercased() : nt.judul), sub: "\(nt.sub), \(c.prayer.city)", jenis: "waktu", baris: w.map { [$0.0.rawValue, j($0.1), $0.0 == next ? "on" : ""] }))
             }
         }
-        if ada(t, "puasa|shaum") {
+        if ada(t, "puasa|shaum"), !ada(t, "doa|niat|menu|hukum|cara|caranya|kenapa|mengapa|batal|boleh|tips|resep") {
             var b: [[String]] = []
             for n in 0..<45 where b.count < 6 {
                 let x = cal.date(byAdding: .day, value: n, to: now)!, hj = Hijri.components(for: x, offset: c.prayer.hijriOffset), w = cal.component(.weekday, from: x)

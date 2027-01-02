@@ -156,16 +156,19 @@ extension AppCommand {
     static func perintahPenting(_ c: AppConfig, _ t0: String, _ now: Date) -> Hasil? {
         typealias H = HariPenting
         let t = dasarTanya(t0).replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: ""), off = c.prayer.hijriOffset, cal = Calendar.current
-        if cocokPola(t, kataPerintah) || ada(t, "ingatkan|ingetin|ingatin|jadwalkan|catat|website|web|youtube|google|konten|caption|instagram") { return nil }
+        let jamBuka = cocokPola(t, "^buka puasa .*(jam|pukul|kapan|berapa)")   // "buka" di sini bukan perintah membuka halaman
+        if (cocokPola(t, kataPerintah) && !jamBuka) || ada(t, "ingatkan|ingetin|ingatin|jadwalkan|catat|website|web|youtube|google|konten|caption|instagram") { return nil }
 
         // ---- Cek semua isi Jagaku ----
         if cocokPola(t, #"^(baca|bacakan|cek|ngecek|mengecek|periksa|lihat|tampilkan|sebutkan|jelaskan|rangkum|ringkas|laporkan|status|kondisi|keadaan)( aku)?( (isi|semua|semuanya|seluruh|seluruhnya|yang ada|di|dari|aplikasi|data|menu))*( (jagaku|jaga|aplikasi|jagaku ini))?( (sekarang|hari ini))?$"#),
            ada(t, "semua|semuanya|seluruh|seluruhnya|jagaku|aplikasi|isi"), !cocokPola(t, "(semua |seluruh )?menu$") { return cekSemua(c, now) }
 
+        if cocokPola(t, "^(cek|lihat|tampilkan|sebutkan|bacakan|apa) (semua|seluruh) (tugas|todo)$") { return kartu(kartuTugas(c, now)) }
+
         // yang butuh penjelasan, doa, atau soal uang tidak dijawab dengan tanggal
         if ada(t, "doa|niat|hadis|hadist|hadits|hukum|cara|caranya|kenapa|mengapa|tips|keutamaan|amalan|menu|baju|kue|belanja|budget|uang|beli|tiket|harga|sudah|udah|batal|boleh|apakah boleh|thr|resep") { return nil }
         let soal = ada(t, "kapan|berapa|tanggal|apa|apa aja|apa saja|cek|lihat|tampilkan|tampilin|info|jadwal|hitung mundur|masih lama|sebutkan|hari apa|daftar|libur") || t.split(separator: " ").count <= 3
-        let d = hari(t, now: now)?.tgl ?? now, kata0 = sebutHari(d, now: now), nt = kata0.prefix(1).uppercased() + kata0.dropFirst()
+        let d = hari(t, now: now)?.tgl ?? now, kata0 = sebutHari(d, now: now)
 
         // ---- Waktu puasa dan malam ----
         if ada(t, "imsak|imsakiyah|imsakiah|sahur|saur|berbuka|buka puasa|bukber|tahajud|tahajjud|sepertiga malam|dhuha|duha|syuruq|terbenam|terbit|kiblat"), soal, t != "buka puasa" {
@@ -175,7 +178,7 @@ extension AppCommand {
                 return kartu(Kartu(judul: "Imsak dan buka", sub: "\(c.prayer.city), seminggu", jenis: "harga", baris: (0..<7).compactMap { n in let x = cal.date(byAdding: .day, value: n, to: d)!; return H.waktu(c, x).map { [sebutHari(x, now: now), "imsak \($0.imsak), buka \($0.buka)", n == 0 ? "on" : ""] } }))
             }
             if ada(t, "berbuka|buka puasa|bukber|terbenam") { return kartu(Kartu(judul: w.buka, sub: "\(ada(t, "terbenam") ? "Maghrib" : "Buka puasa") \(kata0), \(c.prayer.city)")) }
-            if ada(t, "tahajud|tahajjud|sepertiga malam") { return kartu(Kartu(judul: w.malam3, sub: "Mulai sepertiga malam terakhir, sampai subuh", jenis: "harga", baris: [["Malam", "\(nt) ke besoknya", ""]])) }
+            if ada(t, "tahajud|tahajjud|sepertiga malam") { return kartu(Kartu(judul: w.malam3, sub: "Mulai sepertiga malam terakhir, sampai subuh") }
             if ada(t, "dhuha|duha") { return kartu(Kartu(judul: w.dhuha, sub: "Waktu dhuha \(kata0), \(c.prayer.city)")) }
             if ada(t, "terbit|syuruq") { return kartu(Kartu(judul: w.terbit, sub: "Matahari terbit \(kata0), \(c.prayer.city)")) }
             return kartu(Kartu(judul: w.imsak, sub: "Imsak \(kata0), subuh \(w.subuh)", jenis: "harga", baris: [["Imsak", w.imsak, "on"], ["Subuh", w.subuh, ""], ["Buka puasa", w.buka, ""]]))
@@ -206,6 +209,10 @@ extension AppCommand {
             return kartu(Kartu(judul: H.lagi(H.sisa(H.tgl(l.tgl), now)), sub: "\(l.nama), \(H.tulis(H.tgl(l.tgl), now))"))
         }
 
+        if soal, ada(t, "tahun baru( masehi| 20\\d\\d)?"), let x = cal.nextDate(after: now, matching: DateComponents(month: 1, day: 1), matchingPolicy: .nextTime) {
+            return kartu(Kartu(judul: H.lagi(H.sisa(x, now)), sub: "Tahun baru, \(H.tulis(x, now))"))
+        }
+
         // ---- Hitung mundur ke jadwal, tugas, atau ujian ----
         if cocokPola(t, #"(berapa (hari|lama|minggu) lagi|tinggal berapa (hari|lama)|hitung mundur|masih berapa (hari|lama))"#), !ada(t, "timer|alarm|stopwatch|fokus|sholat|subuh|dzuhur|ashar|maghrib|isya") {
             let q = kata(buang(t, #"(^|\s)(berapa|hari|lama|minggu|lagi|tinggal|hitung|mundur|masih|sampai|menuju|ke|mulai)(?=\s|$)"#)); guard !q.isEmpty else { return nil }
@@ -227,7 +234,7 @@ extension AppCommand {
             let r = RakBuku.shared.buku.sorted { $0.dibuka > $1.dibuka }
             return kartu(Kartu(judul: "Rak buku", sub: r.isEmpty ? "Masih kosong" : "\(r.count) buku", jenis: "harga", baris: r.prefix(12).enumerated().map { i, x in [x.judul, "halaman \(x.ke + 1) dari \(x.halaman)", i == 0 && x.dibuka > 0 ? "on" : ""] }))
         }
-        if ada(t, "hp|handphone|ponsel|hape|android"), ada(t, "baterai|batere|status|tersambung|nyambung|terhubung|cek|info|rekaman|video"), !cocokPola(t, "^(buka|rekam|merekam|kunci|tutup|mulai)"), t.split(separator: " ").count <= 7 {
+        if ada(t, "hp|handphone|ponsel|hape|android"), ada(t, "baterai|batere|status|tersambung|nyambung|terhubung|cek|info|rekaman|video"), !cocokPola(t, "^(buka|rekam|merekam|kunci|tutup|mulai) "), t.split(separator: " ").count <= 7 {
             let p = PusatHP.shared
             if ada(t, "rekaman|video") { return kartu(Kartu(judul: "Rekaman HP", sub: p.rekaman.isEmpty ? "Belum ada" : "\(p.rekaman.count) rekaman di Mac", jenis: "harga", baris: p.rekaman.prefix(12).map { [$0.deletingPathExtension().lastPathComponent, "", ""] })) }
             guard let a = p.alat, a.status == .siap else { return kartu(Kartu(judul: "Belum tersambung", sub: "HP Android")) }

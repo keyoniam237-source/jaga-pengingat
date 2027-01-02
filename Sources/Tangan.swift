@@ -208,6 +208,11 @@ final class PusatTangan: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             olah((permintaan.results ?? []).compactMap { Self.urai($0, rasio) }, rasio, now)
         }
     }
+    static func titik(_ o: VNHumanHandPoseObservation, _ rasio: CGFloat) -> [(x: CGFloat, y: CGFloat, k: Float)]? {
+        guard let d = try? o.recognizedPoints(.all) else { return nil }
+        let n: [VNHumanHandPoseObservation.JointName] = [.wrist, .thumbCMC, .thumbMP, .thumbIP, .thumbTip, .indexMCP, .indexPIP, .indexDIP, .indexTip, .middleMCP, .middlePIP, .middleDIP, .middleTip, .ringMCP, .ringPIP, .ringDIP, .ringTip, .littleMCP, .littlePIP, .littleDIP, .littleTip]
+        return n.map { let p = d[$0]; return ((1 - (p?.location.x ?? 0)) * rasio, p?.location.y ?? 0, p?.confidence ?? 0) }
+    }
     static func urai(_ o: VNHumanHandPoseObservation, _ rasio: CGFloat) -> Tangan? {
         guard o.confidence > 0.5, let d = try? o.recognizedPoints(.all) else { return nil }
         let n: [VNHumanHandPoseObservation.JointName] = [.wrist, .thumbCMC, .thumbMP, .thumbIP, .thumbTip, .indexMCP, .indexPIP, .indexDIP, .indexTip, .middleMCP, .middlePIP, .middleDIP, .middleTip, .ringMCP, .ringPIP, .ringDIP, .ringTip, .littleMCP, .littlePIP, .littleDIP, .littleTip]

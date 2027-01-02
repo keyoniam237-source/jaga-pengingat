@@ -514,7 +514,7 @@ func tanganContoh(_ buka: [Bool], _ c: CGPoint = CGPoint(x: 0.66, y: 0.4), oke: 
     for p in CommandLine.arguments.dropFirst() + (((try? FileManager.default.contentsOfDirectory(atPath: "tools/tangan")) ?? []).sorted().map { "tools/tangan/" + $0 }) {
         guard let im = NSImage(contentsOfFile: p)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
         let q = VNDetectHumanHandPoseRequest(); q.maximumHandCount = 2; let t0 = Date(); do { try VNImageRequestHandler(cgImage: im, options: [:]).perform([q]) } catch { print("FOTO galat", error) }
-        let h = (q.results ?? []).compactMap { PusatTangan.urai($0, CGFloat(im.width) / CGFloat(im.height)) }; print("FOTO", p, "tangan", q.results?.count ?? 0, "terbaca", h.map { "\($0.bentuk?.nama ?? "-") \($0.terbuka)" }, String(format: "%.0f ms", -t0.timeIntervalSinceNow * 1000))
+        let h = (q.results ?? []).compactMap { PusatTangan.urai($0, CGFloat(im.width) / CGFloat(im.height)) }; for o in (q.results ?? []) { if let x = PusatTangan.titik(o, CGFloat(im.width) / CGFloat(im.height)) { print("TITIK", p, String(format: "%.2f", o.confidence), x.map { String(format: "%.4f,%.4f,%.2f", $0.x, $0.y, $0.k) }.joined(separator: " ")) } }; print("FOTO", p, "tangan", q.results?.count ?? 0, "terbaca", h.map { "\($0.bentuk?.nama ?? "-") \($0.terbuka)" }, String(format: "%.0f ms", -t0.timeIntervalSinceNow * 1000))
     }
 }
 func ujiTanya() {

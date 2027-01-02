@@ -484,12 +484,20 @@ func tanganContoh(_ buka: [Bool], _ c: CGPoint = CGPoint(x: 0.66, y: 0.4), oke: 
     func jalan(_ nama: String, _ n: Int, _ posisi: (Double) -> [Tangan]) -> [PenilaiTangan.Hasil] { var p = PenilaiTangan(), o: [PenilaiTangan.Hasil] = []; for k in 0..<n { if let h = p.masuk(posisi(Double(k) / 30), 20 + Double(k) / 30) { if case .seret = h, case .seret? = o.last { o.removeLast() }; o.append(h) } }; print("TANGAN gerak", nama, o); return o }
     let L = [y, y, y, y, y]
     func x(_ v: CGFloat, _ b: [Bool]) -> [Tangan] { [tanganContoh(b, CGPoint(x: v, y: 0.4), goyang: 0.002)] }
-    let cek: [(String, Bool)] = [
-        ("ayun ke kiri", jalan("ayun kiri", 30) { x(CGFloat(1.0 - min(1, max(0, $0 - 0.3) / 0.25) * 0.6), L) } == [.geser(1)]), ("ayun ke kanan", jalan("ayun kanan", 30) { x(CGFloat(0.35 + min(1, max(0, $0 - 0.3) / 0.25) * 0.6), L) } == [.geser(-1)]),
-        ("ayun lalu kembali", jalan("ayun dan balik", 50) { t in x(CGFloat(t < 0.3 ? 1 : t < 0.55 ? 1 - (t - 0.3) / 0.25 * 0.6 : t < 0.75 ? 0.4 : t < 1.0 ? 0.4 + (t - 0.75) / 0.25 * 0.6 : 1), L) } == [.geser(1)]),
-        ("dua kali ayun", jalan("dua ayun", 80) { t in let u = t.truncatingRemainder(dividingBy: 1.3); return x(CGFloat(u < 0.2 ? 1 : u < 0.45 ? 1 - (u - 0.2) / 0.25 * 0.6 : u < 0.7 ? 0.4 : u < 1.0 ? 0.4 + (u - 0.7) / 0.3 * 0.6 : 1), L) } == [.geser(1), .geser(1)]),
-        ("gerak pelan diam saja", jalan("pelan", 60) { x(CGFloat(1.0 - $0 * 0.3), L) }.isEmpty),
-        ("genggam tarik lepas", { let o = jalan("genggam", 70) { t in t < 0.3 ? x(1.0, L) : t < 1.4 ? x(CGFloat(1.0 - min(1, max(0, t - 0.5) / 0.6) * 0.5), [false, false, false, false, false]) : x(0.5, L) }; if o.count == 3, o[0] == .genggam, case .lepas(let a, _) = o[2] { return a < -0.4 }; return false }())]
+    /// posisi berpindah halus dari a ke b mulai detik m selama d
+    func pindah(_ t: Double, _ a: Double, _ b: Double, _ m: Double, _ d: Double) -> Double { let k: Double = min(1, max(0, (t - m) / d)); return a + (b - a) * k }
+    typealias H = [PenilaiTangan.Hasil]
+    let kiri: H = jalan("ayun kiri", 30) { t in x(CGFloat(pindah(t, 1.0, 0.4, 0.3, 0.25)), L) }
+    let kanan: H = jalan("ayun kanan", 30) { t in x(CGFloat(pindah(t, 0.35, 0.95, 0.3, 0.25)), L) }
+    let balik: H = jalan("ayun dan balik", 50) { t in let v: Double = t < 0.7 ? pindah(t, 1.0, 0.4, 0.3, 0.25) : pindah(t, 0.4, 1.0, 0.75, 0.25); return x(CGFloat(v), L) }
+    let dua: H = jalan("dua ayun", 80) { t in let u = t.truncatingRemainder(dividingBy: 1.3); let v: Double = u < 0.6 ? pindah(u, 1.0, 0.4, 0.2, 0.25) : pindah(u, 0.4, 1.0, 0.7, 0.3); return x(CGFloat(v), L) }
+    let pelan: H = jalan("pelan", 60) { t in x(CGFloat(1.0 - t * 0.3), L) }
+    let kepal = [f, f, f, f, f]
+    let g: H = jalan("genggam", 70) { t in if t < 0.3 { return x(1.0, L) }; if t < 1.4 { return x(CGFloat(pindah(t, 1.0, 0.5, 0.5, 0.6)), kepal) }; return x(0.5, L) }
+    var gBenar = false; if g.count == 3, g[0] == .genggam, case .lepas(let a, _) = g[2] { gBenar = a < -0.4 }
+    var cek: [(String, Bool)] = []
+    cek.append(("ayun ke kiri", kiri == [.geser(1)])); cek.append(("ayun ke kanan", kanan == [.geser(-1)])); cek.append(("ayun lalu kembali", balik == [.geser(1)]))
+    cek.append(("dua kali ayun", dua == [.geser(1), .geser(1)])); cek.append(("gerak pelan diam saja", pelan.isEmpty)); cek.append(("genggam tarik lepas", gBenar))
     for (n, b) in cek { print("TANGAN", n, b ? "benar" : "SALAH"); if !b { gagal += 1 } }
     print("TANGAN urutan", GeserLayar.urutan.map { GeserLayar.tujuan($0, 1)?.rawValue ?? "utama" }); print("TANGAN gagal:", gagal)
     for s in ["nyalakan mode tangan", "matikan kamera", "matikan mode tangan", "buka kendali tangan", "lihat gerakan tanganku"] { var c = Store.shared.config; print("TANGAN suara", s, "→", AppCommand.olah(&c, s, now: Date())?.say ?? "-") }

@@ -417,7 +417,17 @@ func ujiPesawat() {
     let router = Router(); router.page = .prayer
     pasang(MainView(router: router, store: store, sync: SyncService(store: store), watcher: NotificationWatcher(), tasbih: TasbihModel(), focus: FocusTimer(), actions: acts)); tunggu(3.5); foto("sholat")
     pasang(ScrollView { PengaturanSholat(store: store, actions: acts).padding(28) }.background(LatarJarvis()).gayaJaga()); tunggu(2.5); foto("sholat-atur")
-    if ProcessInfo.processInfo.environment["HANYA"] == "sholat" { return }
+    if ProcessInfo.processInfo.environment["HANYA"] == "sholat" {
+        var d: [String: [String: Any]] = [:], kali = 0
+        let p = Pesawat(pusat: (ps.latitude, ps.longitude), terlihat: { true }) { a in kali += 1; for x in a { d[x["h"] as? String ?? ""] = x } }
+        p.mulai(); tunggu(32); print("PSW asli:", d.count, "pesawat dari", kali, "kiriman | catatan", Pesawat.catatan, "| contoh", d.values.first as Any)
+        let ic = d.values.filter { ["GIA", "LNI", "BTK", "CTV", "AWQ", "SJV"].contains(String(($0["c"] as? String ?? "").prefix(3))) }.prefix(6); var n = 0
+        for x in ic { p.cariRute(hex: x["h"] as! String, panggilan: x["c"] as! String) { r in n += 1; print("PSW rute", x["c"]!, (r["dari"] as? [String: Any])?["kota"] ?? "-", "→", (r["ke"] as? [String: Any])?["kota"] ?? "-", r["t"] ?? "-", r["gagal"] ?? "") } }
+        tunggu(9); print("PSW rute dijawab", n, "dari", ic.count); p.berhenti(); let k0 = kali; tunggu(14); print("PSW berhenti:", kali == k0)
+        Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
+        for q in ["tampilkan pesawat", "ada pesawat lewat nggak", "lihat pesawat di peta", "pesawat yang di atas sekarang", "mana pesawatnya", "harga tiket pesawat ke Pekanbaru", "ingatkan pesan tiket pesawat besok", "nyalakan mode pesawat", "jadwal pesawat Iky", "cuaca sekarang", "tampilkan cuaca lewat peta"] { let h = AppCommand.jalankan(q); print("PSW kalimat", q, "→", h?.say ?? "nil", "|", h?.kartu?.jenis ?? "-") }
+        return
+    }
     Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
     pasang(JarvisHome(store: store, actions: acts, buka: { _ in }, menu: { }))
     func cari(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cari).first }

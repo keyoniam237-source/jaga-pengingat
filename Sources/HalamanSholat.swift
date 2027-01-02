@@ -122,7 +122,7 @@ struct PrayerPage: View {
 
     private var sebelum: some View {
         panel("bell", "Sebelum masuk waktu") {
-            besar(pr.minutesBefore > 0 ? "\(pr.minutesBefore) menit sebelumnya" : suaraIngat ? "Diingatkan 5 menit sebelumnya" : "Tidak diingatkan")
+            besar(pr.minutesBefore > 0 ? "\(pr.minutesBefore) menit sebelumnya" : suaraIngat ? "5 menit sebelumnya" : "Tidak diingatkan")
             if pr.minutesBefore == 0 { Toggle("Dengan suara", isOn: $suaraIngat).padding(.top, 3) }
         }
     }
@@ -138,12 +138,12 @@ private struct LangitSholat: View {
 
     private struct Skala {
         let a, b, terbit, maghrib: Double, uk: CGSize
-        var hor: CGFloat { uk.height * 0.72 }
+        var hor: CGFloat { uk.height * 0.68 }
         var tinggi: CGFloat { uk.height * 0.44 }
         func x(_ s: Double) -> CGFloat { 26 + (uk.width - 52) * CGFloat((s - a) / (b - a)) }
         func y(_ s: Double) -> CGFloat {
             let v = sin(Double.pi * (s - terbit) / (maghrib - terbit))
-            return hor - CGFloat(v >= 0 ? v * Double(tinggi) : max(v, -0.42) * Double(uk.height) * 0.36)
+            return hor - CGFloat(v >= 0 ? v * Double(tinggi) : -0.42 * (1 - exp(v / 0.42)) * Double(uk.height) * 0.42)
         }
         func titik(_ s: Double) -> CGPoint { CGPoint(x: x(s), y: y(s)) }
         func jalur(_ p: Double, _ q: Double) -> Path {

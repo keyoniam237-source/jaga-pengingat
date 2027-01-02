@@ -526,6 +526,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.center()
             w.setFrameAutosaveName("JagaPengingatMain")
             mainWindow = w
+            GeserLayar.jendela = w; GeserLayar.router = router; PusatTangan.shared.hangatkan()
         }
         NSApp.activate(ignoringOtherApps: true)
         if mainWindow?.isMiniaturized == true { mainWindow?.deminiaturize(nil) }

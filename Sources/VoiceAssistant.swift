@@ -209,6 +209,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     private func phaseChanged() {
         segarkanBola()
+        if phase == .listening { PusatTangan.shared.dipanggil() }
         let wakeOK = wakeEnabled && SFSpeechRecognizer.authorizationStatus() == .authorized
         let dengar = arusPanggil && phase == .listening
         let want = !paused && (dengar || (phase == .idle && (clapEnabled || wakeOK))) && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
@@ -1213,6 +1214,9 @@ struct VoicePage: View {
                 }
                 Toggle(isOn: Binding(get: { va.clapEnabled }, set: { va.setClap($0) })) {
                     Text("Tepuk tangan 2× untuk membangunkan Jagaku") + Text(va.clapActive ? "  · aktif" : "").foregroundColor(.neonGreen)
+                }
+                Toggle(isOn: Binding(get: { PusatTangan.mode }, set: { PusatTangan.shared.aturMode($0); va.objectWillChange.send() })) {
+                    Text("Mode tangan: bentuk jari, ayunan, dan genggaman lewat kamera")
                 }
                 if va.clapEnabled {
                     HStack {

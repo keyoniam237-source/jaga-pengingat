@@ -136,54 +136,68 @@ private struct LangitSholat: View {
     let kini: Date
     let jam: (Date) -> String
 
+    private struct Skala {
+        let a, b, terbit, maghrib: Double, uk: CGSize
+        var hor: CGFloat { uk.height * 0.72 }
+        var tinggi: CGFloat { uk.height * 0.44 }
+        func x(_ s: Double) -> CGFloat { 26 + (uk.width - 52) * CGFloat((s - a) / (b - a)) }
+        func y(_ s: Double) -> CGFloat {
+            let v = sin(Double.pi * (s - terbit) / (maghrib - terbit))
+            return hor - CGFloat(v >= 0 ? v * Double(tinggi) : max(v, -0.42) * Double(uk.height) * 0.36)
+        }
+        func titik(_ s: Double) -> CGPoint { CGPoint(x: x(s), y: y(s)) }
+        func jalur(_ p: Double, _ q: Double) -> Path {
+            Path { j in for i in 0...90 { let k = titik(p + (q - p) * Double(i) / 90); if i == 0 { j.move(to: k) } else { j.addLine(to: k) } } }
+        }
+        var ufuk: Path {
+            Path { j in
+                j.move(to: CGPoint(x: 26, y: hor)); j.addLine(to: CGPoint(x: uk.width - 26, y: hor))
+                var s = (a / 3600).rounded(.up) * 3600
+                while s < b { j.move(to: CGPoint(x: x(s), y: hor - 3)); j.addLine(to: CGPoint(x: x(s), y: hor + 3)); s += 3600 }
+            }
+        }
+    }
+
     var body: some View {
-        Canvas { g, uk in
-            guard waktu.count >= 6 else { return }
-            let t = waktu.map { $0.1.timeIntervalSince1970 }, a = t[0] - 2700, b = t[5] + 2700, terbit = t[1], maghrib = t[4]
-            let hor = uk.height * 0.72, tinggi = uk.height * 0.44, kiri: CGFloat = 26, lebar = uk.width - 52
-            func x(_ s: Double) -> CGFloat { kiri + lebar * CGFloat((s - a) / (b - a)) }
-            func y(_ s: Double) -> CGFloat { let v = sin(Double.pi * (s - terbit) / (maghrib - terbit)); return hor - CGFloat(v >= 0 ? v * Double(tinggi) : max(v, -0.42) * Double(uk.height) * 0.36) }
-            func jalur(_ p: Double, _ q: Double) -> Path { Path { j in let n = 90; for i in 0...n { let s = p + (q - p) * Double(i) / Double(n), k = CGPoint(x: x(s), y: y(s)); i == 0 ? j.move(to: k) : j.addLine(to: k) } } }
-            let now = min(max(kini.timeIntervalSince1970, a), b), siang = now > terbit && now < maghrib, warna: Color = siang ? .emasJ : .cahaya
-
-            // ufuk dan jam
-            g.stroke(Path { $0.move(to: CGPoint(x: kiri, y: hor)); $0.addLine(to: CGPoint(x: kiri + lebar, y: hor)) }, with: .color(.cahaya.opacity(0.32)), lineWidth: 1)
-            var s = (a / 3600).rounded(.up) * 3600
-            while s < b { g.fill(Path(CGRect(x: x(s), y: hor - 3, width: 1, height: 6)), with: .color(.cahaya.opacity(0.35))); s += 3600 }
-
-            // cahaya siang di bawah lengkungan
-            var siangP = jalur(terbit, maghrib); siangP.closeSubpath()
-            g.fill(siangP, with: .linearGradient(Gradient(colors: [Color.emasJ.opacity(0.13), Color.emasJ.opacity(0)]), startPoint: CGPoint(x: 0, y: hor - tinggi), endPoint: CGPoint(x: 0, y: hor)))
-            g.stroke(jalur(a, b), with: .color(.cahaya.opacity(0.28)), style: StrokeStyle(lineWidth: 1.4, dash: [2, 5]))
-            if now > a {
-g.stroke(jalur(a, now), with: .color(.cahaya.opacity(0.10)), style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                g.stroke(jalur(a, now), with: .linearGradient(Gradient(colors: [Color.cahaya.opacity(0.25), .cahaya]), startPoint: CGPoint(x: kiri, y: 0), endPoint: CGPoint(x: x(now), y: 0)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
-            }
-
-            // titik waktu sholat
-            let berikut = waktu.first { !$0.2 && $0.1 > kini }?.0
-            for (i, w) in waktu.enumerated() {
-                let p = CGPoint(x: x(t[i]), y: y(t[i])), lewat = w.1 <= kini, pilih = w.0 == berikut, c: Color = pilih ? .emasJ : lewat ? .cahaya : Color(red: 0.80, green: 0.93, blue: 0.99)
-                let r: CGFloat = w.2 ? 3 : 5.5
-                g.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(pilih ? c : Color(red: 0.02, green: 0.06, blue: 0.09)))
-                g.stroke(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(c.opacity(lewat ? 0.75 : 1)), lineWidth: 1.5)
-                if pilih { g.stroke(Path(ellipseIn: CGRect(x: p.x - 12, y: p.y - 12, width: 24, height: 24)), with: .color(c.opacity(0.5)), lineWidth: 1) }
-                // Subuh dan Isya di bawah garis, sisanya di atas; terbit dan maghrib digeser menjauh dari tetangganya
-                let bawah = i == 0 || i == 5, geser: CGFloat = i == 1 ? -8 : i == 4 ? 8 : 0
-                let nama = g.resolve(Text(w.0).font(.jaga(size: w.2 ? 13 : 16)).foregroundColor(pilih ? .emasJ : lewat ? .redup : Color(red: 0.80, green: 0.91, blue: 0.97)))
-                let pukul = g.resolve(Text(jam(w.1)).font(.jaga(size: w.2 ? 17 : 27)).foregroundColor(pilih ? .emasJ : lewat ? .redup : .white))
-                let tn = nama.measure(in: uk), tp = pukul.measure(in: uk), jarak: CGFloat = 18
-                let atasN = bawah ? p.y + jarak : p.y - jarak - tp.height - tn.height
-                g.draw(nama, at: CGPoint(x: p.x + geser, y: atasN + tn.height / 2)); g.draw(pukul, at: CGPoint(x: p.x + geser, y: atasN + tn.height + tp.height / 2 - 1))
-            }
-
-            // matahari atau bulan
-            let m = CGPoint(x: x(now), y: y(now))
-            g.fill(Path(ellipseIn: CGRect(x: m.x - 34, y: m.y - 34, width: 68, height: 68)), with: .radialGradient(Gradient(colors: [warna.opacity(0.55), warna.opacity(0)]), center: m, startRadius: 2, endRadius: 34))
-            g.fill(Path(ellipseIn: CGRect(x: m.x - 9, y: m.y - 9, width: 18, height: 18)), with: .color(siang ? Color(red: 1, green: 0.93, blue: 0.72) : Color(red: 0.86, green: 0.96, blue: 1)))
+        GeometryReader { geo in
+            if waktu.count >= 6 { isi(geo.size) }
         }
         .accessibilityElement()
         .accessibilityLabel(waktu.map { "\($0.0) \(jam($0.1))" }.joined(separator: ", "))
+    }
+
+    private func isi(_ uk: CGSize) -> some View {
+        let t = waktu.map { $0.1.timeIntervalSince1970 }
+        let k = Skala(a: t[0] - 2700, b: t[5] + 2700, terbit: t[1], maghrib: t[4], uk: uk)
+        let now = min(max(kini.timeIntervalSince1970, k.a), k.b), siang = now > k.terbit && now < k.maghrib
+        let warna: Color = siang ? .emasJ : .cahaya, m = k.titik(now)
+        return ZStack {
+            k.ufuk.stroke(Color.cahaya.opacity(0.32), lineWidth: 1)
+            k.jalur(k.terbit, k.maghrib).fill(LinearGradient(colors: [Color.emasJ.opacity(0.15), Color.emasJ.opacity(0)], startPoint: .top, endPoint: .bottom))
+            k.jalur(k.a, k.b).stroke(Color.cahaya.opacity(0.28), style: StrokeStyle(lineWidth: 1.4, dash: [2, 5]))
+            k.jalur(k.a, now).stroke(Color.cahaya.opacity(0.10), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+            k.jalur(k.a, now).stroke(Color.cahaya.opacity(0.9), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+            ForEach(waktu.indices, id: \.self) { i in tanda(i, k.titik(t[i])) }
+            Circle().fill(RadialGradient(colors: [warna.opacity(0.55), warna.opacity(0)], center: .center, startRadius: 2, endRadius: 34)).frame(width: 68, height: 68).position(m)
+            Circle().fill(siang ? Color(red: 1, green: 0.93, blue: 0.72) : Color(red: 0.86, green: 0.96, blue: 1)).frame(width: 18, height: 18).position(m)
+        }
+    }
+
+    /// Titik satu waktu sholat. Subuh dan Isya ditulis di bawah garis, sisanya di atas; yang berdekatan digeser menjauh.
+    private func tanda(_ i: Int, _ p: CGPoint) -> some View {
+        let w = waktu[i], lewat = w.1 <= kini, pilih = w.0 == waktu.first { !$0.2 && $0.1 > kini }?.0
+        let c: Color = pilih ? .emasJ : lewat ? .cahaya : Color(red: 0.80, green: 0.93, blue: 0.99), r: CGFloat = w.2 ? 6 : 11
+        let bawah = i == 0 || i == 5, geser: CGFloat = i == 1 ? -8 : i == 4 ? 8 : 0, jauh: CGFloat = w.2 ? 39 : 47
+        return ZStack {
+            Circle().fill(pilih ? c : Color(red: 0.02, green: 0.06, blue: 0.09)).frame(width: r, height: r).position(p)
+            Circle().stroke(c.opacity(lewat ? 0.75 : 1), lineWidth: 1.5).frame(width: r, height: r).position(p)
+            if pilih { Circle().stroke(c.opacity(0.5), lineWidth: 1).frame(width: 24, height: 24).position(p) }
+            VStack(spacing: 0) {
+                Text(w.0).font(.jaga(size: w.2 ? 13 : 16)).foregroundColor(pilih ? .emasJ : lewat ? .redup : Color(red: 0.80, green: 0.91, blue: 0.97))
+                Text(jam(w.1)).font(.jaga(size: w.2 ? 17 : 27)).monospacedDigit().foregroundColor(pilih ? .emasJ : lewat ? .redup : .white)
+            }
+            .fixedSize().position(x: p.x + geser, y: bawah ? p.y + jauh : p.y - jauh)
+        }
     }
 }
 

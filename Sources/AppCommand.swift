@@ -78,7 +78,7 @@ enum AppCommand {
     /// Nama-nama milik pemilik, supaya pengenal suara lebih gampang menangkapnya.
     static func kosakata() -> [String] {
         let c = Store.shared.config
-        var out = ["Hai Jaga", "Jagaku", "timer", "stopwatch", "alarm", "analisis", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower", "contoh gerakan pull", "contoh gerakan push", "contoh gerakan legs", "cuaca besok"]
+        var out = ["Hai Jaga", "Jagaku", "timer", "stopwatch", "alarm", "analisis", "ngopi", "belanja", "budget", "centang", "geser", "batalkan", "Push", "Pull", "Legs", "Upper", "Lower", "contoh gerakan pull", "contoh gerakan push", "contoh gerakan legs", "cuaca besok", "Ramadhan", "Idul Fitri", "Idul Adha", "imsak", "sahur", "Nisfu Sya'ban", "tanggal merah", "cek semua"]
         out += c.gymPlans.flatMap { p in p.exercises.map { Gerakan.rapikan($0.name) } }
         out += c.reminders.map { inti($0.title) } + c.todos.filter { !$0.done }.map(\.title)
         out += (c.budget?.lists ?? []).flatMap { $0.items.map { kunciBarang($0.n).joined(separator: " ") } }
@@ -351,8 +351,14 @@ enum AppCommand {
         return satu(&c, penuh, raw, now)
     }
 
-    static func satu(_ c: inout AppConfig, _ t: String, _ raw: String, _ now: Date) -> Hasil? {
+    /// Satu kata saja ("Hai Jaga, tugas") = minta isinya ditampilkan, bukan dilempar ke Claude
+    private static let sekata = ["tugas": "cek tugas", "todo": "cek tugas", "tugasku": "cek tugas", "jadwal": "jadwal hari ini", "jadwalku": "jadwal hari ini", "agenda": "jadwal hari ini", "sholat": "jadwal sholat",
+        "gym": "gym hari ini", "latihan": "gym hari ini", "belanja": "daftar belanja", "cuaca": "cuaca hari ini", "badan": "cek badan", "misi": "misi hari ini", "puasa": "puasa berikutnya kapan", "ramadhan": "kapan ramadhan", "menu": "menu makan hari ini", "buku": "daftar buku", "sunnah": "sunnah hari ini", "pengaturan": "pengaturan apa aja"]
+
+    static func satu(_ c: inout AppConfig, _ t0: String, _ raw: String, _ now: Date) -> Hasil? {
+        let t = sekata[t0] ?? t0
         if let h = perintahPeta(c, t, now) { return h }
+        if let h = perintahPenting(c, t, now) { return h }
         if let h = waktu(&c, t, raw, now) { return h }
         if let h = perintahLaporan(c, t, now) { return h }
         if let h = perintahHP(t) { return h }

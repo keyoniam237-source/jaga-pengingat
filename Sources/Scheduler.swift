@@ -176,7 +176,6 @@ final class Scheduler {
         var out: [AgendaItem] = []
         guard let tomorrow = cal.date(byAdding: .day, value: 1, to: day) else { return out }
         let tWeekday = cal.component(.weekday, from: tomorrow)
-        let tKey = Store.dayFormatter.string(from: tomorrow)
 
         for prof in cfg.schools where prof.enabled && UserType.allows(prof.role) {
             let guru = prof.role == "guru"

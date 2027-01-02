@@ -454,6 +454,36 @@ func ujiPesawat() {
 }
 
 @MainActor
+func ujiTanya() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    let store = Store.shared, cal = Calendar.current
+    var ps = PrayerSettings(); if let k = CityPreset.all.first(where: { $0.name == "Solo" }) { ps.city = "Solo"; ps.latitude = k.lat; ps.longitude = k.lon }; store.config.prayer = ps
+    func r(_ j: String, _ h: Int, _ m: Int, _ hari: [Int], _ t: String? = nil) -> Reminder { var x = Reminder(hour: h, minute: m, emoji: "", title: j, message: "isi " + j); x.days = .init(hari); x.date = t; return x }
+    let semua = Array(1...7)
+    store.config.reminders = [r("Bangun dan Subuh", 4, 0, semua), r("Sarapan", 6, 30, semua), r("Minum air", 7, 15, semua), r("Gym · A Dada", 8, 0, [3]), r("Makan siang", 12, 15, semua), r("Minum air", 15, 30, semua), r("Tidur", 23, 0, semua), r("Bayar gym Thunder", 7, 30, [], "2027-01-26")]
+    func di(_ y: Int, _ b: Int, _ d: Int, _ h: Int) -> Date { cal.date(from: DateComponents(year: y, month: b, day: d, hour: h, minute: 40))! }
+    let now = di(2027, 1, 2, 22)
+    let q = ["kapan ramadhan", "Hai Jaga, kapan Ramadan?", "berapa hari lagi puasa", "kapan puasa", "puasa berikutnya kapan", "kapan lebaran", "kapan lebaran haji", "idul adha 2027 tanggal berapa", "kapan isra mi'raj", "kapan maulid nabi", "nisfu sya'ban kapan", "kapan malam lailatul qadar", "tahun baru islam kapan", "kapan tahun baru", "hari besar islam apa aja",
+        "tanggal merah berikutnya", "tanggal merah bulan mei", "besok libur nggak", "kapan nyepi", "kapan imlek", "libur nasional", "imsak jam berapa", "imsak besok", "buka puasa jam berapa", "buka puasa hari senin jam berapa", "besok buka puasa jam berapa", "hari ini hari besar apa", "libur bulan depan", "kapan 17 agustus", "kapan puasa asyura", "lagi bulan apa hijriah", "ramadhan tahun ini tanggal berapa", "ramadhan berapa lama lagi", "cek isi aplikasi", "cek uang", "cek gym", "cek cuaca", "cek badan", "cek menu besok", "cek belanja", "jadwal imsakiyah", "sepertiga malam jam berapa", "sholat dhuha jam berapa", "arah kiblat", "matahari terbit jam berapa",
+        "cek semua", "cek semua isi jagaku", "periksa semua yang ada di aplikasi jagaku", "berapa hari lagi bayar gym", "sampai mana bacaan quran aku", "buku apa aja di rak", "status sinkron", "baterai hp berapa", "rekaman hp apa aja", "pengaturan jagaku apa aja", "perangkat apa aja yang tersambung", "tanggal hijriah hari ini",
+        // yang lama harus tetap sama
+        "jadwal besok apa aja", "sholat maghrib jam berapa", "jadwal sholat", "jam berapa sekarang", "hari ini tanggal berapa", "buka puasa", "buka jadwal", "doa buka puasa", "hadis puasa", "ingatkan sahur besok jam 3 pagi", "sudah sholat subuh", "gym hari ini libur", "cek jadwal", "cek tugas", "cek semua tugas", "baca semua di layar", "kalender bulan depan", "tambah tugas beli kue lebaran", "catat belanja lebaran 50 ribu", "timer 5 menit", "tidur jam berapa", "kapan bayar gym", "puasa sunnah", "lihat semua menu", "analisis", "menu buka puasa apa", "buat website ramadhan", "tugas", "jadwal", "sholat", "gym", "belanja", "cuaca", "misi", "puasa", "menu", "ramadhan", "badan", "kalender", "dashboard", "timer", "azan", "buku", "sunnah", "pengaturan"]
+    let simpan = store.config
+    for s in q { let l = AppCommand.sudahLengkap(s, now: now), h = AppCommand.jalankan(s, now: now); store.config = simpan
+        var o = "(ke Claude)"
+        if let x = h {
+            if let k = x.kartu { let b: [String] = k.baris.map { $0.prefix(2).joined(separator: " = ") }; o = "[" + k.judul + "] " + k.sub + " :: " + b.joined(separator: " | ") } else { o = x.say + " {buka " + (x.buka ?? "-") + "}" }
+        }
+        print("TANYA", s, "→", o, l ? "" : "~") }
+    for (n, d) in [("awal puasa", di(2027, 2, 8, 10)), ("tengah", di(2027, 2, 20, 10)), ("9 maret", di(2027, 3, 9, 10)), ("lebaran", di(2027, 3, 10, 10)), ("sesudah", di(2027, 3, 12, 10)), ("isra", di(2027, 1, 5, 10)), ("2028", di(2028, 1, 10, 10))] {
+        for s in ["kapan ramadhan", "kapan lebaran", "kapan isra miraj", "tanggal merah"] { let h = AppCommand.jalankan(s, now: d); let k = h?.kartu; print("WAKTU", n, s, "→", k?.judul ?? "-", "/", k?.sub ?? "", "/", k?.baris.first ?? []) } }
+    var lalu: (day: Int, month: Int, year: Int)?, aneh = 0
+    for n in 0..<800 { let d = cal.date(byAdding: .day, value: n, to: di(2026, 11, 1, 12))!, h = Hijri.components(for: d, offset: 0)
+        if let l = lalu, !(h.day == l.day + 1 && h.month == l.month) && !(h.day == 1 && (29...30).contains(l.day) && h.month == l.month % 12 + 1) { aneh += 1; print("HIJRI loncat", AppCommand.keyFmt.string(from: d), l, h) }
+        if h.day == 1 { print("HIJRI", AppCommand.keyFmt.string(from: d), h.month, h.year) }; lalu = h }
+    print("HIJRI aneh:", aneh, "| dilarang puasa 9, 10 Maret:", Hijri.isForbiddenFast(Hijri.components(for: di(2027, 3, 9, 5), offset: 0)), Hijri.isForbiddenFast(Hijri.components(for: di(2027, 3, 10, 5), offset: 0)))
+    print("BEKAL", AppCommand.ringkasan(store.config, now: now).prefix(2600))
+}
 func ujiUcap() {
     WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
     _ = NSApplication.shared
@@ -695,6 +725,7 @@ func ujiDasbor() {
 struct SnapMain {
     @MainActor static func main() {
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "pesawat" { setvbuf(stdout, nil, _IONBF, 0); ujiPesawat(); return }
+        if ProcessInfo.processInfo.environment["SNAP"] == "tanya" { setvbuf(stdout, nil, _IONBF, 0); ujiTanya(); return }
         if ProcessInfo.processInfo.environment["SNAP"] == "ucap" { setvbuf(stdout, nil, _IONBF, 0); ujiUcap(); return }
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "peta" { setvbuf(stdout, nil, _IONBF, 0); petaCuaca(); return }
         if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "kitab" { setvbuf(stdout, nil, _IONBF, 0); ujiKitab(); return }

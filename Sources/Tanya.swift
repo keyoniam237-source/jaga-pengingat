@@ -58,7 +58,7 @@ extension AppCommand {
         if cocokPola(t, #"^(bantuan|help|kamu bisa apa.*|bisa apa.*|apa yang bisa kamu.*|contoh perintah.*)$"#) {
             return kartu(Kartu(judul: "Bilang saja", sub: "Awali dengan Hai Jaga", jenis: "rinci", baris: [
                 ["jadwal besok apa, jam 4 sore ada apa", "Jadwal", ""], ["baca semua di layar, kalender bulan depan, hadis sekarang", "Layar", ""], ["gerakan gym hari ini apa, jadwal gym seminggu", "Latihan", ""], ["menu makan besok apa, makan siang apa", "Makan", ""],
-                ["belanja Sabtu apa aja, centang tempe", "Belanja", ""], ["bulan ini habis berapa, catat ngopi 25 ribu", "Uang", ""], ["jadwal sholat besok, puasa berikutnya kapan", "Ibadah", ""], ["geser gym besok ke jam 5 sore, batalkan", "Ubah", ""]]))
+                ["belanja Sabtu apa aja, centang tempe", "Belanja", ""], ["bulan ini habis berapa, catat ngopi 25 ribu", "Uang", ""], ["jadwal sholat besok, puasa berikutnya kapan", "Ibadah", ""], ["kapan Ramadhan, tanggal merah berikutnya, imsak jam berapa", "Tanggal", ""], ["cek semua isi Jagaku, berapa hari lagi bayar gym", "Cek", ""], ["geser gym besok ke jam 5 sore, batalkan", "Ubah", ""]]))
         }
 
         // ---- Latihan ----
@@ -116,7 +116,7 @@ extension AppCommand {
                 return kartu(Kartu(judul: "Sholat " + nt.judul.lowercased().replacingOccurrences(of: nt.judul.lowercased(), with: hariIni || nt.judul == "Besok" ? nt.judul.lowercased() : nt.judul), sub: "\(nt.sub), \(c.prayer.city)", jenis: "waktu", baris: w.map { [$0.0.rawValue, j($0.1), $0.0 == next ? "on" : ""] }))
             }
         }
-        if ada(t, "puasa|shaum") {
+        if ada(t, "puasa|shaum"), !ada(t, "doa|niat|menu|hukum|cara|caranya|kenapa|mengapa|batal|boleh|tips|resep") {
             var b: [[String]] = []
             for n in 0..<45 where b.count < 6 {
                 let x = cal.date(byAdding: .day, value: n, to: now)!, hj = Hijri.components(for: x, offset: c.prayer.hijriOffset), w = cal.component(.weekday, from: x)
@@ -134,7 +134,7 @@ extension AppCommand {
         if ada(t, "hijriah|hijriyah|hijri|tanggal islam") { return kartu(Kartu(judul: Hijri.text(for: d, offset: c.prayer.hijriOffset), sub: nt.sub)) }
 
         // ---- Badan ----
-        if ada(t, "bmi|lemak|kalori|protein|timbangan|tinggi|pinggang|perut") || cocokPola(t, #"(berat|data|ukuran|kondisi) (badan|tubuh)"#) || cocokPola(t, "^(berapa )?berat( berapa)?$"), soal || t.split(separator: " ").count <= 3 {
+        if ada(t, "bmi|lemak|kalori|protein|timbangan|tinggi|pinggang|perut") || cocokPola(t, #"(berat|data|ukuran|kondisi) (badan|tubuh)"#) || cocokPola(t, "^(berapa )?berat( berapa)?$") || cocokPola(t, "^(cek|lihat|tampilkan|info) (badan|tubuh)$"), soal || t.split(separator: " ").count <= 3 {
             let l = c.gymLogs.filter { $0.type == "body" }.sorted { ($0.date, $0.at) > ($1.date, $1.at) }, x = BodyCalc(profile: c.body, logs: c.gymLogs)
             if ada(t, "riwayat|perkembangan|progres|progress|grafik") { return kartu(Kartu(judul: "Berat badan", sub: l.isEmpty ? "Belum ada catatan" : "Catatan terakhir", jenis: "harga", baris: l.filter { $0.weight > 0 }.prefix(8).map { a in [keyFmt.date(from: a.date).map { sebutHari($0, now: now) } ?? a.date, "\(angkaId(a.weight)) kg", ""] })) }
             var b: [[String]] = []
@@ -291,6 +291,6 @@ extension AppCommand {
         let l = c.gymLogs.filter { $0.type == "body" }.sorted { $0.date > $1.date }.prefix(6).map { "\($0.date) \(angkaId($0.weight)) kg pinggang \(angkaId($0.waist))" }
         if !l.isEmpty { o.append("BADAN: tinggi \(angkaId(c.body.height)) cm; " + l.joined(separator: " | ")) }
         if !c.homework.isEmpty { o.append("PR/UJIAN: " + c.homework.filter { !$0.done }.prefix(20).map { "\($0.subject) \($0.title) (\($0.due))" }.joined(separator: " | ")) }
-        return bekalLayar(c, now) + "\n" + String(o.joined(separator: "\n").prefix(14000))
+        return bekalPenting(c, now) + "\n" + bekalLayar(c, now) + "\n" + String(o.joined(separator: "\n").prefix(14000))
     }
 }

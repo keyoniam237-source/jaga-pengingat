@@ -30,7 +30,9 @@
     <string>Jagaku memakai lokasi untuk menyesuaikan waktu sholat dengan kota tempat kamu berada.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Jagaku memakai jaringan WiFi rumahmu untuk tersambung ke HP Android milikmu.</string>
-    <key>NSMicrophoneUsageDescription</key>
+    <key>NSCameraUsageDescription</key>
+	<string>Jagaku membaca bentuk jari dan gerakan tanganmu sebagai perintah. Gambarnya tidak direkam dan tidak dikirim.</string>
+	<key>NSMicrophoneUsageDescription</key>
     <string>Jagaku memakai mikrofon untuk merekam bacaan Quranmu dan menerima perintah Asisten Suara.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Jagaku mengubah ucapanmu menjadi teks untuk perintah Asisten Suara.</string>

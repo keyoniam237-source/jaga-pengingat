@@ -1,6 +1,7 @@
 // Membuat gambar pratinjau widget desktop (dipakai CI). Bukan bagian aplikasi.
 import AppKit
 import SwiftUI
+import Vision
 import WebKit
 import AVFoundation
 
@@ -454,6 +455,60 @@ func ujiPesawat() {
 }
 
 @MainActor
+/// Tangan buatan: jari yang terbuka lurus, yang lain menekuk. Sudut dalam derajat, 90 = ke atas
+func tanganContoh(_ buka: [Bool], _ c: CGPoint = CGPoint(x: 0.66, y: 0.4), oke: Bool = false, jempol: CGFloat = 145, u: CGFloat = 0.16, goyang: CGFloat = 0) -> Tangan {
+    func g(_ p: CGPoint, _ a: CGFloat, _ r: CGFloat) -> CGPoint { CGPoint(x: p.x + cos(a * .pi / 180) * r + .random(in: -goyang...goyang), y: p.y + sin(a * .pi / 180) * r + .random(in: -goyang...goyang)) }
+    var t = [c]; let sudut: [CGFloat] = [jempol, 104, 90, 77, 63], pj: [CGFloat] = [0, 0.95, 1, 0.94, 0.85], ruas: [CGFloat] = [0.3, 0.42, 0.46, 0.42, 0.34]
+    let m = g(c, 128, u * 0.38), a = buka[0] ? jempol : 75
+    t += [m, g(m, buka[0] ? a : 100, u * 0.36), g(g(m, buka[0] ? a : 100, u * 0.36), buka[0] ? a : 45, u * 0.3), g(g(g(m, buka[0] ? a : 100, u * 0.36), buka[0] ? a : 45, u * 0.3), buka[0] ? a : 10, u * 0.26)]
+    for j in 1...4 { let p = g(c, sudut[j], u * pj[j]), q = g(p, sudut[j], u * ruas[j]), on = buka[j]
+        let r = on ? g(q, sudut[j], u * 0.27) : g(q, sudut[j] + 160, u * 0.24); t += [p, q, r, on ? g(r, sudut[j], u * 0.22) : g(r, sudut[j] + 185, u * 0.3)] }
+    if oke { t[4] = CGPoint(x: (t[5].x + t[2].x) / 2 - u * 0.12, y: t[5].y + u * 0.1); t[3] = CGPoint(x: t[4].x - u * 0.1, y: t[4].y - u * 0.25); t[8] = CGPoint(x: t[4].x + u * 0.05, y: t[4].y + u * 0.04); t[7] = CGPoint(x: t[5].x - u * 0.1, y: t[5].y + u * 0.35) }
+    return Tangan(t: t)
+}
+@available(macOS 13.0, *)
+@MainActor func ujiTangan() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"; _ = NSApplication.shared; NSApp.setActivationPolicy(.accessory); HurufJaga.daftar(); JagaTheme.applyAppearance()
+    try? FileManager.default.createDirectory(atPath: "build/snapshots", withIntermediateDirectories: true)
+    let f = false, y = true
+    let bentuk: [(Isyarat, () -> [Tangan])] = [(.satu, { [tanganContoh([f, y, f, f, f], goyang: 0.003)] }), (.dua, { [tanganContoh([f, y, y, f, f], goyang: 0.003)] }), (.tiga, { [tanganContoh([f, y, y, y, f], goyang: 0.003)] }), (.tiga, { [tanganContoh([y, y, y, f, f], goyang: 0.003)] }), (.empat, { [tanganContoh([f, y, y, y, y], goyang: 0.003)] }),
+        (.lima, { [tanganContoh([y, y, y, y, y], goyang: 0.003)] }), (.sepuluh, { [tanganContoh([y, y, y, y, y], CGPoint(x: 0.35, y: 0.4), goyang: 0.003), tanganContoh([y, y, y, y, y], CGPoint(x: 0.95, y: 0.4), goyang: 0.003)] }), (.oke, { [tanganContoh([y, f, y, y, y], oke: true, goyang: 0.002)] }),
+        (.jempol, { [tanganContoh([y, f, f, f, f], jempol: 100, goyang: 0.002)] }), (.metal, { [tanganContoh([f, y, f, f, y], goyang: 0.003)] }), (.telepon, { [tanganContoh([y, f, f, f, y], goyang: 0.003)] }), (.kepal, { [tanganContoh([f, f, f, f, f], goyang: 0.003)] })]
+    var gagal = 0
+    for (i, buat) in bentuk {
+        var n = PenilaiTangan(), o: [(Double, PenilaiTangan.Hasil)] = []; for k in 0..<45 { let t = Double(k) / 30; if let h = n.masuk(buat(), 10 + t) { o.append((t, h)) } }
+        let p = o.first { if case .perintah = $0.1 { return true }; return $0.1 == .genggam }
+        let benar = i == .lima ? o.isEmpty : i == .kepal ? p?.1 == .genggam : p?.1 == .perintah(i) && (i == .jempol || o.count == 1)
+        if !benar { gagal += 1 }; print("TANGAN", i.nama, benar ? "benar" : "SALAH", p.map { String(format: "%.2f detik", $0.0) } ?? "-", o.count, buat()[0].terbuka)
+    }
+    func jalan(_ nama: String, _ n: Int, _ posisi: (Double) -> [Tangan]) -> [PenilaiTangan.Hasil] { var p = PenilaiTangan(), o: [PenilaiTangan.Hasil] = []; for k in 0..<n { if let h = p.masuk(posisi(Double(k) / 30), 20 + Double(k) / 30) { if case .seret = h, case .seret? = o.last { o.removeLast() }; o.append(h) } }; print("TANGAN gerak", nama, o); return o }
+    let L = [y, y, y, y, y]
+    func x(_ v: CGFloat, _ b: [Bool]) -> [Tangan] { [tanganContoh(b, CGPoint(x: v, y: 0.4), goyang: 0.002)] }
+    let cek: [(String, Bool)] = [
+        ("ayun ke kiri", jalan("ayun kiri", 30) { x(CGFloat(1.0 - min(1, max(0, $0 - 0.3) / 0.25) * 0.6), L) } == [.geser(1)]), ("ayun ke kanan", jalan("ayun kanan", 30) { x(CGFloat(0.35 + min(1, max(0, $0 - 0.3) / 0.25) * 0.6), L) } == [.geser(-1)]),
+        ("ayun lalu kembali", jalan("ayun dan balik", 50) { t in x(CGFloat(t < 0.3 ? 1 : t < 0.55 ? 1 - (t - 0.3) / 0.25 * 0.6 : t < 0.75 ? 0.4 : t < 1.0 ? 0.4 + (t - 0.75) / 0.25 * 0.6 : 1), L) } == [.geser(1)]),
+        ("dua kali ayun", jalan("dua ayun", 80) { t in let u = t.truncatingRemainder(dividingBy: 1.3); return x(CGFloat(u < 0.2 ? 1 : u < 0.45 ? 1 - (u - 0.2) / 0.25 * 0.6 : u < 0.7 ? 0.4 : u < 1.0 ? 0.4 + (u - 0.7) / 0.3 * 0.6 : 1), L) } == [.geser(1), .geser(1)]),
+        ("gerak pelan diam saja", jalan("pelan", 60) { x(CGFloat(1.0 - $0 * 0.3), L) }.isEmpty),
+        ("genggam tarik lepas", { let o = jalan("genggam", 70) { t in t < 0.3 ? x(1.0, L) : t < 1.4 ? x(CGFloat(1.0 - min(1, max(0, t - 0.5) / 0.6) * 0.5), [false, false, false, false, false]) : x(0.5, L) }; if o.count == 3, o[0] == .genggam, case .lepas(let a, _) = o[2] { return a < -0.4 }; return false }())]
+    for (n, b) in cek { print("TANGAN", n, b ? "benar" : "SALAH"); if !b { gagal += 1 } }
+    print("TANGAN urutan", GeserLayar.urutan.map { GeserLayar.tujuan($0, 1)?.rawValue ?? "utama" }); print("TANGAN gagal:", gagal)
+    for s in ["nyalakan mode tangan", "matikan kamera", "matikan mode tangan", "buka kendali tangan", "lihat gerakan tanganku"] { var c = Store.shared.config; print("TANGAN suara", s, "→", AppCommand.olah(&c, s, now: Date())?.say ?? "-") }
+    // gambar
+    func tunggu(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    func simpan(_ v: NSView, _ n: String) { guard let l = v.layer, let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(v.bounds.width), pixelsHigh: Int(v.bounds.height), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0), let g = NSGraphicsContext(bitmapImageRep: r) else { return }
+        g.cgContext.setFillColor(CGColor(red: 0.03, green: 0.06, blue: 0.1, alpha: 1)); g.cgContext.fill(v.bounds); l.render(in: g.cgContext); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "build/snapshots/h-\(n).png")); print("ok", n) }
+    let lap = LapisanTangan(); lap.tampil(nil); tunggu(2)
+    lap.gambar([tanganContoh([f, y, y, y, f], CGPoint(x: 0.66, y: 0.28), u: 0.24)], 4.0 / 3, .tiga, 0.7); tunggu(0.3); if let v = lap.tampilan { simpan(v, "tangan3") }
+    lap.gambar([tanganContoh(L, CGPoint(x: 0.3, y: 0.3), u: 0.2), tanganContoh(L, CGPoint(x: 0.95, y: 0.3), u: 0.2)], 4.0 / 3, .sepuluh, 0.5); tunggu(0.3); if let v = lap.tampilan { simpan(v, "tangan10") }; lap.tutup()
+    let hv = NSHostingView(rootView: ZStack { Color(red: 0.02, green: 0.05, blue: 0.08); KendaliTanganPage() }.frame(width: 1440, height: 900).gayaJaga()); hv.frame = NSRect(x: 0, y: 0, width: 1440, height: 900)
+    let w = NSWindow(contentRect: hv.frame, styleMask: [.titled], backing: .buffered, defer: false); w.contentView = hv; w.orderFrontRegardless(); tunggu(1.5)
+    if let r = hv.bitmapImageRepForCachingDisplay(in: hv.bounds) { hv.cacheDisplay(in: hv.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "build/snapshots/h-tangan-hal.png")) }
+    for p in CommandLine.arguments.dropFirst() + (((try? FileManager.default.contentsOfDirectory(atPath: "tools/tangan")) ?? []).sorted().map { "tools/tangan/" + $0 }) {
+        guard let im = NSImage(contentsOfFile: p)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
+        let q = VNDetectHumanHandPoseRequest(); q.maximumHandCount = 2; let t0 = Date(); do { try VNImageRequestHandler(cgImage: im, options: [:]).perform([q]) } catch { print("FOTO galat", error) }
+        let h = (q.results ?? []).compactMap { PusatTangan.urai($0, CGFloat(im.width) / CGFloat(im.height)) }; print("FOTO", p, "tangan", q.results?.count ?? 0, "terbaca", h.map { "\($0.bentuk?.nama ?? "-") \($0.terbuka)" }, String(format: "%.0f ms", -t0.timeIntervalSinceNow * 1000))
+    }
+}
 func ujiTanya() {
     WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
     let store = Store.shared, cal = Calendar.current
@@ -725,6 +780,7 @@ func ujiDasbor() {
 struct SnapMain {
     @MainActor static func main() {
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "pesawat" { setvbuf(stdout, nil, _IONBF, 0); ujiPesawat(); return }
+        if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "tangan" { setvbuf(stdout, nil, _IONBF, 0); ujiTangan(); return }
         if ProcessInfo.processInfo.environment["SNAP"] == "tanya" { setvbuf(stdout, nil, _IONBF, 0); ujiTanya(); return }
         if ProcessInfo.processInfo.environment["SNAP"] == "ucap" { setvbuf(stdout, nil, _IONBF, 0); ujiUcap(); return }
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "peta" { setvbuf(stdout, nil, _IONBF, 0); petaCuaca(); return }

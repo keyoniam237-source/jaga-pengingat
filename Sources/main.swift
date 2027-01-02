@@ -526,6 +526,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.center()
             w.setFrameAutosaveName("JagaPengingatMain")
             mainWindow = w
+            w.backgroundColor = NSColor(red: 0.01, green: 0.025, blue: 0.045, alpha: 1)   // terlihat di belakang layar yang sedang digenggam
             GeserLayar.jendela = w; GeserLayar.router = router; PusatTangan.shared.hangatkan()
         }
         NSApp.activate(ignoringOtherApps: true)

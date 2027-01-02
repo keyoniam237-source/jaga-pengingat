@@ -1071,7 +1071,17 @@ struct BarMikrofon: View {
 struct EfekSuaraRow: View {
     @AppStorage(Bunyi.kunci) private var efek = true
     @AppStorage(Bunyi.kunciVolume) private var volume = 0.6
-    var body: some View {
+    @AppStorage(SuaraPengingat.kunci) private var suaraIngat = true
+    @AppStorage(SuaraPengingat.kunciKali) private var kaliIngat = 3
+    @State private var coba: PutarSuara?
+    @ViewBuilder var body: some View {
+        HStack {
+            Toggle("Pengingat diucapkan dengan suara orang", isOn: $suaraIngat)
+            if suaraIngat {
+                Stepper("Diulang \(kaliIngat) kali", value: $kaliIngat, in: 1...5)
+                Button("Coba") { coba?.berhenti(); coba = PutarSuara(["minum-1"]); coba?.mulai() }
+            }
+        }
         HStack {
             Toggle("Efek suara mesin (dipanggil, pindah layar, jawaban muncul)", isOn: $efek)
             if efek {

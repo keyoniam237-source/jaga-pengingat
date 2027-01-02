@@ -46,6 +46,8 @@ final class Scheduler {
     private var timer: Timer?
     private var lastCheck = Date()
     var onFire: ((AgendaItem) -> Void)?
+    /// Peringatan suara sebelum waktunya (5 menit sebelum sholat, persiapan gym)
+    var onSuara: ((SuaraPengingat.Tambahan) -> Void)?
 
     private static let dayKey: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd"; return f
@@ -75,7 +77,21 @@ final class Scheduler {
         where item.date > lastCheck && item.date <= now && now.timeIntervalSince(item.date) < Self.batas(item) {
             onFire?(item)
         }
+        if SuaraPengingat.nyala {
+            for x in tambahan(for: now) where x.date > lastCheck && x.date <= now && now.timeIntervalSince(x.date) < 90 { onSuara?(x) }
+        }
         lastCheck = now
+    }
+
+    func tambahan(for day: Date) -> [SuaraPengingat.Tambahan] {
+        let p = store.config.prayer, a = agenda(for: day)
+        return SuaraPengingat.tambahan(a, sholat: p.enabled ? PrayerCalculator(settings: p).times(for: day) : [], sudahAda: p.minutesBefore > 0)
+            + [SuaraPengingat.liburLatihan(a, store.config, day)].compactMap { $0 }
+    }
+
+    func suara(_ i: AgendaItem) -> [String] {
+        let p = store.config.prayer
+        return SuaraPengingat.untuk(i, hari: agenda(for: i.date), subuh: p.enabled ? PrayerCalculator(settings: p).times(for: i.date).first { $0.0 == .subuh }?.1 : nil)
     }
 
     // MARK: Agenda satu hari

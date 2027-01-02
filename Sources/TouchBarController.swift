@@ -10,6 +10,8 @@ struct Banner {
     var duration: TimeInterval
     var sound: String? = nil
     var loopSound: Bool = false
+    /// rekaman suara pengingat; menggantikan bunyi yang diulang-ulang
+    var suara: [String] = []
     var bundleID: String? = nil
     var symbol: String? = nil
     /// maskot Mr Jaga: "pr" | "ujian" | "selesai"
@@ -92,6 +94,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private var autoClose: DispatchWorkItem?
     private var bannerTimer: DispatchWorkItem?
     private var sound: NSSound?
+    private var suara: PutarSuara?
     private var agendaCache: [AgendaItem] = []
     private var todoCache: [TodoItem] = []
 
@@ -141,7 +144,9 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         openBar(.banner)
 
         var duration = banner.duration
-        if let s = makeSound(banner) {
+        if SuaraPengingat.nyala, !banner.suara.isEmpty, let s = PutarSuara(banner.suara) {
+            duration = max(duration, s.lama + 3); suara = s; s.mulai()
+        } else if let s = makeSound(banner) {
             s.loops = banner.loopSound
             let bunyi = s.play()
             sound = s
@@ -168,7 +173,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
     @objc func dismissTapped() { finishCurrent() }
     /// Alarm atau azan sedang berbunyi
-    var sedangBunyi: Bool { (currentBanner?.kind == .alarm || currentBanner?.kind == .prayer || currentBanner?.kind == .school) && sound?.isPlaying == true }
+    var sedangBunyi: Bool { (currentBanner?.kind == .alarm || currentBanner?.kind == .prayer || currentBanner?.kind == .school) && (sound?.isPlaying == true || suara?.jalan == true) }
     /// Banner timer yang sedang tampil
     var tampilTimer: Bool { currentBanner?.symbol == "timer" && currentBanner?.kind == .alarm }
 
@@ -184,6 +189,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         guard currentBanner != nil else { return }
         bannerTimer?.cancel()
         bannerTimer = nil
+        suara?.berhenti(); suara = nil
         sound?.stop()
         sound = nil
         currentBanner = nil

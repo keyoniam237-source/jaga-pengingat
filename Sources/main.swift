@@ -38,6 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         wireWaktu()
 
         scheduler.onFire = { [weak self] item in self?.fire(item) }
+        scheduler.onSuara = { [weak self] x in
+            self?.touchBar.show(Banner(kind: .alarm, title: x.judul, detail: x.rinci, duration: 15, suara: x.klip, symbol: x.simbol))
+        }
         scheduler.start()
         wireIbadah()
 
@@ -351,6 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              duration: store.config.general.alarmSeconds,
                              sound: item.sound,
                              loopSound: item.kind == .reminder,
+                             suara: scheduler.suara(item),
                              symbol: item.symbol,
                              mascot: item.mascot,
                              tujuan: sunnah.map { "sunnah:" + $0 },

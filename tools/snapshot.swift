@@ -401,6 +401,44 @@ func semuaHalaman() {
 }
 
 /// Peta cuaca dengan data sungguhan: BMKG, radar, satelit, dan peta kota yang diunduh saat itu juga
+@MainActor
+func ujiUcap() {
+    WidgetAssets.directory = FileManager.default.currentDirectoryPath + "/Resources"
+    _ = NSApplication.shared
+    let store = Store.shared, sched = Scheduler(store: store), cal = Calendar.current
+    var ps = PrayerSettings(); if let k = CityPreset.all.first(where: { $0.name == "Solo" }) { ps.city = "Solo"; ps.latitude = k.lat; ps.longitude = k.lon }; store.config.prayer = ps
+    let semua = Set(1...7)
+    func r(_ j: String, _ h: Int, _ m: Int, _ hari: Set<Int>, _ tgl: String? = nil) -> Reminder {
+        var x = Reminder(hour: h, minute: m, emoji: "", title: j, message: ""); x.days = .init(hari); x.date = tgl; return x
+    }
+    store.config.reminders = [
+        r("Bangun, Subuh, timbang", 4, 0, [2, 4, 6]), r("Bangun dan Subuh", 4, 0, [1, 3, 5, 7]), r("Ukur lingkar pinggang", 4, 10, [1]), r("Jangan tidur lagi", 4, 15, semua),
+        r("Kena sinar matahari", 6, 0, semua), r("Sarapan", 6, 30, semua), r("Minum air", 7, 15, semua), r("Bayar gym Thunder", 7, 30, [], "2027-01-26"), r("Kenalan alat gym", 8, 0, [], "2027-01-03"),
+        r("Gym · A Dada dan punggung", 8, 0, [3]), r("Gym · B Kaki dan perut", 8, 0, [4]), r("Belanja segar (Rp20.000)", 8, 0, [5]), r("Gym · C Bahu dan lengan", 8, 0, [6]), r("Gym · D Kaki dan lengan", 8, 0, [7]),
+        r("Whey", 9, 30, [1, 2, 5]), r("Whey setelah gym", 9, 30, [3, 4, 6, 7]), r("Belanja mingguan (Rp180.000)", 10, 0, [7]), r("Mulai kerja", 10, 0, [2, 3, 4, 5, 6]), r("Minum air", 11, 0, semua),
+        r("Makan siang", 12, 15, [1, 2, 3, 4, 5, 7]), r("Makan siang", 12, 30, [6]), r("Minum air", 13, 30, semua), r("Stop kopi", 14, 0, semua), r("Minum air", 15, 30, semua), r("Camilan", 16, 0, [1, 2, 4, 5]),
+        r("Gym · Lari sore", 16, 30, [1, 5]), r("Makan malam", 18, 15, semua), r("Minum air", 19, 30, semua), r("Siap-siap tidur", 20, 30, semua), r("Tidur", 21, 0, semua)]
+    let f = DateFormatter(); f.dateFormat = "HH.mm"; let g = DateFormatter(); g.dateFormat = "EEE d MMM"
+    var hilang = 0, umum = 0, terpakai = Set<String>()
+    let awal = cal.date(from: DateComponents(year: 2027, month: 1, day: 3, hour: 1))!
+    for n in Array(0..<7) + [23] {
+        let d = cal.date(byAdding: .day, value: n, to: awal)!
+        print("UCAP ==", g.string(from: d))
+        var b: [(Date, String, [String])] = sched.agenda(for: d).map { ($0.date, $0.title + ($0.kind == .prayer ? " [azan]" : ""), sched.suara($0)) }
+        b += sched.tambahan(for: d).map { ($0.date, "+ " + $0.judul, $0.klip) }
+        for x in b.sorted(by: { $0.0 < $1.0 }) {
+            print("UCAP", f.string(from: x.0), x.1, "->", x.2.joined(separator: "+"))
+            for k in x.2 { terpakai.insert(k); if SuaraPengingat.berkas(k).flatMap({ NSSound(contentsOf: $0, byReference: false) }) == nil { hilang += 1; print("UCAP HILANG", k) }; if k.hasPrefix("umum") { umum += 1 } }
+        }
+    }
+    print("UCAP klip hilang:", hilang, "jatuh ke umum:", umum, "jenis terpakai:", terpakai.count)
+    let p = PutarSuara(["bangun", "timbang"])!, t0 = Date(); p.mulai()
+    while p.jalan, Date().timeIntervalSince(t0) < 60 { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+    print("UCAP putar: diulang", p.sudah, "lama", Date().timeIntervalSince(t0), "hitungan", p.lama)
+    let q = PutarSuara(["minum-1"])!; q.mulai(); RunLoop.main.run(until: Date().addingTimeInterval(2)); q.berhenti(); let s0 = q.sudah; RunLoop.main.run(until: Date().addingTimeInterval(6))
+    print("UCAP dihentikan di tengah: tetap diam", q.sudah == s0 && !q.jalan)
+}
+
 @available(macOS 13.0, *)
 @MainActor
 func petaCuaca() {
@@ -604,6 +642,7 @@ func ujiDasbor() {
 @main
 struct SnapMain {
     @MainActor static func main() {
+        if ProcessInfo.processInfo.environment["SNAP"] == "ucap" { setvbuf(stdout, nil, _IONBF, 0); ujiUcap(); return }
         if #available(macOS 13.0, *), ProcessInfo.processInfo.environment["SNAP"] == "peta" { setvbuf(stdout, nil, _IONBF, 0); petaCuaca(); return }
         if #available(macOS 13.0, *) { if ProcessInfo.processInfo.environment["SNAP"] == "kitab" { setvbuf(stdout, nil, _IONBF, 0); ujiKitab(); return }
             if ProcessInfo.processInfo.environment["SNAP"] == "dasbor" { setvbuf(stdout, nil, _IONBF, 0); ujiDasbor(); return }

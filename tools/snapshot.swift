@@ -418,11 +418,15 @@ func ujiPesawat() {
     pasang(MainView(router: router, store: store, sync: SyncService(store: store), watcher: NotificationWatcher(), tasbih: TasbihModel(), focus: FocusTimer(), actions: acts)); tunggu(3.5); foto("sholat")
     pasang(ScrollView { PengaturanSholat(store: store, actions: acts).padding(28) }.background(LatarJarvis()).gayaJaga()); tunggu(2.5); foto("sholat-atur")
     if ProcessInfo.processInfo.environment["HANYA"] == "sholat" {
+        for i in 1...8 { let u = URL(fileURLWithPath: WidgetAssets.directory!).appendingPathComponent("bunyi/burung/\(i).m4a"); print("PSW burung", i, NSSound(contentsOf: u, byReference: false)?.duration ?? -1) }
+        for q in ["matikan suara burung", "nyalakan kicau burung", "matikan suara pengingat", "nyalakan suara pengingat"] { print("PSW kalimat", q, "→", AppCommand.jalankan(q)?.say ?? "nil") }
         pasang(JarvisHome(store: store, actions: acts, buka: { _ in }, menu: { })); tunggu(7)
+        do { let c = DateComponents(year: 2027, month: 1, day: 2, hour: 5, minute: 40), t = Calendar.current.date(from: c)!.timeIntervalSince1970 * 1000
+            if let w = (win.contentView!.subviews.lazy.compactMap { v -> WKWebView? in func c(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(c).first }; return c(v) }.first) { w.evaluateJavaScript("Langit.paksa(\(t));1") { _, _ in }; tunggu(20); foto("pagi"); w.evaluateJavaScript("Langit.nama()+' '+Langit.burung") { v, e in print("PSW langit", v ?? "", e ?? "") }; tunggu(1) } }
         func cr(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cr).first }
         guard let w = cr(win.contentView!) else { print("PSW web tidak ada"); return }
         func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(12); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
-        print("PSW terlihat:", win.occlusionState.contains(.visible), js("webkit.messageHandlers.jarvis.postMessage('peta:buka');Pesawat.semua")); tunggu(75)
+        print("PSW terlihat:", win.occlusionState.contains(.visible), js("webkit.messageHandlers.jarvis.postMessage('peta:buka');Pesawat.semua")); tunggu(15)
         print("PSW sampai di layar:", js("Pesawat.semua"), "catatan", Pesawat.catatan)
         print("PSW minta rute:", js("window.RR=[];{const r=jarvis.pesawatRute;jarvis.pesawatRute=x=>{RR.push(x.c+' '+(x.dari?x.dari.kode+'-'+x.ke.kode:'tanpa rute'));r(x)}};webkit.messageHandlers.jarvis.postMessage('pesawat:8a0375:CTV716');1")); tunggu(6); print("PSW rute sampai:", js("RR.join()"))
         print("PSW tutup:", js("webkit.messageHandlers.jarvis.postMessage('peta:tutup');1"), AppCommand.petaTampil)

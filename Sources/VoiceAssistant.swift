@@ -1074,6 +1074,7 @@ struct EfekSuaraRow: View {
     @AppStorage(SuaraPengingat.kunci) private var suaraIngat = true
     @AppStorage(SuaraPengingat.kunciKali) private var kaliIngat = 3
     @State private var coba: PutarSuara?
+    @AppStorage(Bunyi.kunciBurung) private var burung = true
     @ViewBuilder var body: some View {
         HStack {
             Toggle("Pengingat diucapkan dengan suara orang", isOn: $suaraIngat)
@@ -1085,6 +1086,7 @@ struct EfekSuaraRow: View {
         HStack {
             Toggle("Efek suara mesin (dipanggil, pindah layar, jawaban muncul)", isOn: $efek)
             if efek {
+                Toggle("Kicau burung", isOn: $burung)
                 Slider(value: $volume, in: 0.1...1).frame(maxWidth: 160)
                 Button("Coba") { Bunyi.panggil.main(paksa: true) }
             }

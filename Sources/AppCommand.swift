@@ -423,6 +423,7 @@ enum AppCommand {
             if cocokPola(t, #"widget sholat$"#) { c.general.widgetPrayer = nyala; return Hasil("Oke, widget sholat \(kt).", lengkap: true) }
             if cocokPola(t, #"widget( hari ini| jadwal)$"#) { c.general.widgetToday = nyala; return Hasil("Oke, widget hari ini \(kt).", lengkap: true) }
             if cocokPola(t, #"(pesan|notifikasi)( di touch bar| pesan)?$"#) { c.notifications.enabled = nyala; return Hasil("Oke, pesan di Touch Bar \(kt).", lengkap: true) }
+            if cocokPola(t, #"(suara |kicau |kicauan )(burung|burungnya)$"#) { return Hasil("Oke, kicau burung \(kt).", lengkap: true, efek: { UserDefaults.standard.set(nyala, forKey: Bunyi.kunciBurung); if !nyala { Bunyi.diamkanBurung() } }) }
             if cocokPola(t, #"suara pengingat(nya)?$"#) { return Hasil("Oke, suara pengingat \(kt).", lengkap: true, efek: { UserDefaults.standard.set(nyala, forKey: SuaraPengingat.kunci) }) }
             if cocokPola(t, #"efek suara( mesin| jarvis)?$"#) { return Hasil("Oke, efek suara \(kt).", lengkap: true, efek: { UserDefaults.standard.set(nyala, forKey: "bunyi.efek") }) }
             if cocokPola(t, #"mode senyap$"#) { return Hasil("Oke, mode senyap \(kt).", lengkap: true, efek: { UserDefaults.standard.set(nyala, forKey: "voice.silent") }) }

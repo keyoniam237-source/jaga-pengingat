@@ -134,7 +134,7 @@ extension AppCommand {
         if ada(t, "hijriah|hijriyah|hijri|tanggal islam") { return kartu(Kartu(judul: Hijri.text(for: d, offset: c.prayer.hijriOffset), sub: nt.sub)) }
 
         // ---- Badan ----
-        if ada(t, "bmi|lemak|kalori|protein|timbangan|tinggi|pinggang|perut") || cocokPola(t, #"(berat|data|ukuran|kondisi) (badan|tubuh)"#) || cocokPola(t, "^(berapa )?berat( berapa)?$"), soal || t.split(separator: " ").count <= 3 {
+        if ada(t, "bmi|lemak|kalori|protein|timbangan|tinggi|pinggang|perut") || cocokPola(t, #"(berat|data|ukuran|kondisi) (badan|tubuh)"#) || cocokPola(t, "^(berapa )?berat( berapa)?$") || cocokPola(t, "^(cek|lihat|tampilkan|info) (badan|tubuh)$"), soal || t.split(separator: " ").count <= 3 {
             let l = c.gymLogs.filter { $0.type == "body" }.sorted { ($0.date, $0.at) > ($1.date, $1.at) }, x = BodyCalc(profile: c.body, logs: c.gymLogs)
             if ada(t, "riwayat|perkembangan|progres|progress|grafik") { return kartu(Kartu(judul: "Berat badan", sub: l.isEmpty ? "Belum ada catatan" : "Catatan terakhir", jenis: "harga", baris: l.filter { $0.weight > 0 }.prefix(8).map { a in [keyFmt.date(from: a.date).map { sebutHari($0, now: now) } ?? a.date, "\(angkaId(a.weight)) kg", ""] })) }
             var b: [[String]] = []

@@ -15,13 +15,17 @@ jobs:
       - name: Periksa untuk macOS 12
         run: |
           xcrun swiftc -typecheck -swift-version 5 -target $(uname -m)-apple-macos12.0 -import-objc-header Sources/TouchBarPrivate.h Sources/*.swift 2>&1 | grep -A3 "error:" | head -60 || true
+      - name: Peringatan kompiler
+        run: |
+          xcrun swiftc -typecheck -swift-version 5 -target $(uname -m)-apple-macos13 -import-objc-header Sources/TouchBarPrivate.h Sources/*.swift 2>&1 | grep -E "warning:" | sort | uniq -c | sort -rn | cut -c1-230 | head -80 || true
       - name: Potret
         run: |
           mkdir -p build/snap build/snapshots
           xcrun swiftc -Onone -swift-version 5 -target $(uname -m)-apple-macos13 -parse-as-library -module-name Snap \
             -import-objc-header Sources/TouchBarPrivate.h $(ls Sources/*.swift | grep -v main.swift) tools/snapshot.swift -lsqlite3 \
             -framework AppKit -framework SwiftUI -framework ServiceManagement -framework Network -framework Security -framework CoreLocation -framework Speech -framework AVFoundation -framework Carbon -framework WebKit -o build/snap/snap 2>&1 | grep -A4 "error:" | head -60 || true
-          TZ=Asia/Jakarta SNAP=tanya ./build/snap/snap
+          export TZ=Asia/Jakarta
+          for m in tanya ucap dasbor kitab halaman; do echo "##### MODE $m"; SNAP=$m perl -e 'alarm 260; exec @ARGV' ./build/snap/snap > /tmp/$m.txt 2>&1; echo "KELUAR $m $?"; if [ $m = tanya ]; then grep -E "cek badan|CEK" /tmp/$m.txt; else tail -60 /tmp/$m.txt | cut -c1-400; fi; done
       - name: Kirim gambar ke cabang sementara
         if: always()
         run: |

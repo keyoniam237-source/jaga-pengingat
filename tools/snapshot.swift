@@ -418,14 +418,14 @@ func ujiPesawat() {
     pasang(MainView(router: router, store: store, sync: SyncService(store: store), watcher: NotificationWatcher(), tasbih: TasbihModel(), focus: FocusTimer(), actions: acts)); tunggu(3.5); foto("sholat")
     pasang(ScrollView { PengaturanSholat(store: store, actions: acts).padding(28) }.background(LatarJarvis()).gayaJaga()); tunggu(2.5); foto("sholat-atur")
     if ProcessInfo.processInfo.environment["HANYA"] == "sholat" {
-        var d: [String: [String: Any]] = [:], kali = 0
-        let p = Pesawat(pusat: (ps.latitude, ps.longitude), terlihat: { true }) { a in kali += 1; for x in a { d[x["h"] as? String ?? ""] = x } }
-        p.mulai(); tunggu(32); print("PSW asli:", d.count, "pesawat dari", kali, "kiriman | catatan", Pesawat.catatan, "| contoh", d.values.first as Any)
-        let ic = d.values.filter { ["GIA", "LNI", "BTK", "CTV", "AWQ", "SJV"].contains(String(($0["c"] as? String ?? "").prefix(3))) }.prefix(6); var n = 0
-        for x in ic { p.cariRute(hex: x["h"] as! String, panggilan: x["c"] as! String) { r in n += 1; print("PSW rute", x["c"]!, (r["dari"] as? [String: Any])?["kota"] ?? "-", "→", (r["ke"] as? [String: Any])?["kota"] ?? "-", r["t"] ?? "-", r["gagal"] ?? "") } }
-        tunggu(9); print("PSW rute dijawab", n, "dari", ic.count); p.berhenti(); let k0 = kali; tunggu(14); print("PSW berhenti:", kali == k0)
-        Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }
-        for q in ["tampilkan pesawat", "ada pesawat lewat nggak", "lihat pesawat di peta", "pesawat yang di atas sekarang", "mana pesawatnya", "harga tiket pesawat ke Pekanbaru", "ingatkan pesan tiket pesawat besok", "nyalakan mode pesawat", "jadwal pesawat Iky", "cuaca sekarang", "tampilkan cuaca lewat peta"] { let h = AppCommand.jalankan(q); print("PSW kalimat", q, "→", h?.say ?? "nil", "|", h?.kartu?.jenis ?? "-") }
+        pasang(JarvisHome(store: store, actions: acts, buka: { _ in }, menu: { })); tunggu(7)
+        func cr(_ v: NSView) -> WKWebView? { (v as? WKWebView) ?? v.subviews.lazy.compactMap(cr).first }
+        guard let w = cr(win.contentView!) else { print("PSW web tidak ada"); return }
+        func js(_ s: String) -> String { var h: String?; w.evaluateJavaScript(s) { v, e in h = v.map { "\($0)" } ?? "nil \(e.map { "\($0)" } ?? "")" }; let a = Date().addingTimeInterval(12); while h == nil && Date() < a { tunggu(0.03) }; return h ?? "habis" }
+        print("PSW terlihat:", win.occlusionState.contains(.visible), js("webkit.messageHandlers.jarvis.postMessage('peta:buka');Pesawat.semua")); tunggu(28)
+        print("PSW sampai di layar:", js("Pesawat.semua"), "catatan", Pesawat.catatan)
+        print("PSW minta rute:", js("window.RR=[];{const r=jarvis.pesawatRute;jarvis.pesawatRute=x=>{RR.push(x.c+' '+(x.dari?x.dari.kode+'-'+x.ke.kode:'tanpa rute'));r(x)}};webkit.messageHandlers.jarvis.postMessage('pesawat:8a0375:CTV716');1")); tunggu(6); print("PSW rute sampai:", js("RR.join()"))
+        print("PSW tutup:", js("webkit.messageHandlers.jarvis.postMessage('peta:tutup');1"), AppCommand.petaTampil)
         return
     }
     Cuaca.segarkan(ps); for _ in 0..<25 where Cuaca.tersimpan(ps) == nil { tunggu(1) }

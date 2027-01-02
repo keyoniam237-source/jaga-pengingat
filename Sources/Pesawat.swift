@@ -30,8 +30,8 @@ final class Pesawat {
         guard terlihat() else { return }
         let w = Self.wilayah
         // yang pertama kali: semua wilayah sekaligus berjarak; sesudahnya sekitar kota tiap 10 detik dan dua wilayah lain bergiliran
-        if putaran == 0 { for (i, k) in ([pusat] + w).enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.35) { [weak self] in self?.dekat(k) } } }
-        else { dekat(pusat); for j in 0..<2 { let k = w[((putaran - 1) * 2 + j) % w.count]; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 * Double(j + 1)) { [weak self] in self?.dekat(k) } } }
+        if putaran == 0 { for (i, k) in ([pusat] + w).enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 1.1) { [weak self] in self?.dekat(k) } } }
+        else { dekat(pusat); for j in 0..<2 { let k = w[((putaran - 1) * 2 + j) % w.count]; DispatchQueue.main.asyncAfter(deadline: .now() + 2.5 * Double(j + 1)) { [weak self] in self?.dekat(k) } } }
         putaran += 1
         if Date() >= langitSiap { langitSiap = Date().addingTimeInterval(120); seluruh() }
     }
